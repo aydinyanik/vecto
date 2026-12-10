@@ -50,6 +50,7 @@
 #include "vecto/core/editor.hpp"
 
 #include <QtGui/QAction>
+#include <QtGui/QDesktopServices>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QDialog>
 #include <QtCore/QSignalBlocker>
@@ -970,6 +971,28 @@ void ApplicationMenus::create(Panels window_panels) {
   connect(sdk, &QAction::triggered, this, [this] {
     open_help_page(&window_, help_home_url().resolved(QUrl(QStringLiteral("sdk/index.html"))));
   });
+  help->addSeparator();
+  struct WebLink {
+    const char* label;
+    const char* name;
+    const char* url;
+  };
+  static constexpr WebLink web_links[]{
+      {"Tutorials", "VectoTutorialsMenuAction", "https://aydinyanik.github.io/vecto-website/tutorials.html"},
+      {"Vecto Website", "VectoWebsiteMenuAction", "https://aydinyanik.github.io/vecto-website/"},
+      {"Vecto on GitHub", "VectoGitHubMenuAction", "https://github.com/aydinyanik/vecto"},
+      {"Donate", "VectoDonateMenuAction", "https://www.paypal.com/donate/?hosted_button_id=BBHM3AD4HWZ5N"},
+  };
+  for (const auto& link : web_links) {
+    auto* action = help->addAction(QString::fromLatin1(link.label));
+    action->setObjectName(QString::fromLatin1(link.name));
+    action->setToolTip(attribute_tooltip(action->objectName()));
+    connect(action, &QAction::triggered, this, [this, url = QUrl(QString::fromLatin1(link.url))] {
+      if (!QDesktopServices::openUrl(url))
+        show_status(QStringLiteral("Could not open your browser. Visit ") + url.toString());
+    });
+  }
+  help->addSeparator();
   auto* about = help->addAction(QStringLiteral("About Vecto"));
   about->setObjectName(QStringLiteral("AboutVectoMenuAction"));
   connect(about, &QAction::triggered, this, [this] { show_about_dialog(&window_); });

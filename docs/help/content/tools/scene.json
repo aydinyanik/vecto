@@ -18,6 +18,7 @@
     {"id":"artboard-grid","title":"Artboard grid","summary":"Artboards always lie in a grid in their Object Manager order, so they never overlap.","steps":["Every artboard has its own cell in the grid, in the order of the Object Manager. The first artboard stays where it is, each column is as wide as its widest artboard and each row as tall as its tallest, with a gap between them. New, duplicated and resized artboards take their place in the grid automatically.","Set how many artboards go in each row with Grid › Columns in the artboard's Attributes. It applies to the whole document.","To move artboards to another place in the grid, select their rows in the Object Manager, then drag one of them on the canvas. Outlines show the grid as it will be, with the moved artboards highlighted; release to move them there in one undo step, or press Escape to cancel. Clicking without dragging selects what is under the pointer as usual.","Reordering artboard rows in the Object Manager reorders the grid the same way."],"match":["ArtboardGridColumns"]},
     {"id":"artboard-resize","title":"Artboard resize anchor","summary":"Choose the fixed point when changing the artboard size.","steps":["In Artboard size & presets, choose one of the nine Anchor positions, then Apply to artboard."],"match":["artboard.resize_anchor"]},
     {"id":"sdk-documentation","title":"SDK documentation","summary":"Read Python scripting tutorials and the SDK class reference offline.","steps":["Choose Help > Vecto SDK to open the bundled documentation in your browser. No documentation server is needed."],"match":["VectoSdkMenuAction"]},
+    {"id":"vecto-online","title":"Vecto online","summary":"Open the tutorials, website, GitHub page or donation page in your browser.","steps":["Choose Help > Tutorials for narrated lessons, or Help > Vecto Website for the feature overview and FAQ.","Choose Help > Vecto on GitHub to download new versions, report a problem or get the source code.","Choose Help > Donate to support development through PayPal."],"match":["VectoTutorialsMenuAction","VectoWebsiteMenuAction","VectoGitHubMenuAction","VectoDonateMenuAction"]},
     {
       "id": "canvas-context-menu-search",
       "title": "Search menus",
@@ -282,6 +283,20 @@
         "layer_3d.*",
         "canvas.path_tracer.*",
         "documentRenderingSpace"
+      ]
+    },
+    {
+      "id": "layer-3d-export",
+      "title": "Export a 3D Layer",
+      "summary": "Write a 3D Layer to an Alembic file for another 3D application.",
+      "steps": [
+        "Select a 3D Layer and open the Export tab in the Attributes panel.",
+        "Choose the Preset for the application that will open the file. It sets Up Axis and Units, which you can still change.",
+        "Choose the frames to export, then turn the kinds of objects and extra data you need on or off.",
+        "Choose File > Export 3D Layer…, save the file and import it in the other application. Change Scale only if that scene works at a different size."
+      ],
+      "match": [
+        "layer_3d_export.*"
       ]
     },
     {
