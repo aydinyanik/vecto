@@ -1,14 +1,52 @@
 # Vecto
 
-Vecto is a non-destructive 2D vector design and motion application for Windows and Linux, written in C++20 with Qt and Skia.
+**A free, open-source design and motion app for Windows and Linux.**
 
-It combines hierarchy-based workflows (objects, generators, modifiers, Fields and effects) with precise vector drawing and a full animation timeline. Documents store what you made; everything else is evaluated live and stays editable.
+Draw, generate, paint, rig, simulate and animate in one document. Every shape, modifier, effect, clone and keyframe stays editable until you export.
 
-## Building
+**[Website](https://aydinyanik.github.io/vecto-website/)** · [Tutorials](https://aydinyanik.github.io/vecto-website/tutorials.html) · [FAQ](https://aydinyanik.github.io/vecto-website/faq.html) · [Discord](https://discord.gg/h2N8R77TS) · [Support Vecto](#support-vecto)
 
-See [BUILDING.md](BUILDING.md). To help out, see [CONTRIBUTING.md](CONTRIBUTING.md).
+![GPU particles with depth of field in a 3D Layer](.github/screenshots/particles.jpg)
 
-## Source layout
+## What is Vecto?
+
+Vecto combines vector drawing, motion graphics and character animation in one app. It is fully procedural: modifiers, effects, clones and Booleans are live layers above your artwork. The original shape is always underneath, so you can change, reorder or remove any step, even late in a project.
+
+## What you can do
+
+- **Draw and paint:** shapes, Pen, Pencil, Shape Builder, vector brushes and textured paint brushes.
+- **Reshape without losing the original:** bend, twist, wave and taper artwork with modifiers you can stack and reorder.
+- **Generate:** build patterns and layouts with Cloners, packing, growth and live Booleans.
+- **Drive anything with Fields:** use a gradient, noise, an image, a painted mask, sound or the motion in a video to control a property across the canvas.
+- **Reuse:** Instances and Global swatches update everywhere when you edit the master.
+- **Add effects:** split one object's effects into branches with their own masks, without copying the object.
+- **Connect properties:** read, combine and write values with the node graph.
+- **Animate:** keys, curves, clips, shape tweens and storyboards in one timeline.
+- **Rig characters:** pose with FK and IK, bind artwork to meshes and export to game engines.
+- **Simulate:** rigid bodies, liquids, ropes and grains that you can bake to ordinary keys.
+- **Work in 3D:** millions of GPU particles, streaks, trails and camera blur inside 3D Layers.
+- **Track footage:** follow points, surfaces and cameras, then attach artwork to the video.
+- **Automate:** control Vecto from Python or an AI assistant through its MCP server.
+
+## Screenshots
+
+| Generate | Animate |
+| --- | --- |
+| ![Words packed and swirled with live generators and modifiers](.github/screenshots/packing.jpg) | ![Character animation with an F-curve and easing presets](.github/screenshots/animation.jpg) |
+| **Rig** | **Track** |
+| ![Painting bone weights on a starfish character](.github/screenshots/rig.jpg) | ![Camera track and 3D mesh of a street, made from video](.github/screenshots/tracker.jpg) |
+
+## Status
+
+Vecto is in closed beta, and there is no ready-made download yet. The source code here is for building it yourself on Windows or Linux. There is no macOS version.
+
+Found a problem? [Open an issue](https://github.com/aydinyanik/vecto/issues).
+
+## Building and contributing
+
+[BUILDING.md](BUILDING.md) explains how to build Vecto from source, and [CONTRIBUTING.md](CONTRIBUTING.md) how to send a change. Vecto is written in C++20 with Qt and Skia.
+
+### Source layout
 
 | Folder | Contents |
 | --- | --- |
