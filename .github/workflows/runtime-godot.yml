@@ -239,6 +239,7 @@ jobs:
           addon="$PWD/stage/addon"
           mkdir -p "$addon"
           cp -R runtime/godot/addons/vecto_character/. "$addon/"
+          cp -R runtime/godot/doc_classes "$addon/"  # read by check_docs.gd
           cp -R stage/bin "$addon/"
           # vchar for the host (its float parsing needs a newer macOS than the extension's
           # 10.13 target, so it is configured separately without the target).
