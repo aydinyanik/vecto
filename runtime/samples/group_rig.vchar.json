@@ -1,0 +1,169 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "group_rig",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "04d8783c9baa5333",
+    "frame_rate": 30,
+    "bounds_x": -64,
+    "bounds_y": -104,
+    "bounds_width": 115,
+    "bounds_height": 210,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a214f0-4012-7eb6-a123-cacb33338f65",
+      "name": "group_rig",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 10,
+      "scale_x": 1.5,
+      "scale_y": 1.5
+    },
+    {
+      "id": "01a214f0-4011-7da6-bee7-45a5250941d9",
+      "name": "Torso",
+      "parent": "01a214f0-4012-7eb6-a123-cacb33338f65",
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a214f0-4011-75a5-80e4-77b724376709",
+      "name": "Head",
+      "parent": "01a214f0-4011-7da6-bee7-45a5250941d9",
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": -45,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a214f0-4010-77f1-b60c-27054d9fe555",
+      "name": "Chest",
+      "node": "01a214f0-4011-7da6-bee7-45a5250941d9",
+      "attachment": "01a214f0-4010-77f1-b60c-27054d9fe555",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a214f0-4010-7ad6-85ff-02adbe58a5bf",
+      "name": "Face",
+      "node": "01a214f0-4011-75a5-80e4-77b724376709",
+      "attachment": "01a214f0-4010-7ad6-85ff-02adbe58a5bf",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "group_rig@1x_0.png",
+      "width": 128,
+      "height": 256,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a214f0-4010-77f1-b60c-27054d9fe555",
+      "name": "Chest",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 111,
+      "height": 134,
+      "rotated": false,
+      "offset_x": 2,
+      "offset_y": 2,
+      "original_width": 115,
+      "original_height": 138,
+      "pivot_x": 57.5,
+      "pivot_y": 69
+    },
+    {
+      "id": "01a214f0-4010-7ad6-85ff-02adbe58a5bf",
+      "name": "Face",
+      "page": 0,
+      "x": 3,
+      "y": 141,
+      "width": 71,
+      "height": 71,
+      "rotated": false,
+      "offset_x": 2,
+      "offset_y": 2,
+      "original_width": 75,
+      "original_height": 75,
+      "pivot_x": 37.5,
+      "pivot_y": 37.5
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a214f0-4010-77f1-b60c-27054d9fe555",
+      "name": "Chest",
+      "kind": "region",
+      "region": "01a214f0-4010-77f1-b60c-27054d9fe555",
+      "x": 0.015821453,
+      "y": 25.0444,
+      "rotate": -10,
+      "scale_x": 0.6666667,
+      "scale_y": 0.6666667,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a214f0-4010-7ad6-85ff-02adbe58a5bf",
+      "name": "Face",
+      "kind": "region",
+      "region": "01a214f0-4010-7ad6-85ff-02adbe58a5bf",
+      "x": -0.14820977,
+      "y": 0.008886921,
+      "rotate": -10,
+      "scale_x": 0.6666667,
+      "scale_y": 0.6666667,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "01a214f0-4015-79a3-842d-cbb84e538a27",
+      "name": "nod",
+      "frame_rate": 30,
+      "duration": 12,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "01a214f0-4011-7da6-bee7-45a5250941d9",
+          "channel": "scale_x",
+          "keys": [
+            {"frame": 0, "value": 1, "interpolation": "linear"},
+            {"frame": 12, "value": 1.2, "interpolation": "linear"}
+          ]
+        },
+        {
+          "node": "01a214f0-4011-75a5-80e4-77b724376709",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "bezier", "curve": [0.33333334, 0.33333334, 0.6666667, 1]},
+            {"frame": 6, "value": 15, "interpolation": "bezier", "curve": [0.33333334, 1.6670122e-09, 0.6666667, 0.6666667]},
+            {"frame": 12, "value": 0, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ]
+}

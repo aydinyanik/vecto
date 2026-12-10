@@ -1,0 +1,6 @@
+{
+  "timeline.motion_bake.detail": "Choose fewer keys or a closer match to the source motion. During dragging, the previous preview remains visible until the updated curves are ready. This does not edit the document.",
+  "timeline.motion_bake.error": "Allowed sampled error as a percentage of the source value span. Lower values retain more detail and may add keys. Finite probes are not an exact continuous error bound.",
+  "timeline.motion_bake.apply": "Replace the selected procedural motion with the prepared editable keys in one undoable edit. Available only when the preview matches the current detail setting.",
+  "timeline.motion_bake.cancel": "Close the bake dialog and discard the preview without changing the document. Any running preview preparation is cancelled."
+}

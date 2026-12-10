@@ -1,0 +1,16 @@
+// Authored controls; blocks are world-space document units, time is timeline frames.
+DATAMOSH_FIELD(double, block_size, 24, 4, 128)
+DATAMOSH_FIELD(double, motion_strength, 1, 0, 4)
+DATAMOSH_FIELD(double, persistence, 1, 0, 1)
+DATAMOSH_FIELD(double, refresh_amount, 0, 0, 1)
+DATAMOSH_FIELD(double, corruption, 1, 0, 1)
+DATAMOSH_FIELD(std::int32_t, seed, 0, 0, 1000000)
+// Trail look. Rates are per second; direction 0 degrees points right, 90 down.
+DATAMOSH_FIELD(double, mixed_blocks, 0, 0, 1)
+DATAMOSH_FIELD(double, gravity_speed, 0, 0, 2000)
+DATAMOSH_FIELD(double, gravity_direction, 90, -3600, 3600)
+DATAMOSH_FIELD(double, gravity_variation, .5, 0, 1)
+DATAMOSH_FIELD(double, channel_split, 0, 0, 1)
+DATAMOSH_FIELD(double, hue_shift, 0, -3600, 3600)
+DATAMOSH_FIELD(double, saturation_decay, 0, 0, 1)
+DATAMOSH_FIELD(double, quantization, 0, 0, 1)

@@ -1,0 +1,71 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+// Trail recording (particles-3d.md 8.8), after each tick's step: every living member of a
+// Trail appends its position once the Trail's interval passed since its last record. A Grid
+// Flow turn during the step (gridflow.glsl) is recorded as its own point first, so trails keep
+// their corners.
+layout(set=0,binding=1,std430) readonly buffer Current {uint after[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+// Rows of `p.ids.y` slots (particles_3d_state.hpp trail_words): release time, then per
+// Trail record count, occupant birth, head time and ring xyz-time samples.
+layout(set=0,binding=9,std430) buffer Trails {uint trails[];};
+layout(push_constant) uniform Push {
+  vec4 x,y,z,emission;
+  uvec4 ids,slots,ticks,capacity; // ids: recording section, slot stride, first Grid Flow channel (or zero).
+} p;
+#include "space.glsl"
+uint previewHash(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+void main() {
+  uint i=gl_GlobalInvocationID.x,stride=p.ticks.z,slots=p.ids.y;
+  if(i>=batches[0] || i>=slots)return;
+  uint flags=after[10u*stride+i];if((flags&2u)==0u)return;
+  // Particles outside a preview fraction are not stepped (particles.comp).
+  if(((previewHash(after[8u*stride+i])^previewHash(after[9u*stride+i]))>>8)>=p.capacity.y)return;
+  float end=tickValue(p.ticks.x,1),birth=uintBitsToFloat(after[6u*stride+i]);
+  if(birth>=end)return;
+  vec3 position=vec3(uintBitsToFloat(after[i]),uintBitsToFloat(after[stride+i]),uintBitsToFloat(after[2u*stride+i]));
+  // The last Grid Flow turn of this step: the distance travelled since is shorter than the
+  // step's travel. A collider that moved the particle afterwards leaves no usable turn point.
+  bool corner=false;vec3 cornerPosition=position;float cornerTime=end;
+  if(p.ids.z!=0u && (flags&0x40000000u)==0u && (after[(p.ids.z+4u)*stride+i]&1u)!=0u) {
+    vec3 velocity=worldVector(p.ticks.x,vec3(uintBitsToFloat(after[3u*stride+i]),uintBitsToFloat(after[4u*stride+i]),
+        uintBitsToFloat(after[5u*stride+i])));
+    float speed=length(velocity),travelled=uintBitsToFloat(after[(p.ids.z+1u)*stride+i]);
+    float start=tickValue(p.ticks.x,0),dt=birth<=start?tickValue(p.ticks.x,2):max(0,end-birth);
+    if(speed>0 && travelled<speed*dt) {
+      corner=true;cornerTime=end-travelled/speed;
+      cornerPosition=position-localVector(p.ticks.x,velocity/speed*travelled);
+    }
+  }
+  uint population=(flags>>2u)&0x1fffffu,o=p.ids.x+1u;float release=0;
+  for(uint t=0u;t<table[p.ids.x];++t){
+    uint row=table[o],ring=table[o+1u],entries=table[o+2u],groups=table[o+3u],entry=o+4u+groups+3u*min(p.ticks.x,entries-1u);
+    bool member=groups==0u || (population<groups && uintBitsToFloat(table[o+4u+population])!=0);
+    o+=4u+groups+3u*entries;
+    if(!member)continue;
+    float length=uintBitsToFloat(table[entry]),interval=uintBitsToFloat(table[entry+1u]);
+    uint base=row*slots,count=trails[base+i];
+    // A new occupant of the slot starts an empty history.
+    if(count==0u || uintBitsToFloat(trails[base+slots+i])!=birth){count=0u;trails[base+slots+i]=floatBitsToUint(birth);}
+    uint samples=(row+3u)*slots;
+    if(corner) {
+      uint at=samples+4u*((count%ring)*slots+i);
+      trails[at]=floatBitsToUint(cornerPosition.x);trails[at+1u]=floatBitsToUint(cornerPosition.y);
+      trails[at+2u]=floatBitsToUint(cornerPosition.z);trails[at+3u]=floatBitsToUint(cornerTime);
+      count=count+1u>=2u*ring?count+1u-ring:count+1u;
+    }
+    float last=count==0u?-1e30:uintBitsToFloat(trails[samples+4u*(((count-1u)%ring)*slots+i)+3u]);
+    if(count==0u || end-last>=interval*.9999){
+      uint at=samples+4u*((count%ring)*slots+i);
+      trails[at]=floatBitsToUint(position.x);trails[at+1u]=floatBitsToUint(position.y);
+      trails[at+2u]=floatBitsToUint(position.z);trails[at+3u]=floatBitsToUint(end);
+      // Counts past one full ring keep their position in it.
+      count=count+1u>=2u*ring?count+1u-ring:count+1u;
+    }
+    trails[base+i]=count;trails[base+2u*slots+i]=floatBitsToUint(end);
+    release=max(release,end+length);
+  }
+  trails[i]=floatBitsToUint(release);
+}

@@ -1,0 +1,48 @@
+material {
+    name : Gltf_unlit_mask,
+    shadingModel : unlit,
+    blending : masked,
+    doubleSided : true,
+    // Source UVs and decoded texture rows already use the glTF convention.
+    flipUV : false,
+    requires : [ uv0, uv1, color ],
+    parameters : [
+        { type : float4, name : baseColor },
+        { type : float3, name : emission },
+        { type : float, name : metallic },
+        { type : float, name : roughness },
+        { type : float, name : normalScale },
+        { type : float, name : occlusionStrength },
+        { type : sampler2d, name : baseTexture },
+        { type : float3, name : baseRow0 },
+        { type : float3, name : baseRow1 },
+        { type : int, name : baseUV },
+        { type : sampler2d, name : metalRoughTexture },
+        { type : float3, name : metalRoughRow0 },
+        { type : float3, name : metalRoughRow1 },
+        { type : int, name : metalRoughUV },
+        { type : sampler2d, name : normalTexture },
+        { type : float3, name : normalRow0 },
+        { type : float3, name : normalRow1 },
+        { type : int, name : normalUV },
+        { type : sampler2d, name : emissiveTexture },
+        { type : float3, name : emissiveRow0 },
+        { type : float3, name : emissiveRow1 },
+        { type : int, name : emissiveUV },
+        { type : sampler2d, name : occlusionTexture },
+        { type : float3, name : occlusionRow0 },
+        { type : float3, name : occlusionRow1 },
+        { type : int, name : occlusionUV }
+    ]
+}
+fragment {
+    vec2 baseUV() { vec3 uv=vec3(materialParams.baseUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.baseRow0,uv),dot(materialParams.baseRow1,uv)); }
+    vec2 metalRoughUV() { vec3 uv=vec3(materialParams.metalRoughUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.metalRoughRow0,uv),dot(materialParams.metalRoughRow1,uv)); }
+    vec2 normalUV() { vec3 uv=vec3(materialParams.normalUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.normalRow0,uv),dot(materialParams.normalRow1,uv)); }
+    vec2 emissiveUV() { vec3 uv=vec3(materialParams.emissiveUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.emissiveRow0,uv),dot(materialParams.emissiveRow1,uv)); }
+    vec2 occlusionUV() { vec3 uv=vec3(materialParams.occlusionUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.occlusionRow0,uv),dot(materialParams.occlusionRow1,uv)); }
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor=materialParams.baseColor*texture(materialParams_baseTexture,baseUV())*getColor();
+    }
+}

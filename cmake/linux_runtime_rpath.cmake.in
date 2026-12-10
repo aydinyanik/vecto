@@ -1,0 +1,14 @@
+# Qt deploys the dependency closure and fixes plugin paths. Also make the copied
+# non-Qt libraries independent of their original SDK prefix.
+find_program(_patchelf patchelf REQUIRED)
+set(_prefix "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+file(GLOB _libraries "${_prefix}/@CMAKE_INSTALL_LIBDIR@/*.so*")
+foreach(_library IN LISTS _libraries)
+  if(NOT IS_SYMLINK "${_library}")
+    execute_process(COMMAND "${_patchelf}" --set-rpath "$ORIGIN" "${_library}"
+      RESULT_VARIABLE _result ERROR_VARIABLE _error)
+    if(NOT _result EQUAL 0)
+      message(FATAL_ERROR "Installed runtime RPATH failed for ${_library}: ${_error}")
+    endif()
+  endif()
+endforeach()

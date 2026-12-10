@@ -1,0 +1,9 @@
+{
+  "effect.item.distance.source": "The channel of the input that defines the shape: Alpha (default) uses coverage, Luma and the color channels use brightness, Hue, Saturation, Lightness and Value use those color properties. Transparent pixels read zero. Steps when animated.",
+  "effect.item.distance.threshold": "Where the edge lies: the Source Channel value that separates inside (above) from outside (below), located with subpixel precision on antialiased edges. 50% follows the visible edge of an alpha shape. Supports spatial Fields.",
+  "effect.item.distance.side": "Which side of the edge the ramp measures. Inside rises from black at the edge to white at Distance inside the shape; Outside does the same outside it; in both the other side reads the start of the ramp. Both is signed: mid gray at the edge, white at Distance inside and black at Distance outside. Steps when animated.",
+  "effect.item.distance.distance": "How far from the edge the ramp reaches white, in local units. Pixels farther away keep the end value. Outside and Both draw this far past the shape. Supports spatial Fields.",
+  "effect.item.distance.bands": "Quantizes the result into this many even hard steps, like terraces, each edge antialiased across one pixel. Zero keeps the ramp smooth. Steps when animated and supports spatial Fields (rounded per pixel).",
+  "effect.item.distance.falloff.point.*": "Maps the normalized distance (left: the edge, right: Distance) to the output gray. The default is a straight ramp; ease or invert it here. Bands quantize the result of this curve.",
+  "AddDistance": "Turn the input into a gray ramp of the distance from its edge, for bevel heights, outlines, terraces and falloff masks. Works on any object or earlier FX result and tiles inside Patterns."
+}

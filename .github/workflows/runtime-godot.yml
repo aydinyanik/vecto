@@ -1,0 +1,313 @@
+# Vecto Character for Godot: builds the GDExtension for every platform, checks it, and
+# packages the addon as one artifact that unpacks into a Godot project as
+# addons/vecto_character/.
+#
+# Unsigned builds (decision D2). The macOS library is a universal binary with an ad-hoc
+# signature only; Developer ID signing and notarization arrive with GAME-060.
+name: runtime-godot
+
+on:
+  push:
+    paths:
+      - "runtime/**"
+      - ".github/workflows/runtime-godot.yml"
+  pull_request:
+    paths:
+      - "runtime/**"
+      - ".github/workflows/runtime-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-godot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Oldest supported Godot (decision D4); the headless checks run against it.
+  GODOT_CHECK_VERSION: "4.4.1-stable"
+  # Godot 4.4's web export templates are built with this Emscripten version.
+  EMSCRIPTEN_VERSION: "3.1.64"
+  ANDROID_NDK_VERSION: "r28b"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x86_64
+            os: windows-2022
+            platform: windows
+            cmake_args: -DCMAKE_CXX_COMPILER=clang-cl
+            godot_asset: Godot_v4.4.1-stable_win64.exe.zip
+            godot_binary: Godot_v4.4.1-stable_win64_console.exe
+
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            platform: linux
+            cmake_args: -DCMAKE_CXX_COMPILER=g++
+            godot_asset: Godot_v4.4.1-stable_linux.x86_64.zip
+            godot_binary: Godot_v4.4.1-stable_linux.x86_64
+
+          - name: linux-arm64
+            os: ubuntu-22.04-arm
+            platform: linux
+            cmake_args: -DCMAKE_CXX_COMPILER=g++
+
+          - name: macos-universal
+            os: macos-14
+            platform: macos
+            cmake_args: >-
+              "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+            godot_asset: Godot_v4.4.1-stable_macos.universal.zip
+            godot_binary: Godot.app/Contents/MacOS/Godot
+
+          - name: android-arm64
+            os: ubuntu-22.04
+            platform: android
+            cmake_args: >-
+              --toolchain "$NDK_PATH/build/cmake/android.toolchain.cmake"
+              -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24
+
+          - name: android-x86_64
+            os: ubuntu-22.04
+            platform: android
+            cmake_args: >-
+              --toolchain "$NDK_PATH/build/cmake/android.toolchain.cmake"
+              -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-24
+
+          - name: ios-arm64
+            os: macos-14
+            platform: ios
+            cmake_args: >-
+              -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_SYSTEM_PROCESSOR=arm64
+              -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+              -DCMAKE_OSX_SYSROOT=iphoneos
+
+          - name: web-threads
+            os: ubuntu-22.04
+            platform: web
+            cmake_args: >-
+              --toolchain "$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+              -DGODOTCPP_THREADS=ON
+
+          - name: web-nothreads
+            os: ubuntu-22.04
+            platform: web
+            cmake_args: >-
+              --toolchain "$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+              -DGODOTCPP_THREADS=OFF
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Ninja
+        uses: seanmiddleditch/gha-setup-ninja@3b1f8f94a2f8254bd26914c4ab9474d4f0015f67 # v6
+
+      - name: Set up MSVC environment for clang-cl
+        if: matrix.platform == 'windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
+      - name: Set up Android NDK
+        if: matrix.platform == 'android'
+        id: ndk
+        uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
+        with:
+          ndk-version: ${{ env.ANDROID_NDK_VERSION }}
+          add-to-path: false
+
+      - name: Set up Emscripten
+        if: matrix.platform == 'web'
+        uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: ${{ env.EMSCRIPTEN_VERSION }}
+
+      - name: Build template_debug and template_release
+        shell: bash
+        env:
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-4}")"
+          for target in template_debug template_release; do
+            cmake -S runtime/godot -B "build/$target" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              "-DGODOTCPP_TARGET=$target" \
+              ${{ matrix.cmake_args }}
+            cmake --build "build/$target" --parallel "$jobs"
+          done
+
+      - name: Stage desktop, Android and Web libraries
+        if: matrix.platform != 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage/bin
+          for target in template_debug template_release; do
+            cp -R "build/$target/addons/vecto_character/bin/." stage/bin/
+          done
+          ls -l stage/bin
+
+      - name: Check the macOS universal binary and sign it ad hoc
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for library in stage/bin/*.dylib; do
+            lipo "$library" -verify_arch arm64 x86_64
+            codesign --force --sign - --timestamp=none "$library"
+            codesign --verify --verbose "$library"
+          done
+
+      - name: Link-check Android libraries
+        if: matrix.platform == 'android'
+        shell: bash
+        env:
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          readelf="$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          for library in stage/bin/*.so; do
+            "$readelf" --dyn-syms "$library" | grep -q ' vecto_character_library_init$'
+          done
+
+      - name: Link-check Web side modules
+        if: matrix.platform == 'web'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for module in stage/bin/*.wasm; do
+            # A side module carries the dylink.0 custom section and exports the entry symbol.
+            grep -q 'dylink.0' "$module"
+            grep -q 'vecto_character_library_init' "$module"
+          done
+
+      - name: Build iOS xcframeworks and link-check them
+        if: matrix.platform == 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage/bin
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          for target in template_debug template_release; do
+            # The extension archive carries the runtime core: Godot links only the
+            # archives the .gdextension file names.
+            extension="build/$target/libvecto_character.ios.$target.a"
+            xcrun libtool -static -o "$extension" \
+              "$(ls "build/$target"/lib/libvecto_character.*.a)" \
+              "build/$target/runtime/core/libvecto_runtime_core.a" \
+              "build/$target/runtime/solver/libvecto_runtime_solver.a"
+            godot_cpp="$(ls "build/$target"/bin/libgodot-cpp.*.a)"
+            # Every symbol must resolve inside the two archives and the system libraries,
+            # as it will when Godot links them into an exported game.
+            xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=12.0 -isysroot "$sdk" \
+              -dynamiclib -o "build/$target/link_check.dylib" \
+              -Wl,-force_load,"$extension" "$godot_cpp" -lc++
+            xcodebuild -create-xcframework -library "$extension" \
+              -output "stage/bin/libvecto_character.ios.$target.xcframework"
+            xcodebuild -create-xcframework -library "$godot_cpp" \
+              -output "stage/bin/libvecto_character_godot-cpp.ios.$target.xcframework"
+          done
+          ls -l stage/bin
+
+      - name: Headless load check (Godot ${{ env.GODOT_CHECK_VERSION }})
+        if: matrix.godot_asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="https://github.com/godotengine/godot/releases/download/$GODOT_CHECK_VERSION"
+          mkdir -p godot && cd godot
+          curl -fsSLO "$release/${{ matrix.godot_asset }}"
+          curl -fsSLO "$release/SHA512-SUMS.txt"
+          grep " ${{ matrix.godot_asset }}\$" SHA512-SUMS.txt > asset.sha512
+          if command -v sha512sum > /dev/null; then sha512sum -c asset.sha512; else shasum -a 512 -c asset.sha512; fi
+          unzip -q "${{ matrix.godot_asset }}"
+          cd ..
+          godot="$PWD/godot/${{ matrix.godot_binary }}"
+          chmod +x "$godot"
+          project="runtime/godot/test_project"
+          addon="$PWD/stage/addon"
+          mkdir -p "$addon"
+          cp -R runtime/godot/addons/vecto_character/. "$addon/"
+          cp -R stage/bin "$addon/"
+          # vchar for the host (its float parsing needs a newer macOS than the extension's
+          # 10.13 target, so it is configured separately without the target).
+          cmake -S runtime -B build/vchar -G Ninja -DCMAKE_BUILD_TYPE=Release -DVECTO_RUNTIME_BUILD_TESTS=OFF \
+            ${{ matrix.platform == 'windows' && '-DCMAKE_CXX_COMPILER=clang-cl' || '' }}
+          cmake --build build/vchar --target vchar
+          vchar="$(ls build/vchar/tools/vchar build/vchar/tools/vchar.exe 2> /dev/null | head -n 1)"
+          if [ "${{ matrix.platform }}" = windows ]; then python=python; else python=python3; fi
+          # Imports the sample character (the script handles Godot's known crash on exit
+          # from the first editor run that registers an extension, and checks that the
+          # extension was registered), compares the node's pose with `vchar pose`, checks
+          # play(), and replaces the file while a headless editor shows it.
+          # GAME-052: it also runs check_api.gd, check_lod.gd (fixed 60 fps) and check_docs.gd.
+          # GAME-053: then the example project (runtime/godot/examples/run_examples.py: every
+          # example scene and the demo, headless) and the manual's check (runtime/docs/check_manual.py).
+          "$python" runtime/godot/check_godot.py --godot "$godot" --vchar "$vchar" --addon "$addon" --live
+          # The plan's check: open the project headless and quit.
+          "$godot" --headless --path "$project" --quit
+          # The extension loads, VectoCharacter is registered and runs inside main.tscn.
+          "$godot" --headless --path "$project" --script res://check_extension.gd 2>&1 | tee check.log
+          grep -q 'VectoCharacter extension loaded' check.log
+          if grep -E '^(ERROR|SCRIPT ERROR)' check.log; then exit 1; fi
+          # GAME-051: the AnimationTree blending rules the driven properties rely on, in this
+          # Godot (check_godot.py above already ran check_animation.gd).
+          "$godot" --headless --path "$project" --script res://check_blend_rules.gd 2>&1 | tee blend.log
+          grep -q 'Blend rules check passed' blend.log
+          if grep -E '^(ERROR|SCRIPT ERROR|FAILED)' blend.log; then exit 1; fi
+
+      - name: Upload libraries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vecto-character-bin-${{ matrix.name }}
+          path: stage/bin
+          if-no-files-found: error
+
+  package:
+    name: package addon
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download libraries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vecto-character-bin-*
+          path: package/addons/vecto_character/bin
+          merge-multiple: true
+
+      - name: Assemble the addon and check every library entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          addon=package/addons/vecto_character
+          cp runtime/godot/addons/vecto_character/vecto_character.gdextension "$addon/"
+          cp -R runtime/godot/addons/vecto_character/icons "$addon/"
+          missing=0
+          for path in $(grep -o 'res://addons/vecto_character/[^"]*' "$addon/vecto_character.gdextension"); do
+            local_path="package/${path#res://}"
+            if [ ! -e "$local_path" ]; then
+              echo "Missing: $path"
+              missing=1
+            fi
+          done
+          test "$missing" -eq 0
+          find package -maxdepth 4 | sort
+
+      - name: Upload addon
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vecto_character-godot-${{ github.sha }}
+          path: package
+          if-no-files-found: error

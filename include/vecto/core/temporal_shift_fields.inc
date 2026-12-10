@@ -1,0 +1,6 @@
+TEMPORAL_SHIFT_FIELD(double, offset, 0.0, -3600, 3600)
+TEMPORAL_SHIFT_FIELD(TemporalBoundary, boundary, TemporalBoundary::hold, 0, 0)
+TEMPORAL_SHIFT_FIELD(TemporalShiftUnits, units, TemporalShiftUnits::frames, 0, 0)
+TEMPORAL_SHIFT_FIELD(bool, crossfade, false, 0, 1)
+TEMPORAL_SHIFT_FIELD(bool, freeze, false, 0, 1)
+TEMPORAL_SHIFT_FIELD(double, freeze_at, 0.0, -1000000, 1000000)

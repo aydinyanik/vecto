@@ -1,0 +1,2 @@
+<!-- Vecto shape icon; geometry from Vecto shape icons (src/ui/windows/ui_icons.cpp). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z" fill="#4FD1E8" fill-opacity=".3" fill-rule="evenodd"/><g stroke="#F4F4F4"><circle cx="12" cy="12" r="10"/></g><g stroke="#F3A65A"><circle cx="12" cy="12" r="3"/></g></svg>

@@ -1,0 +1,14 @@
+<!-- Light palette variant; geometry preserved from ../gradient.svg. -->
+<!-- Vecto tool rail icon; approved B7/P6/G6 designs on the shared 24-unit grid. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gradient-fill" x1="7" y1="18" x2="17" y2="6" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#007D92"/>
+      <stop offset="1" stop-color="#BE570D"/>
+    </linearGradient>
+  </defs>
+  <path d="M4.5 14H8m8 0h3.5" stroke="#243746"/>
+  <path d="M12 3C10 6 7 10 7 14a5 5 0 0 0 10 0c0-4-3-8-5-11Z" fill="url(#gradient-fill)" stroke="#243746"/>
+  <circle cx="2.75" cy="14" r="1.75" fill="#007D92" stroke="#243746"/>
+  <circle cx="21.25" cy="14" r="1.75" fill="#BE570D" stroke="#243746"/>
+</svg>

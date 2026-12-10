@@ -1,0 +1,609 @@
+{
+  "schema": 1,
+  "zint": {
+    "version": "2.16.0",
+    "commit": "55541e139e62b9209b71cd9b0ba9010cec28b1d9",
+    "source_url": "https://codeload.github.com/zint/zint/tar.gz/55541e139e62b9209b71cd9b0ba9010cec28b1d9",
+    "sha256": "9f09d2ba0838291188fb9fdea36a864b5e1fdd9c1ff9eb1ac673fa38dbfe69cc",
+    "license": "BSD-3-Clause",
+    "configuration": "Shared encoding library; GUI, CLI, PNG and external GS1 Syntax Engine disabled"
+  },
+  "alembic": {
+    "version": "1.8.9",
+    "commit": "00bca1fc6e2e5a077ba76a2fb29f533b3098274d",
+    "source_url": "https://codeload.github.com/alembic/alembic/tar.gz/00bca1fc6e2e5a077ba76a2fb29f533b3098274d",
+    "sha256": "ddc555f8839fcc491ab519927fa0a978dd6c459762c962e1daf7bbb5c81637d6",
+    "license": "BSD-3-Clause",
+    "storage": "Ogawa only; HDF5, tools, examples and Python bindings disabled",
+    "imath": "Reuse the verified OpenColorIO SDK Imath 3"
+  },
+  "opentimelineio": {
+    "version": "0.18.1",
+    "otio": {
+      "commit": "44236713c1db295a6ffc66189ae98dbdfd0cb9c4",
+      "source_url": "https://codeload.github.com/AcademySoftwareFoundation/OpenTimelineIO/tar.gz/44236713c1db295a6ffc66189ae98dbdfd0cb9c4",
+      "sha256": "97c3d22ece4b9ed01c5a96ee0827ce47f65362ffaad4967489616b507081c40b",
+      "license": "Apache-2.0 with modified trademark clause"
+    },
+    "rapidjson": {
+      "commit": "24b5e7a8b27f42fa16b96fc70aade9106cf7102f",
+      "source_url": "https://codeload.github.com/Tencent/rapidjson/tar.gz/24b5e7a8b27f42fa16b96fc70aade9106cf7102f",
+      "sha256": "2d2601a82d2d3b7e143a3c8d43ef616671391034bc46891a9816b79cf2d3e7a8",
+      "license": "MIT and third-party notices"
+    },
+    "pybind11": {
+      "commit": "a2e59f0e7065404b44dfe92a28aca47ba1378dc4",
+      "source_url": "https://codeload.github.com/pybind/pybind11/tar.gz/a2e59f0e7065404b44dfe92a28aca47ba1378dc4",
+      "sha256": "1da0a5c38950e4f49329e9de10c59b2527840a1b963113f1c53b455971cd6aef",
+      "license": "BSD-3-Clause",
+      "purpose": "Pinned source closure required by upstream configure; Python bindings are disabled"
+    },
+    "imath": "Reuse the verified opencolorio SDK Imath 3; OTIO_FIND_IMATH=ON"
+  },
+  "qr_code": {
+    "name": "Nayuki QR Code generator (C++)",
+    "version": "1.8.0",
+    "commit": "7ad95cedd8464a87f82221283612732ae4f3f305",
+    "source_url": "https://codeload.github.com/nayuki/QR-Code-generator/tar.gz/7ad95cedd8464a87f82221283612732ae4f3f305",
+    "sha256": "4cc496832f58c531c1a322b92350559e9f64207116cfd3db541334fe86049735",
+    "license": "MIT",
+    "purpose": "Native C++ QR encoding for nondestructive vector primitives; no Java dependency"
+  },
+  "av1_video": {
+    "opus": {
+      "commit": "1.6.1",
+      "source_url": "https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz",
+      "sha256": "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1",
+      "license": "BSD-3-Clause AND LicenseRef-Opus-Patent-Licenses"
+    },
+    "ffmpeg": {
+      "commit": "9.0.2",
+      "source_url": "https://www.ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+      "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+      "license": "LGPL-2.1-or-later"
+    },
+    "aom": {
+      "commit": "3.12.1",
+      "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.12.1.tar.gz",
+      "sha256": "9e9775180dec7dfd61a79e00bda3809d43891aee6b2e331ff7f26986207ea22e",
+      "license": "BSD-2-Clause AND AOM Patent License 1.0"
+    },
+    "zlib": {
+      "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+      "source_url": "https://codeload.github.com/madler/zlib/tar.gz/51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+      "sha256": "d9e270d46252734aa49770fbc544125391617956266f220bd63216c834f3a522",
+      "license": "Zlib"
+    },
+    "nasm": {
+      "commit": "2.16.03",
+      "source_url": "https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz",
+      "sha256": "1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148",
+      "license": "BSD-2-Clause"
+    }
+  },
+  "svg_codec": {
+    "crate": "resvg",
+    "version": "0.45.1",
+    "source_url": "https://github.com/linebender/resvg",
+    "license": "MIT OR Apache-2.0",
+    "dependency_lock": "Cargo.lock",
+    "purpose": "usvg SVG normalization and resvg per-scope import fallback; C++ owns editable intent and SVG export, Skia owns production output rendering"
+  },
+  "cache_policy": {
+    "environment_variable": "VECTO_SDK_CACHE",
+    "source_paths_must_be_relative_or_environment_driven": true
+  },
+  "qt": {
+    "version": "6.8.4",
+    "edition": "Community/open-source",
+    "required_components": [
+      "Core",
+      "Gui",
+      "Widgets"
+    ],
+    "source_url": "https://download.qt.io/archive/qt/6.8/6.8.4/single/qt-everywhere-opensource-src-6.8.4.tar.xz",
+    "source_size": 994798840,
+    "official_md5": "b943d042e97dfd69ac03002d07cc71a8",
+    "sha256": "1da37a32a583e7856d6fc13357c8ff6ad3ef7b877b8d276713b85026426d5246",
+    "binary_status": "installed",
+    "binary_provenance": {
+      "platform": "windows-x64",
+      "compiler": "MSVC 19.51.36252.0",
+      "toolset": "14.51.36231",
+      "configuration": "Release",
+      "linkage": "shared",
+      "top_level_submodules": [
+        "qtbase"
+      ],
+      "product_components": [
+        "Core",
+        "Gui",
+        "Widgets"
+      ],
+      "test_only_components": [
+        "Test"
+      ],
+      "examples_built": false,
+      "tests_built": false,
+      "cache_relative_source_path": "sources/qt/6.8.4/qt-everywhere-src-6.8.4",
+      "cache_relative_build_path": "build/qt/6.8.4/msvc-x64-shared-release",
+      "cache_relative_install_path": "installed/qt/6.8.4/msvc-x64-shared-release"
+    },
+    "license_status": "Community/open-source source verified; complete upstream LICENSES retained in installed prefix; distribution obligations still require release review"
+  },
+  "skia": {
+    "renderer": "Ganesh",
+    "commit": "b6d106297ff9ef2ff8094033695d045e87775581",
+    "source_url": "https://skia.googlesource.com/skia",
+    "source_ref_observed": "refs/heads/chrome/m152",
+    "git_tree_sha1": "ebda593db777cb023f1ce9a3b0a193a29ffd0e5b",
+    "graphite": false,
+    "binary_status": "built-and-link-smoked",
+    "binary_provenance": {
+      "platform": "windows-x64",
+      "compiler": "MSVC 19.51.36252",
+      "toolset": "14.51.36231",
+      "windows_sdk": "10.0.26100.0",
+      "configuration": "Release",
+      "linkage": "static",
+      "backend": "Vulkan",
+      "recipe": "tools/setup_skia_windows.py (patched lane; Direct3D 12 retired 2026-11-18)",
+      "cache_relative_source_path": "sources/skia-pdf/b6d106297ff9ef2ff8094033695d045e87775581",
+      "cache_relative_build_path": "build/skia/b6d106297ff9ef2ff8094033695d045e87775581/msvc-x64-release-ganesh-vulkan-pdf",
+      "library": "skia.lib",
+      "library_size": 39094100,
+      "library_sha256": "db8659e1df5cc4915b695f8b7ea787b093c758fb74fad90f4d1cf22cb7e927a8",
+      "args_file": "args.gn",
+      "args_sha256": "7f8381651937d9f0cadd8b59928725a607578afc47ac50581ebed33185b9a175",
+      "gn_args": {
+        "is_debug": false,
+        "is_official_build": true,
+        "target_cpu": "x64",
+        "win_vc": "C:/Program Files/Microsoft Visual Studio/18/Community/VC",
+        "win_toolchain_version": "14.51.36231",
+        "win_sdk": "C:/Program Files (x86)/Windows Kits/10",
+        "win_sdk_version": "10.0.26100.0",
+        "skia_enable_ganesh": true,
+        "skia_enable_graphite": false,
+        "skia_use_direct3d": false,
+        "skia_use_gl": false,
+        "skia_use_vulkan": true,
+        "skia_use_metal": false,
+        "skia_enable_tools": false,
+        "skia_enable_precompile": false,
+        "skia_enable_pdf": false,
+        "skia_enable_skottie": false,
+        "skia_enable_svg": false,
+        "skia_use_expat": false,
+        "skia_use_freetype": false,
+        "skia_use_harfbuzz": false,
+        "skia_use_icu": false,
+        "skia_use_libjpeg_turbo_decode": false,
+        "skia_use_libjpeg_turbo_encode": false,
+        "skia_use_libpng_decode": false,
+        "skia_use_libpng_encode": false,
+        "skia_use_libwebp_decode": false,
+        "skia_use_libwebp_encode": false,
+        "skia_use_wuffs": false,
+        "skia_use_zlib": false,
+        "skia_use_xps": false
+      },
+      "gn": {
+        "upstream_revision": "b2afae122eeb6ce09c52d63f67dc53fc517dbdc8",
+        "version": "2175 (b2afae122eeb)",
+        "source": "Skia bin/fetch-gn CIPD download",
+        "sha256": "cf28c1ea5c5c6c2ec1c2e4e12b360f276595ceea8de6a35368dfd1f9b39b527d"
+      },
+      "synced_dependencies": {
+        "third_party/externals/vulkanmemoryallocator": {
+          "url": "https://chromium.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator",
+          "commit": "eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7"
+        },
+        "third_party/externals/zlib": {
+          "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib",
+          "commit": "646b7f569718921d7d4b5b8e22572ff6c76f2596"
+        }
+      },
+      "dependency_sync": "tools/setup_skia_windows.py shallow-fetches each revision named in Skia DEPS",
+      "system_libraries": [
+        "Ole32.lib",
+        "OleAut32.lib",
+        "FontSub.lib",
+        "User32.lib",
+        "Usp10.lib",
+        "Gdi32.lib"
+      ]
+    },
+    "preflight_status": "WNC-000 separately gated proof target builds and launch-smokes with native Ganesh/D3D12/DirectComposition presentation; complete external composed-frame acceptance remains required and desktop promotion remains false",
+    "patched_lane": {
+      "purpose": "Vecto patches on the pinned Skia: the PDF/print facade (include/docs/SkPDFPrint.h) and RGBA_F32 Ganesh/Vulkan surfaces with F32 CPU mipmaps",
+      "pdf_api_version": 1,
+      "patches": [
+        {
+          "path": "tools/patches/skia/0001-pdf-print-facade.patch",
+          "sha256": "d98f3a276b8613f37833d2e7d1cdc91355c59b285d2caeb2b971907a7b62ef7b"
+        },
+        {
+          "path": "tools/patches/skia/0002-ganesh-vulkan-rgba-f32.patch",
+          "sha256": "0e506f8865b8944c719a6f3bf0941ce3dd1fa8c02cdcdbd943da0d0f20755ec5"
+        },
+        {
+          "path": "tools/patches/skia/0003-mipmap-rgba-f32.patch",
+          "sha256": "34e817238fe230454db1532b5a687bb06931a029798f0271a407f0fae2dccb5e"
+        }
+      ],
+      "gn_args": {
+        "skia_enable_pdf": true,
+        "skia_use_zlib": true,
+        "skia_use_system_zlib": true,
+        "skia_pdf_subset_harfbuzz": false
+      },
+      "system_libraries": [
+        "z"
+      ],
+      "source_directory": "skia-pdf",
+      "linux_build_variant": "linux-x64-release-ganesh-vulkan-pdf",
+      "windows_build_variant": "msvc-x64-release-ganesh-vulkan-pdf",
+      "platform_status": "Linux x64 and Windows x64 lanes; the macOS patched lane is not provisioned, so its Ganesh has no RGBA_F32 surfaces"
+    }
+  },
+  "validation_toolchains": {
+    "windows_clang": {
+      "version": "22.1.8",
+      "package_id": "LLVM.LLVM",
+      "installer_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe",
+      "installer_sha256": "16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c",
+      "installed_binary_sha256": "986af49c2d1eefeac324f724ff54597753d1053927fa5d58a37a457f578e1cf8"
+    }
+  },
+  "mapbox_earcut": {
+    "provenance": "Standalone ISC header from the pinned Qt 6.8.4 source archive; no Qt APIs or linkage",
+    "source_archive_sha256": "1da37a32a583e7856d6fc13357c8ff6ad3ef7b877b8d276713b85026426d5246",
+    "source_member": "qtdoc/examples/demos/osmbuildings/3rdparty/mapbox/earcut.h",
+    "cache_include": "sources/qt/6.8.4/qt-everywhere-src-6.8.4/qtdoc/examples/demos/osmbuildings/3rdparty/mapbox",
+    "header_sha256": "fa7d8eee4813908032520859fef6da4499385f8991ebc99d55ad84b46920d2c2",
+    "license": "ISC"
+  },
+  "box2d": {
+    "version": "3.1.1",
+    "commit": "8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3",
+    "source_url": "https://codeload.github.com/erincatto/box2d/tar.gz/8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3",
+    "sha256": "dee7bcf0f50b3dcccf67678ce14ffe3ce02583b51b8b03e447ab30a84c3436ef",
+    "license": "MIT",
+    "linkage": "static",
+    "runtime": "MultiThreaded",
+    "samples": false
+  },
+  "solid_render": {
+    "install_directory": "installed/solid-lab",
+    "license_notes": "OpenPBR BSDF Apache-2.0; OptiX SDK headers NVIDIA license; GLM MIT; Embree and OIDN Apache-2.0 (CPU runtime plus oneTBB notices); CUDA redistributables NVIDIA EULA (build-time compiler and headers; no driver redistributed)",
+    "openpbr_commit": "c91aad1d1ce1693e803f039d7c92c2965c4eb013",
+    "optix_commit": "fff65c2a7c592f1ea5f1661ad7d2381cf965f9bd",
+    "oidn_version": "2.5.1",
+    "packages": [
+      {
+        "name": "openpbr",
+        "url": "https://codeload.github.com/adobe/openpbr-bsdf/tar.gz/c91aad1d1ce1693e803f039d7c92c2965c4eb013",
+        "sha256": "3e9f0925c92b634d90830354e18845ee551a8384c36e761274f44a58b0e246ec"
+      },
+      {
+        "name": "optix",
+        "url": "https://codeload.github.com/NVIDIA/optix-dev/tar.gz/fff65c2a7c592f1ea5f1661ad7d2381cf965f9bd",
+        "sha256": "d5239da7ad098ae24afc6651d0cd3020ab0346a575ff4935a60e5494fd0bbe28"
+      },
+      {
+        "name": "glm",
+        "url": "https://codeload.github.com/g-truc/glm/tar.gz/refs/tags/1.0.1",
+        "sha256": "9f3174561fd26904b23f0db5e560971cbf9b3cbda0b280f04d5c379d03bf234c"
+      },
+      {
+        "name": "embree",
+        "platform": "linux-x64",
+        "url": "https://github.com/RenderKit/embree/releases/download/v4.4.1/embree-4.4.1.x86_64.linux.tar.gz",
+        "sha256": "aa506a55a581055e30cdc8819557dd4163ed514fc63ce4c1d66a6df82631be3f"
+      },
+      {
+        "name": "oidn",
+        "platform": "linux-x64",
+        "url": "https://github.com/RenderKit/oidn/releases/download/v2.5.1/oidn-2.5.1.x86_64.linux.tar.gz",
+        "sha256": "743c3e2aff8c220d5d70fe6cb970fb3d36f2702d2693c61d1d148e404cf37cd6"
+      },
+      {
+        "name": "cuda-nvcc",
+        "platform": "linux-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/linux-x86_64/cuda_nvcc-linux-x86_64-13.0.88-archive.tar.xz",
+        "sha256": "48e35be3cfbf4b4fbc16828eaec8a7048ee789403049dc409f7b643d6259cf7a"
+      },
+      {
+        "name": "cuda-cudart",
+        "platform": "linux-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/linux-x86_64/cuda_cudart-linux-x86_64-13.0.96-archive.tar.xz",
+        "sha256": "25b8071951baba827be1580b841d363464f6ee6c39f48d33a81646f90cc95ed1"
+      },
+      {
+        "name": "cuda-cccl",
+        "platform": "linux-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cccl/linux-x86_64/cuda_cccl-linux-x86_64-13.0.85-archive.tar.xz",
+        "sha256": "ed845eae8c1767706b6ee91e40c608a03f6f633551a849b63f7346d32d73ee60"
+      },
+      {
+        "name": "cuda-crt",
+        "platform": "linux-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_crt/linux-x86_64/cuda_crt-linux-x86_64-13.0.88-archive.tar.xz",
+        "sha256": "5a3279a049ffc1cdb951c44cb95206acfdde9e9ae5e87825fc18d7e4a6878bb0"
+      },
+      {
+        "name": "cuda-nvvm",
+        "platform": "linux-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/libnvvm/linux-x86_64/libnvvm-linux-x86_64-13.0.88-archive.tar.xz",
+        "sha256": "17ef1665b63670887eeba7d908da5669fa8c66bb73b5b4c1367f49929c086353"
+      },
+      {
+        "name": "embree",
+        "platform": "windows-x64",
+        "url": "https://github.com/RenderKit/embree/releases/download/v4.4.1/embree-4.4.1.x64.windows.zip",
+        "sha256": "5aa1fa3161a720f9c610b06c652b80f421cb2b1fe8221fdf92b74157336fdf8f"
+      },
+      {
+        "name": "oidn",
+        "platform": "windows-x64",
+        "url": "https://github.com/RenderKit/oidn/releases/download/v2.5.1/oidn-2.5.1.x64.windows.zip",
+        "sha256": "f11f91bc072a5e3a564515724cb72ab8fcfbc445c84a84c197ff9b16cc01396f"
+      },
+      {
+        "name": "cuda-nvcc",
+        "platform": "windows-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/windows-x86_64/cuda_nvcc-windows-x86_64-13.0.88-archive.zip",
+        "sha256": "61760e24a44937c6c29a20ddea69067b4d3860ccd6a9a0564573f840d96e6c5f"
+      },
+      {
+        "name": "cuda-cudart",
+        "platform": "windows-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/windows-x86_64/cuda_cudart-windows-x86_64-13.0.96-archive.zip",
+        "sha256": "a2ed875f9997aa24904fb70cc9db3acd9308433cde99bc8e63ec1271c9da31b4"
+      },
+      {
+        "name": "cuda-cccl",
+        "platform": "windows-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cccl/windows-x86_64/cuda_cccl-windows-x86_64-13.0.85-archive.zip",
+        "sha256": "f4f5187f7976d8057d76e1e04e72c8b7d0a2a22793107a671ad709b1d8d3408d"
+      },
+      {
+        "name": "cuda-crt",
+        "platform": "windows-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_crt/windows-x86_64/cuda_crt-windows-x86_64-13.0.88-archive.zip",
+        "sha256": "ff413c89dbd96ed3b3dcfac923437de78acea32fb90309277197c8a127588112"
+      },
+      {
+        "name": "cuda-nvvm",
+        "platform": "windows-x64",
+        "url": "https://developer.download.nvidia.com/compute/cuda/redist/libnvvm/windows-x86_64/libnvvm-windows-x86_64-13.0.88-archive.zip",
+        "sha256": "6dda4a82d22a2c173a65c66b4b4c933e3424a56ce845e2864bdca9cc66e6c524"
+      }
+    ],
+    "environment_presets": {
+      "fly-studio-03_1K.exr": "9cba683ef713de9390e051a49d674861e8bf883123d92a762510b69526f12e7f",
+      "fluorescent-lit-machinery-room_1K.exr": "ac5c73a6d9dbe1581e5d55db96d285b17163b0292a8d7750ed7524b527bf557b",
+      "neogothic-church-exterior_1K.exr": "e9417b134df04e658493bbb893544a715793ef81e2a5cce3b7bddf05f27079ae",
+      "rock-theatre-viewpoint_1K.exr": "644afd255fac46ea78605fa1d445a96421e1f3c87302f0fff2c71d41add74546"
+    }
+  },
+  "opencolorio": {
+    "version": "2.5.2",
+    "commit": "c52966a6677723d5bd2dbef0ccec3fed9cbc3790",
+    "source_url": "https://codeload.github.com/AcademySoftwareFoundation/OpenColorIO/tar.gz/c52966a6677723d5bd2dbef0ccec3fed9cbc3790",
+    "sha256": "67d9eebea32345cbd0f6ae1e45118ecf346d6b817de9f39c8a75c1ff770374c7",
+    "license": "BSD-3-Clause",
+    "linkage": "shared",
+    "runtime": "MultiThreadedDLL",
+    "build_options": {
+      "OCIO_BUILD_APPS": false,
+      "OCIO_BUILD_TESTS": false,
+      "OCIO_BUILD_GPU_TESTS": false,
+      "OCIO_BUILD_PYTHON": false,
+      "OCIO_BUILD_DOCS": false,
+      "OCIO_BUILD_OPENFX": false
+    },
+    "dependencies": {
+      "expat": {
+        "version": "2.7.2",
+        "commit": "7643f96bd5b9f5d3b26ea112519e05e17ef91cfb",
+        "source_url": "https://codeload.github.com/libexpat/libexpat/tar.gz/7643f96bd5b9f5d3b26ea112519e05e17ef91cfb",
+        "sha256": "fe6bc4ba879d898345d80020a5c307a19456d5367c37c91cac6b777a7220970e"
+      },
+      "yaml-cpp": {
+        "version": "0.8.0",
+        "commit": "f7320141120f720aecc4c32be25586e7da9eb978",
+        "source_url": "https://codeload.github.com/jbeder/yaml-cpp/tar.gz/f7320141120f720aecc4c32be25586e7da9eb978",
+        "sha256": "2fd3bf695ccc056835a70dd6d3046312cc1004e8338b8b5c91646918a27b7ef6"
+      },
+      "pystring": {
+        "version": "1.1.4",
+        "commit": "7d16bc814ccb4cad03c300dcb77440034caa84f7",
+        "source_url": "https://codeload.github.com/imageworks/pystring/tar.gz/7d16bc814ccb4cad03c300dcb77440034caa84f7",
+        "sha256": "4f38af53aebc35924699aa41482a44a31aa52e4c6f921acee37a52ebea7333d4"
+      },
+      "Imath": {
+        "version": "3.2.1",
+        "commit": "fbcfb9833fe78277299080e8700fcf749a468bb0",
+        "source_url": "https://codeload.github.com/AcademySoftwareFoundation/Imath/tar.gz/fbcfb9833fe78277299080e8700fcf749a468bb0",
+        "sha256": "a10f52d26b5e14c1e457c289fa0e5cb7cda93e1a6e5d286055dcc0ba28104eff"
+      },
+      "zlib": {
+        "version": "1.3.1",
+        "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+        "source_url": "https://codeload.github.com/madler/zlib/tar.gz/51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+        "sha256": "d9e270d46252734aa49770fbc544125391617956266f220bd63216c834f3a522"
+      },
+      "minizip-ng": {
+        "version": "4.0.10",
+        "commit": "f3ed731e27a97e30dffe076ed5e0537daae5c1bd",
+        "source_url": "https://codeload.github.com/zlib-ng/minizip-ng/tar.gz/f3ed731e27a97e30dffe076ed5e0537daae5c1bd",
+        "sha256": "ba85360985877b549cc6d672f5955601eac697a4a3489d8c7f9f413682d8f72c"
+      }
+    }
+  },
+  "openimageio": {
+    "version": "3.1.17.0",
+    "commit": "73bc189f7d8469a9760ce9c5099b686c77695074",
+    "source_url": "https://codeload.github.com/AcademySoftwareFoundation/OpenImageIO/tar.gz/73bc189f7d8469a9760ce9c5099b686c77695074",
+    "sha256": "b53b2fabd568ea3283437ee7de0ca5128b7fff4f9286320d59fc174724bd9221",
+    "license": "Apache-2.0",
+    "linkage": "shared",
+    "runtime": "MultiThreadedDLL",
+    "shared_dependencies": [
+      "opencolorio",
+      "opencolorio.dependencies.Imath",
+      "opencolorio.dependencies.zlib"
+    ],
+    "dependencies": {
+      "png": {
+        "version": "1.6.58",
+        "commit": "3061454d980de7d53608f594194cfac722721d2a",
+        "source_url": "https://codeload.github.com/pnggroup/libpng/tar.gz/3061454d980de7d53608f594194cfac722721d2a",
+        "sha256": "a2569b7553971e36e86c8f75b9d1b5abbe92c436e05169afe3f0072e937f3536",
+        "license": "libpng-2.0"
+      },
+      "jpeg": {
+        "version": "3.1.4.1",
+        "commit": "9217719d3a58633923b096af4c1d50d304768a64",
+        "source_url": "https://codeload.github.com/libjpeg-turbo/libjpeg-turbo/tar.gz/9217719d3a58633923b096af4c1d50d304768a64",
+        "sha256": "7cf1ad7af15e3c4bf0694334f9682d862f81d8cacb93f8daf37fd9e5adbe5984",
+        "license": "BSD-3-Clause AND IJG AND Zlib"
+      },
+      "openexr": {
+        "version": "3.4.13",
+        "commit": "c1194b2cb23a1bdf76fe5e756b22e8436b9a98c9",
+        "source_url": "https://codeload.github.com/AcademySoftwareFoundation/openexr/tar.gz/c1194b2cb23a1bdf76fe5e756b22e8436b9a98c9",
+        "sha256": "c4a5fb903facf83a1bffcce25a8fed931bfa4d179b3aa8d0541069f56644d7aa",
+        "license": "BSD-3-Clause"
+      },
+      "fmt": {
+        "version": "12.1.0",
+        "commit": "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f",
+        "source_url": "https://codeload.github.com/fmtlib/fmt/tar.gz/407c905e45ad75fc29bf0f9bb7c5c2fd3475976f",
+        "sha256": "2bc1fe4a5b6d5d6a614239b4ca1d520e66e152a02d3d262684d26dfd6ab3438a",
+        "license": "MIT"
+      },
+      "robinmap": {
+        "version": "1.4.0",
+        "commit": "4ec1bf19c6a96125ea22062f38c2cf5b958e448e",
+        "source_url": "https://codeload.github.com/Tessil/robin-map/tar.gz/4ec1bf19c6a96125ea22062f38c2cf5b958e448e",
+        "sha256": "4968947bd2e908854481519ec422823af4161a286ff1e16943293b753e80cb3f",
+        "license": "MIT"
+      },
+      "tiff": {
+        "version": "4.7.1",
+        "commit": "5fe20d0e9aba49a6a350ed533459d1505203838f",
+        "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/5fe20d0e9aba49a6a350ed533459d1505203838f/libtiff-5fe20d0e9aba49a6a350ed533459d1505203838f.tar.gz",
+        "sha256": "4a70fb8f51f505246466bbe568beaeb220b7966b9ed103ea6a167847a733ce8f",
+        "license": "libtiff"
+      },
+      "webp": {
+        "version": "1.6.0",
+        "commit": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+        "source_url": "https://codeload.github.com/webmproject/libwebp/tar.gz/4fa21912338357f89e4fd51cf2368325b59e9bd9",
+        "sha256": "923f3382a47a2af185c3240c954cf004428b237bd7317413a95146d01eb4b94b",
+        "license": "BSD-3-Clause"
+      },
+      "openjpeg": {
+        "version": "2.5.4",
+        "commit": "6c4a29b00211eb0430fa0e5e890f1ce5c80f409f",
+        "source_url": "https://codeload.github.com/uclouvain/openjpeg/tar.gz/6c4a29b00211eb0430fa0e5e890f1ce5c80f409f",
+        "sha256": "c2bb373d68286ef475713f251504f59be6e44980dc5c56314bd4a7681fc69fce",
+        "license": "BSD-2-Clause"
+      }
+    },
+    "build_options": {
+      "OIIO_BUILD_TOOLS": false,
+      "OIIO_BUILD_TESTS": false,
+      "USE_PYTHON": false,
+      "USE_QT": false,
+      "BUILD_DOCS": false,
+      "INSTALL_DOCS": false,
+      "INSTALL_FONTS": false,
+      "EMBEDPLUGINS": true,
+      "USE_TIFF": true,
+      "OpenImageIO_BUILD_MISSING_DEPS": "none",
+      "OpenImageIO_BUILD_LOCAL_DEPS": "none"
+    },
+    "codec_policy": "CG defaults: JPEG, PNG, OpenEXR, TIFF, TGA; DDS game-texture input and existing built-in formats. RED R3D and exotic optional SDKs excluded by product owner."
+  },
+  "lcms2": {
+    "version": "2.19.1",
+    "commit": "21c582a594fe5279f90c0b93437c398f93bf62b0",
+    "source_url": "https://codeload.github.com/mm2/Little-CMS/tar.gz/21c582a594fe5279f90c0b93437c398f93bf62b0",
+    "sha256": "0d953b598c25cc202a8f77e584fd4c7d285f759100fd391f77eca32574717509",
+    "license": "MIT",
+    "linkage": "static",
+    "runtime": "MultiThreaded",
+    "purpose": "ICC validation and independent reference transforms; built from src/*.c without plugins"
+  },
+  "zstd": {
+    "version": "1.5.6",
+    "source_url": "https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz",
+    "sha256": "8c29e06cf42aacc1eafc4077ae2ec6c6fcb96a626157e0593d5e82a34fd403c1",
+    "license": "BSD-3-Clause",
+    "linkage": "static",
+    "runtime": "MultiThreaded",
+    "purpose": "lossless playback disk-cache records; built from lib/common, lib/compress and lib/decompress without dictionary builder, legacy formats or threading"
+  },
+  "opencv": {
+    "version": "4.12.0",
+    "commit": "49486f61fb25722cbcf586b7f4320921d46fb38e",
+    "source_url": "https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.12.0",
+    "sha256": "44c106d5bb47efec04e531fd93008b3fcd1d27138985c5baf4eafac0e1ec9e9d",
+    "license": "Apache-2.0 with bundled BSD notices",
+    "modules": [
+      "core",
+      "imgproc",
+      "video",
+      "features2d",
+      "calib3d",
+      "flann"
+    ],
+    "linkage": "static",
+    "runtime": "MultiThreaded",
+    "zlib": "Reuse verified OpenColorIO SDK static zlib; no bundled zlib"
+  },
+  "eigen": {
+    "version": "3.4.0",
+    "commit": "3147391d946bb4b6c68edd901f2add6ac1f31f8c",
+    "source_url": "https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz",
+    "sha256": "8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72",
+    "license": "MPL-2.0 with bundled BSD-3-Clause and Apache-2.0 notices (EIGEN_MPL2_ONLY enforced)",
+    "linkage": "header-only",
+    "purpose": "dense/sparse linear algebra for the Ceres camera solver; headers only, no BLAS/LAPACK"
+  },
+  "poisson_recon": {
+    "version": "18.76",
+    "commit": "e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888",
+    "source_url": "https://codeload.github.com/mkazhdan/PoissonRecon/tar.gz/e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888",
+    "sha256": "56519da7a240881b7f42d3c1181b3bd9585d3734b22e2b68262a3e39556edf86",
+    "license": "MIT",
+    "linkage": "header-only",
+    "purpose": "screened Poisson surface reconstruction for Point Cloud > Mesh (motion-tracking.md 4.13); the library's headers only, without its image codecs, networking or command-line programs"
+  },
+  "ceres": {
+    "version": "2.2.0",
+    "commit": "85331393dc0dff09f6fb9903ab0c4bfa3e134b01",
+    "source_url": "https://codeload.github.com/ceres-solver/ceres-solver/tar.gz/refs/tags/2.2.0",
+    "sha256": "12efacfadbfdc1bbfa203c236e96f4d3c210bed96994288b3ff0c8e7c6f350d4",
+    "license": "BSD-3-Clause",
+    "linkage": "static",
+    "runtime": "MultiThreaded",
+    "eigen": "Eigen 3.4.0 (eigen entry); Eigen sparse on; no SuiteSparse/CXSparse/METIS/LAPACK/CUDA; miniglog, no gflags",
+    "purpose": "bundle adjustment for the motion-tracking camera solve (TRACK-003); single-threaded per problem except the all-frame refinement, whose extra threads are leased from the shared CPU budget"
+  },
+  "filament": {
+    "version": "1.71.5",
+    "commit": "b0f2090cccf3c11f524ed8053746aba3de6be199",
+    "source_url": "https://codeload.github.com/google/filament/tar.gz/refs/tags/v1.71.5",
+    "sha256": "d137b3fae02d138734bd1e16e350ad8fcd179b40bb04ce3831d09c62d7c362b3",
+    "license": "Apache-2.0",
+    "linkage": "static",
+    "runtime": "MultiThreaded",
+    "configuration": "Windows x64 lane (tools/setup_filament.py): Vulkan backend only, RTTI on, Release; runtime archives and matc built from source",
+    "patches": "tools/gltf_probe/patch_import_layout.py (external-image initial layout); VMA names carry a private prefix through a forced include so they cannot bind to Skia's allocator"
+  }
+}

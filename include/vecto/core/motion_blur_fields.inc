@@ -1,0 +1,6 @@
+MOTION_BLUR_FIELD(motion_blur_mode)
+MOTION_BLUR_FIELD(motion_blur_rendering)
+MOTION_BLUR_FIELD(motion_blur_override)
+MOTION_BLUR_FIELD(motion_blur_shutter)
+MOTION_BLUR_FIELD(motion_blur_samples)
+MOTION_BLUR_FIELD(motion_blur_alignment)

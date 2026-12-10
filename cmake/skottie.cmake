@@ -1,0 +1,43 @@
+# Build the locked Skia checkout's companion modules against the audited Ganesh
+# binary, like the existing pathops companion. No independent download or Skia ABI.
+# Vector profile: outlined Text, no expressions or fonts; PNG image assets decode
+# through the shared image codec (data URIs or caller-supplied sidecar bytes).
+function(vecto_skia_module_sources module variable output)
+  file(READ "${VECTO_SKIA_ROOT}/modules/${module}/${module}.gni" _gni)
+  string(REGEX MATCH "${variable} = \\[[^]]*\\]" _list "${_gni}")
+  string(REGEX MATCHALL "\"\\$_modules/[^\"]+\\.cpp\"" _sources "${_list}")
+  if(NOT _sources)
+    message(FATAL_ERROR "Locked Skia module source list missing: ${variable}")
+  endif()
+  set(_result)
+  foreach(_source IN LISTS _sources)
+    string(REPLACE "\"" "" _source "${_source}")
+    string(REPLACE "$_modules" "${VECTO_SKIA_ROOT}/modules" _source "${_source}")
+    list(APPEND _result "${_source}")
+  endforeach()
+  set(${output} "${_result}" PARENT_SCOPE)
+endfunction()
+vecto_skia_module_sources(skottie skia_skottie_sources _skottie)
+vecto_skia_module_sources(sksg skia_sksg_sources _sksg)
+vecto_skia_module_sources(skresources skia_skresources_sources _resources)
+vecto_skia_module_sources(jsonreader skia_jsonreader_sources _json)
+vecto_skia_module_sources(skshaper skia_shaper_primitive_sources _shaper)
+add_library(vecto_skottie_modules STATIC ${_skottie} ${_sksg} ${_resources} ${_json} ${_shaper})
+target_include_directories(vecto_skottie_modules PRIVATE "${VECTO_SKIA_ROOT}")
+target_compile_features(vecto_skottie_modules PRIVATE cxx_std_20)
+target_compile_definitions(vecto_skottie_modules PRIVATE SKIA_IMPLEMENTATION=1 SKSHAPER_IMPLEMENTATION=1
+  SK_ENABLE_SKOTTIE SK_SHAPER_PRIMITIVE_AVAILABLE ${VECTO_SKIA_PLATFORM_DEFINITIONS} NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(vecto_skottie_modules PUBLIC vecto_skia_pathops vecto_skia_binary ${VECTO_AUDITED_SKIA_SYSTEM_LIBRARIES})
+add_library(vecto_skottie_renderer STATIC src/renderer/skottie_preview.cpp)
+target_include_directories(vecto_skottie_renderer PRIVATE "${VECTO_SKIA_ROOT}")
+target_link_libraries(vecto_skottie_renderer PUBLIC vecto::application vecto_skottie_modules PRIVATE vecto::image_io
+  vecto_skia_renderer)
+target_compile_definitions(vecto_skottie_renderer PRIVATE ${VECTO_SKIA_PLATFORM_DEFINITIONS} NOMINMAX WIN32_LEAN_AND_MEAN)
+if(MSVC)
+  foreach(_target vecto_skottie_modules vecto_skottie_renderer)
+    target_compile_options(${_target} PRIVATE /EHsc)
+    set_property(TARGET ${_target} PROPERTY MSVC_RUNTIME_LIBRARY MultiThreaded)
+  endforeach()
+  # Skia's own Windows build defines this for every Skia source; these are Skia sources.
+  target_compile_definitions(vecto_skottie_modules PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()

@@ -1,0 +1,14 @@
+{
+  "ColorSetColor": "A color of a Paint Brush Color Set. Click to paint with it; this also makes its set current. Shift+click removes it from the current set, or adds a color of another set to the current set. Drag within the set to reorder, drag off the bar to remove, and Ctrl-drag to move the whole set: off the bar deletes it, onto the Swatches panel adds it as a swatch group. X and Shift+X cycle the current set.",
+  "FillColor": "The color the Fill tool fills with. It is the shared paint color, the same as the Paint Brush's Ink, so changing it here changes the brush color too. Click to open the picker; a Global swatch picked here stays linked, so fills follow later changes to that swatch. Opacity on this bar sets how strongly the fill covers.",
+  "ColorSetLooseColor": "The loose color: a color in use outside the sets, set by a plain swatch, mixer or hold-C screen pick. Click to paint with it again. Shift+click, or drag it into a set, adds it to the current set; dropped onto a set color it replaces that color. While it is in use, Shift+click on another color starts a new set from both.",
+  "KeepChildrenInPlace": "While on, Move, Rotate and Scale transform only the selected objects: their children stay where they are in the scene, and their own position, rotation and scale change to make up for the parent. Selected children still move with their parent. Children with a locked transform, or with a transform driven by a constraint or a solve, still follow. Under a non-uniform scale a rotated child can stay put only approximately. On animated children the compensation keys or edits them like any other transform change, following Auto Key.",
+  "CreateMaskButton": "Create a live Mask from each eligible selected object. The source stays editable and is hidden from normal rendering; use Show Source on the Mask to reveal it. With a pixel selection on the selected Paint Layer, it masks that layer with the selection instead: a new Paint Field holds the selection and a Mask of the layer uses it.",
+  "BooleanMenuButton": "Combine selected shapes with Unite, Subtract, Intersect, Exclude or Compound. These operations create editable live Boolean objects. Select at least two compatible objects on the same artboard to enable this menu.",
+  "AlignmentButton": "Align objects to the selection or artboard, or distribute them evenly. Hover an operation to preview it; click to apply. Available operations depend on the selection.",
+  "AlignmentMenuButton": "@AlignmentButton",
+  "TransformButton": "Mirror the selection horizontally or vertically, or rotate it by 90 degrees. Hover an operation to preview the result; click to apply.",
+  "TransformMenuButton": "@TransformButton",
+  "PivotButton": "Choose a pivot position for each selected object without moving its artwork. Hover a location to preview it, then click to apply. Text objects also offer a baseline pivot.",
+  "PivotMenuButton": "@PivotButton"
+}

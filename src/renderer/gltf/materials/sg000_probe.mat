@@ -1,0 +1,293 @@
+// SG-000 throwaway probe (docs/features/shader-graph.md 7.3). Not installed, not shipped.
+// Layout measured best in SG-000: named registers behind switch access and a two-level
+// opcode dispatch. One fixed interpreter over a program held in a uint data texture (one texel per
+// instruction), a float4[256] value pool and eight texture slots.
+material {
+    name : Sg000_probe_lit_opaque,
+    shadingModel : lit,
+    blending : opaque,
+    doubleSided : true,
+    flipUV : false,
+    requires : [ uv0, uv1, color ],
+    parameters : [
+        { type : sampler2d, format : uint, precision : high, name : code },
+        { type : int, name : codeLength },
+        { type : float4[256], name : pool },
+        { type : sampler2d, name : texture0 },
+        { type : sampler2d, name : texture1 },
+        { type : sampler2d, name : texture2 },
+        { type : sampler2d, name : texture3 },
+        { type : sampler2d, name : texture4 },
+        { type : sampler2d, name : texture5 },
+        { type : sampler2d, name : texture6 },
+        { type : sampler2d, name : texture7 }
+    ]
+}
+fragment {
+    // Opcodes. The switch carries 60 cases so the gate measures a realistically sized
+    // dispatch; cases 18..59 are cheap stand-ins for the later instruction set.
+    #define OP_END 0u
+    #define OP_POOL 1u
+    #define OP_UV 2u
+    #define OP_POSITION 3u
+    #define OP_ADD 4u
+    #define OP_MUL 5u
+    #define OP_MIX 6u
+    #define OP_NOISE 7u
+    #define OP_RAMP 8u
+    #define OP_RADIAL 9u
+    #define OP_TEXTURE 10u
+    #define OP_LEVELS 11u
+    #define OP_OUT_BASE 12u
+    #define OP_OUT_EMISSION 13u
+    #define OP_OUT_ROUGHNESS 14u
+    #define OP_OUT_METALLIC 15u
+    #define OP_OUT_NORMAL 16u
+    #define OP_OUT_OCCLUSION 17u
+
+    vec4 sampleSlot(uint slot, vec2 st, vec2 dx, vec2 dy) {
+        switch (slot) {
+            case 0u: return textureGrad(materialParams_texture0, st, dx, dy);
+            case 1u: return textureGrad(materialParams_texture1, st, dx, dy);
+            case 2u: return textureGrad(materialParams_texture2, st, dx, dy);
+            case 3u: return textureGrad(materialParams_texture3, st, dx, dy);
+            case 4u: return textureGrad(materialParams_texture4, st, dx, dy);
+            case 5u: return textureGrad(materialParams_texture5, st, dx, dy);
+            case 6u: return textureGrad(materialParams_texture6, st, dx, dy);
+            case 7u: return textureGrad(materialParams_texture7, st, dx, dy);
+        }
+        return vec4(0.0);
+    }
+
+    float hash3(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+
+    float valueNoise(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hash3(i + vec3(0, 0, 0)), hash3(i + vec3(1, 0, 0)), f.x),
+                       mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x),
+                       mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+    }
+
+    // Gradient Ramp: `count` stops from pool[first], each (position, r, g, b) then alpha
+    // packed in the next entry's w is not needed for the gate; colours are rgb, alpha 1.
+    vec4 ramp(float t, uint first, uint count) {
+        vec4 previous = materialParams.pool[first];
+        if (t <= previous.x) {
+            return vec4(previous.yzw, 1.0);
+        }
+        for (uint i = 1u; i < count; ++i) {
+            vec4 next = materialParams.pool[first + i];
+            if (t <= next.x) {
+                float span = max(next.x - previous.x, 1e-6);
+                return vec4(mix(previous.yzw, next.yzw, (t - previous.x) / span), 1.0);
+            }
+            previous = next;
+        }
+        return vec4(previous.yzw, 1.0);
+    }
+
+    vec4 r0;
+    vec4 r1;
+    vec4 r2;
+    vec4 r3;
+    vec4 r4;
+    vec4 r5;
+    vec4 r6;
+    vec4 r7;
+    vec4 r8;
+    vec4 r9;
+    vec4 r10;
+    vec4 r11;
+    vec4 r12;
+    vec4 r13;
+    vec4 r14;
+    vec4 r15;
+    vec4 readRegister(uint i) {
+        switch (i) {
+            case 0u: return r0;
+            case 1u: return r1;
+            case 2u: return r2;
+            case 3u: return r3;
+            case 4u: return r4;
+            case 5u: return r5;
+            case 6u: return r6;
+            case 7u: return r7;
+            case 8u: return r8;
+            case 9u: return r9;
+            case 10u: return r10;
+            case 11u: return r11;
+            case 12u: return r12;
+            case 13u: return r13;
+            case 14u: return r14;
+        }
+        return r15;
+    }
+
+    void writeRegister(uint i, vec4 v) {
+        switch (i) {
+            case 0u: r0 = v; break;
+            case 1u: r1 = v; break;
+            case 2u: r2 = v; break;
+            case 3u: r3 = v; break;
+            case 4u: r4 = v; break;
+            case 5u: r5 = v; break;
+            case 6u: r6 = v; break;
+            case 7u: r7 = v; break;
+            case 8u: r8 = v; break;
+            case 9u: r9 = v; break;
+            case 10u: r10 = v; break;
+            case 11u: r11 = v; break;
+            case 12u: r12 = v; break;
+            case 13u: r13 = v; break;
+            case 14u: r14 = v; break;
+            case 15u: r15 = v; break;
+        }
+    }
+
+    void material(inout MaterialInputs material) {
+        r0 = vec4(0.0);
+        r1 = vec4(0.0);
+        r2 = vec4(0.0);
+        r3 = vec4(0.0);
+        r4 = vec4(0.0);
+        r5 = vec4(0.0);
+        r6 = vec4(0.0);
+        r7 = vec4(0.0);
+        r8 = vec4(0.0);
+        r9 = vec4(0.0);
+        r10 = vec4(0.0);
+        r11 = vec4(0.0);
+        r12 = vec4(0.0);
+        r13 = vec4(0.0);
+        r14 = vec4(0.0);
+        r15 = vec4(0.0);
+        vec4 baseColor = vec4(0.8, 0.8, 0.8, 1.0);
+        vec3 emission = vec3(0.0);
+        float roughness = 0.5;
+        float metallic = 0.0;
+        vec3 normal = vec3(0.0, 0.0, 1.0);
+        float occlusion = 1.0;
+        vec2 uv = getUV0();
+        vec2 uvDx = dFdx(uv);
+        vec2 uvDy = dFdy(uv);
+        vec3 position = getWorldPosition();
+
+        int programLength = min(materialParams.codeLength, 256);
+        for (int pc = 0; pc < programLength; ++pc) {
+            uvec4 word = texelFetch(materialParams_code, ivec2(pc, 0), 0);
+            uint op = word.x;
+            uint dst = word.y & 15u;
+            uint a = word.z & 15u;
+            uint b = (word.z >> 8u) & 15u;
+            uint c = word.w;
+            if (op == OP_END) {
+                break;
+            }
+            vec4 ra = readRegister(a);
+            vec4 rb = readRegister(b);
+            vec4 result = ra;
+            if (op < 18u) {
+                switch (op) {
+                    case OP_POOL: result = materialParams.pool[c & 255u]; break;
+                    case OP_UV: result = vec4(uv, 0.0, 1.0); break;
+                    case OP_POSITION: result = vec4(position, 1.0); break;
+                    case OP_ADD: result = ra + rb; break;
+                    case OP_MUL: result = ra * rb; break;
+                    case OP_MIX: result = mix(ra, rb, readRegister(c & 15u).x); break;
+                    case OP_NOISE: result = vec4(valueNoise(ra.xyz * rb.x)); break;
+                    case OP_RAMP: result = ramp(ra.x, c & 255u, (c >> 8u) & 255u); break;
+                    case OP_RADIAL: {
+                        vec4 field = materialParams.pool[c & 255u];
+                        float d = distance(ra.xyz, field.xyz);
+                        result = vec4(1.0 - smoothstep(0.0, max(field.w, 1e-6), d));
+                        break;
+                    }
+                    case OP_TEXTURE: {
+                        vec4 footprint = materialParams.pool[c & 255u];
+                        vec2 st = ra.xy * footprint.xy + footprint.zw;
+                        result = sampleSlot(b & 7u, st, uvDx * footprint.xy, uvDy * footprint.xy);
+                        break;
+                    }
+                    case OP_LEVELS: {
+                        vec4 levels = materialParams.pool[c & 255u];
+                        vec4 t = clamp((ra - levels.x) / max(levels.y - levels.x, 1e-6), 0.0, 1.0);
+                        result = mix(vec4(levels.z), vec4(levels.w), t);
+                        break;
+                    }
+                    case OP_OUT_BASE: baseColor = ra; break;
+                    case OP_OUT_EMISSION: emission = ra.rgb; break;
+                    case OP_OUT_ROUGHNESS: roughness = ra.x; break;
+                    case OP_OUT_METALLIC: metallic = ra.x; break;
+                    case OP_OUT_NORMAL: normal = ra.xyz; break;
+                    case OP_OUT_OCCLUSION: occlusion = ra.x; break;
+                }
+            } else {
+                switch (op) {
+                    case 18u: result = min(ra, rb); break;
+                    case 19u: result = max(ra, rb); break;
+                    case 20u: result = abs(ra); break;
+                    case 21u: result = floor(ra); break;
+                    case 22u: result = fract(ra); break;
+                    case 23u: result = sqrt(abs(ra)); break;
+                    case 24u: result = sin(ra); break;
+                    case 25u: result = cos(ra); break;
+                    case 26u: result = pow(abs(ra), rb); break;
+                    case 27u: result = exp(ra); break;
+                    case 28u: result = log(max(ra, vec4(1e-6))); break;
+                    case 29u: result = clamp(ra, 0.0, 1.0); break;
+                    case 30u: result = vec4(dot(ra.xyz, rb.xyz)); break;
+                    case 31u: result = vec4(cross(ra.xyz, rb.xyz), 0.0); break;
+                    case 32u: result = vec4(length(ra.xyz)); break;
+                    case 33u: result = vec4(normalize(ra.xyz + vec3(1e-6)), 0.0); break;
+                    case 34u: result = vec4(distance(ra.xyz, rb.xyz)); break;
+                    case 35u: result = ra.xxxx; break;
+                    case 36u: result = ra.yyyy; break;
+                    case 37u: result = ra.zzzz; break;
+                    case 38u: result = ra.wwww; break;
+                    case 39u: result = vec4(ra.x, rb.x, readRegister(c & 15u).x, 1.0); break;
+                    case 40u: result = step(ra, rb); break;
+                    case 41u: result = smoothstep(vec4(0.0), vec4(1.0), ra); break;
+                    case 42u: result = mod(ra, max(rb, vec4(1e-6))); break;
+                    case 43u: result = ra.x > rb.x ? readRegister(c & 15u) : ra; break;
+                    case 44u: result = 1.0 - ra; break;
+                    case 45u: result = -ra; break;
+                    case 46u: result = sign(ra); break;
+                    case 47u: result = tan(ra); break;
+                    case 48u: result = atan(ra.y, ra.x) * vec4(1.0); break;
+                    case 49u: result = asin(clamp(ra, -1.0, 1.0)); break;
+                    case 50u: result = acos(clamp(ra, -1.0, 1.0)); break;
+                    case 51u: result = round(ra); break;
+                    case 52u: result = ceil(ra); break;
+                    case 53u: result = ra * ra; break;
+                    case 54u: result = inversesqrt(max(abs(ra), vec4(1e-6))); break;
+                    case 55u: result = vec4(hash3(ra.xyz)); break;
+                    case 56u: result = vec4(getWorldNormalVector(), 0.0); break;
+                    case 57u: result = vec4(getWorldViewVector(), 0.0); break;
+                    case 58u: result = getColor(); break;
+                    case 59u: result = vec4(getUV1(), 0.0, 1.0); break;
+                }
+            }
+            // Output instructions write no register.
+            if (op < OP_OUT_BASE || op > OP_OUT_OCCLUSION) {
+                writeRegister(dst, result);
+            }
+        }
+
+        material.normal = dot(normal, normal) > 1e-12 ? normalize(normal) : vec3(0.0, 0.0, 1.0);
+        prepareMaterial(material);
+        material.baseColor = baseColor;
+        material.baseColor.a = 1.0;
+        material.reflectance = 0.5;
+        material.ambientOcclusion = occlusion;
+        material.roughness = roughness;
+        material.metallic = metallic;
+        material.emissive = vec4(emission, 0.0);
+    }
+}

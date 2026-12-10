@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vecto — Lottie Preview</title>
+<style>
+/* Interface chrome follows Vecto's active theme through the manifest; these are the Dark defaults. */
+:root { --window: #20211f; --panel: #232420; --control: #242522; --border: #4a4c47; --text: #ebebe8; --muted: #afb1ad;
+  --accent: #ffb34d; --status: #ffb34d; color-scheme: dark; font: 14px system-ui,sans-serif; color: var(--text); background: var(--window); }
+body { margin: 0; display: flex; flex-direction: column; height: 100vh; background: var(--window); }
+header,footer { padding: 14px 20px; background: var(--panel); }
+h1 { font-size: 18px; margin: 0 0 8px; }
+#status { color: var(--status); min-height: 20px; }
+#info { color: var(--muted); margin-top: 6px; }
+button,select,input { font: inherit; accent-color: var(--accent); }
+button,select { background: var(--control); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 7px 10px; }
+button:focus-visible,select:focus-visible,input:focus-visible { outline: 2px solid var(--status); outline-offset: 2px; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+label { display: inline-flex; gap: 6px; align-items: center; }
+main { flex: 1; min-height: 80px; overflow: auto; display: flex; gap: 20px; align-items: center; justify-content: center; padding: 20px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+figcaption { color: var(--muted); font-size: 12px; max-width: 100%; }
+figure:not(.comparing) > figcaption { display: none; }
+#stage,#referenceStage { position: relative; flex: none; box-shadow: 0 0 0 1px var(--border); }
+.checker { background: repeating-conic-gradient(#bbb 0% 25%,#eee 0% 50%) 0/20px 20px; }
+.light { background: #fff; } .dark { background: #171817; }
+#reference { display: block; width: 100%; height: 100%; }
+#animation { width: 100%; height: 100%; }
+#animation g.focused { outline: 2px dashed #ff8c19; }
+#scrub { flex: 1; min-width: 150px; }
+output { font-variant-numeric: tabular-nums; min-width: 180px; }
+a { color: var(--status); }
+</style>
+<script defer src="player.js"></script><script defer src="viewer.js"></script>
+</head>
+<body>
+<header><h1>Vecto / Lottie Preview</h1>
+<div id="status" role="status" aria-live="polite">Connecting to Vecto…</div>
+<div id="info"></div></header>
+<main><figure id="playerView"><figcaption>Player · lottie-web SVG</figcaption>
+<div id="stage" class="checker"><div id="animation" aria-label="Exported artboard"></div></div></figure>
+<figure id="referenceView" class="comparing" hidden><figcaption id="referenceLabel" aria-live="polite">Vecto Final</figcaption>
+<div id="referenceStage" class="checker"><img id="reference" alt="Vecto Final reference frame"></div></figure></main>
+<footer><div class="controls">
+<button id="play" type="button" aria-label="Play or pause animation">Play</button>
+<input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview frame">
+<output id="time">0.00 s / frame 0</output>
+<label><input id="loop" type="checkbox" checked>Loop</label>
+<label>Speed<select id="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label>Zoom<select id="zoom"><option value="fit">Fit</option><option value="actual">Actual pixels</option></select></label>
+<label title="Render the same instant with Vecto's Final output renderer, on demand while paused"><input id="compare" type="checkbox">Compare with Final</label>
+<label>Background<select id="background"><option value="checker">Checkerboard</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<button id="refresh" type="button">Refresh viewer</button>
+<a href="license.txt">Player license</a>
+</div></footer>
+</body></html>

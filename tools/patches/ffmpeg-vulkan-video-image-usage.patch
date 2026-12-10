@@ -1,0 +1,160 @@
+Vulkan video images: use only the usage and creation flags the implementation
+reports for the video profile and format, pass no segmentation pointer for AV1
+encode when segmentation is off, and destroy the image views of encoder
+pictures still queued at close (backport of the FFmpeg master fix; without it
+vkDestroyDevice reports leaked VkImageViews, VUID-vkDestroyDevice-device-05137).
+
+Found with the Khronos validation layer 1.4.363 on NVIDIA 580.82.07 (RTX 4090),
+which reports NV12 video formats with imageCreateFlags 0 and without STORAGE
+usage: VUID-VkImageCreateInfo-pNext-06811, VUID-vkCmdDecodeVideoKHR-pDecodeInfo-07142,
+VUID-VkVideoBeginCodingInfoKHR-pPictureResource-07240,
+VUID-vkCmdEncodeVideoKHR-pEncodeInfo-08206 and
+VUID-vkCmdEncodeVideoKHR-pStdPictureInfo-10350. Not fixed upstream (master
+checked 2026-11-11). Applied after ffmpeg-vulkan-av1-cdf-rate-control.patch.
+
+diff -ru a/libavcodec/vulkan_decode.c b/libavcodec/vulkan_decode.c
+--- a/libavcodec/vulkan_decode.c
+diff -ru a/libavcodec/vulkan_decode.c b/libavcodec/vulkan_decode.c
+--- a/libavcodec/vulkan_decode.c
++++ b/libavcodec/vulkan_decode.c
+@@ -101,6 +101,11 @@
+     VkVideoDecodeUsageInfoKHR usage;
+     VkVideoProfileInfoKHR profile;
+     VkVideoProfileListInfoKHR profile_list;
++
++    /* Usage and creation flags the implementation reports for the chosen
++     * format and profile (vkGetPhysicalDeviceVideoFormatPropertiesKHR). */
++    VkImageUsageFlags format_usage;
++    VkImageCreateFlags format_flags;
+ } FFVulkanDecodeProfileData;
+ 
+ static const FFVulkanDecodeDescriptor *get_codecdesc(enum AVCodecID codec_id)
+@@ -1125,8 +1130,11 @@
+         }
+ 
+         best_format = av_find_best_pix_fmt_of_2(tmp, best_format, source_format, 0, NULL);
+-        if (tmp == best_format)
++        if (tmp == best_format) {
+             best_vkfmt = ret_info[i].format;
++            prof->format_usage = ret_info[i].imageUsageFlags;
++            prof->format_flags = ret_info[i].imageCreateFlags;
++        }
+ 
+         av_log(avctx, AV_LOG_DEBUG, "    %s%s (Vulkan ID: %i)\n",
+                av_get_pix_fmt_name(tmp), tmp == best_format ? "*" : "",
+@@ -1253,6 +1261,14 @@
+         if ((ctx->s.extensions & FF_VK_EXT_VIDEO_ENCODE_QUEUE) &&
+             (ctx->s.extensions & FF_VK_EXT_VIDEO_MAINTENANCE_1))
+             hwfc->usage |= VK_IMAGE_USAGE_VIDEO_ENCODE_SRC_BIT_KHR;
++
++        /* Video images may only use the usage and creation flags reported for
++         * their profile and format (VUID-VkImageCreateInfo-pNext-06811); for
++         * example, NVIDIA does not report STORAGE for decode output. */
++        hwfc->usage &= prof->format_usage;
++        hwfc->img_flags = prof->format_flags & (VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT |
++                                                VK_IMAGE_CREATE_EXTENDED_USAGE_BIT |
++                                                VK_IMAGE_CREATE_ALIAS_BIT);
+     }
+ 
+     return err;
+diff -ru a/libavcodec/vulkan_encode_av1.c b/libavcodec/vulkan_encode_av1.c
+--- a/libavcodec/vulkan_encode_av1.c
++++ b/libavcodec/vulkan_encode_av1.c
+@@ -341,7 +341,9 @@
+ 
+ //        .pTileInfo = tile_info, TODO FIX
+         .pQuantization = quantization,
+-        .pSegmentation = segmentation,
++        /* Segmentation is never enabled; the pointer must then be NULL
++         * (VUID-vkCmdEncodeVideoKHR-pStdPictureInfo-10350). */
++        .pSegmentation = NULL,
+         .pLoopFilter = loop_filter,
+         .pCDEF = cdef,
+         .pLoopRestoration = loop_restoration,
+diff -ru a/libavcodec/vulkan_encode.c b/libavcodec/vulkan_encode.c
+--- a/libavcodec/vulkan_encode.c
++++ b/libavcodec/vulkan_encode.c
+@@ -28,6 +28,26 @@
+     NULL,
+ };
+ 
++static void vulkan_encode_free_pic(FFVulkanEncodeContext *ctx,
++                                   FFHWBaseEncodePicture *pic)
++{
++    FFVulkanFunctions *vk = &ctx->s.vkfn;
++
++    FFVulkanEncodePicture *vp = pic->priv;
++
++    if (vp->in.view)
++        vk->DestroyImageView(ctx->s.hwctx->act_dev, vp->in.view,
++                             ctx->s.hwctx->alloc);
++    vp->in.view = VK_NULL_HANDLE;
++
++    if (!ctx->common.layered_dpb && vp->dpb.view)
++        vk->DestroyImageView(ctx->s.hwctx->act_dev, vp->dpb.view,
++                             ctx->s.hwctx->alloc);
++    vp->dpb.view = VK_NULL_HANDLE;
++
++    ctx->slots[vp->dpb_slot.slotIndex] = NULL;
++}
++
+ av_cold void ff_vulkan_encode_uninit(FFVulkanEncodeContext *ctx)
+ {
+     FFVulkanContext *s = &ctx->s;
+@@ -42,6 +62,12 @@
+                                              ctx->session_params,
+                                              s->hwctx->alloc);
+ 
++    /* Destroy the image views of any pictures still in the queue,
++     * as ff_hw_base_encode_close() only frees the picture structs
++     * (backport of the same fix in FFmpeg master). */
++    for (FFHWBaseEncodePicture *pic = ctx->base.pic_start; pic; pic = pic->next)
++        vulkan_encode_free_pic(ctx, pic);
++
+     ff_hw_base_encode_close(&ctx->base);
+ 
+     av_buffer_pool_uninit(&ctx->buf_pool);
+@@ -94,21 +120,7 @@
+ 
+ static int vulkan_encode_free(AVCodecContext *avctx, FFHWBaseEncodePicture *pic)
+ {
+-    FFVulkanEncodeContext *ctx = avctx->priv_data;
+-    FFVulkanFunctions *vk = &ctx->s.vkfn;
+-
+-    FFVulkanEncodePicture *vp = pic->priv;
+-
+-    if (vp->in.view)
+-        vk->DestroyImageView(ctx->s.hwctx->act_dev, vp->in.view,
+-                             ctx->s.hwctx->alloc);
+-
+-    if (!ctx->common.layered_dpb && vp->dpb.view)
+-        vk->DestroyImageView(ctx->s.hwctx->act_dev, vp->dpb.view,
+-                             ctx->s.hwctx->alloc);
+-
+-    ctx->slots[vp->dpb_slot.slotIndex] = NULL;
+-
++    vulkan_encode_free_pic(avctx->priv_data, pic);
+     return 0;
+ }
+ 
+diff -ru a/libavutil/hwcontext_vulkan.c b/libavutil/hwcontext_vulkan.c
+--- a/libavutil/hwcontext_vulkan.c
++++ b/libavutil/hwcontext_vulkan.c
+@@ -3017,8 +3017,16 @@
+     int drm_mod_with_video = (hwctx->tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT &&
+                               ff_vk_find_struct(hwctx->create_pnext,
+                                                 VK_STRUCTURE_TYPE_VIDEO_PROFILE_LIST_INFO_KHR));
++    /* Likewise when the caller requests video usage: video images may only use
++     * the usage and creation flags reported by
++     * vkGetPhysicalDeviceVideoFormatPropertiesKHR, which supported_usage does
++     * not consider (VUID-VkImageCreateInfo-pNext-06811). */
++    int caller_video_usage = !!(hwctx->usage & (VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR |
++                                                VK_IMAGE_USAGE_VIDEO_DECODE_DPB_BIT_KHR |
++                                                VK_IMAGE_USAGE_VIDEO_ENCODE_SRC_BIT_KHR |
++                                                VK_IMAGE_USAGE_VIDEO_ENCODE_DPB_BIT_KHR));
+ 
+-    if (!is_lone_dpb && !drm_mod_with_video) {
++    if (!is_lone_dpb && !drm_mod_with_video && !caller_video_usage) {
+         /* Image usage flags */
+         hwctx->usage |= supported_usage & (VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                                            VK_IMAGE_USAGE_TRANSFER_SRC_BIT |

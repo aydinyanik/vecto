@@ -1,0 +1,8 @@
+/* GAME-070: ELF export list of the shared C API library: the vrt_ functions only. Everything
+   else, the core and any replacement of operator new included, stays local. */
+{
+  global:
+    vrt_*;
+  local:
+    *;
+};

@@ -1,0 +1,13 @@
+{
+  "effect.item.vignette.inner_radius": "Clear central region as a percentage of the contour radius. Darkening starts smoothly outside it; Bias preserves this boundary. Offset moves the falloff and Invert swaps its sides. Supports spatial Fields.",
+  "effect.item.vignette.radius": "Adds softness to the broad, size-aware vignette falloff in owner-local units (world units on an FX Layer). Larger values spread the falloff farther. Supports spatial Fields.",
+  "effect.item.vignette.offset": "Moves the contour in the selected direction, in owner-local units. Centered uses positive offsets outwards. Negative values reverse the shift. Supports spatial Fields.",
+  "effect.item.vignette.bias": "Shapes the smooth falloff: zero is Gaussian, positive concentrates darkening toward the outside, negative brings it inward. Supports spatial Fields.",
+  "effect.item.vignette.roundness": "Rounds corners of the driving contour in owner-local units without changing the artwork. Smooth curves remain smooth.",
+  "effect.item.vignette.source": "Input Shape follows the evaluated object outline. Input Bounds uses its rectangle. FX layers use the artboard. External Contour follows a referenced closed shape in its transformed position.",
+  "effect.item.vignette.source_object": "Live closed contour used in its transformed position, including rotation and scale. Missing or open sources leave the input unchanged.",
+  "effect.item.vignette.direction": "Places the feather inside, outside, or centered across the contour. The outside is colored by default; use Invert to swap sides.",
+  "effect.item.vignette.invert": "Swaps the colored and clear sides without moving or resizing the transition.",
+  "effect.item.vignette.color": "Color of the vignette, black by default. Click to pick or drag to sample. Color alpha controls tint strength while input coverage remains unchanged.",
+  "AddVignette": "Shade the input with a contour-driven color falloff. Defaults to the object outline or the artboard on an FX layer."
+}

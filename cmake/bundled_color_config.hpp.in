@@ -1,0 +1,5 @@
+#pragma once
+namespace vecto::color::detail {
+inline constexpr char bundled_config[] = R"vecto_ocio(@VECTO_BUNDLED_COLOR_CONFIG@)vecto_ocio";
+inline constexpr char bundled_config_sha256[] = "@VECTO_BUNDLED_COLOR_CONFIG_SHA256@";
+}

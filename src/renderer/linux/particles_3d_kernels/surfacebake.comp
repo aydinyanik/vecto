@@ -1,0 +1,207 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+// Bakes a posable distance grid (particles-3d.md 7.4) at a step start: a deforming glTF model's
+// rig posed by the step's pose words, then distances as particles_3d_bake_surface_grid computes
+// them on the CPU (exact within one cell of each triangle's bounds, carried outwards; negative
+// inside a closed surface), with a jump flood in place of the CPU's sweeps. The push ids.x
+// names the step's bake entry in the table: the grid's first word in the pool, header words
+// 0-13 (the step's lattice), then the pose words (kind-3 pose layout, object.glsl).
+// Stage (push capacity.w): 0 poses each vertex at both step ends and writes the header; 1
+// clears each lattice point; 2 offers each triangle's exact squared distance (in cells) to the
+// points within one cell of its bounds; 3 records there the lowest-index triangle within float
+// tolerance of that distance; 4 marks, per piece bit, where each row in x crosses a triangle
+// (closed surfaces); 5 is one jump-flood pass of step ids.y from triangle buffer ids.z (0 the
+// final, 1 the spare) into the other; 6 turns each row's crossings into inside bits; 7 writes
+// the signed distances and, into the final buffer, the nearest triangles of buffer ids.z.
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=13,std430) buffer Surfaces {uint surfaces[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "surface_rig.glsl"
+
+uint bakeGrid() {return table[p.ids.x];}
+uint bakePose() {return p.ids.x+1u+14u;}
+float bakeWord(uint at) {return uintBitsToFloat(table[at]);}
+uvec3 bakeSize() {return uvec3(table[p.ids.x+1u],table[p.ids.x+2u],table[p.ids.x+3u]);}
+float bakeCell() {return uintBitsToFloat(table[p.ids.x+4u]);}
+vec3 bakeFirst() {return vec3(bakeWord(p.ids.x+5u),bakeWord(p.ids.x+6u),bakeWord(p.ids.x+7u));}
+bool bakeClosed() {return table[p.ids.x+8u]!=0u;}
+uint bakeIndex(uvec3 at,uvec3 size) {return at.x+size.x*(at.y+size.y*at.z);}
+uvec3 bakePoint(uint i,uvec3 size) {return uvec3(i%size.x,(i/size.x)%size.y,i/(size.x*size.y));}
+// Distances, the two nearest-triangle buffers and the crossings, from the grid's first word.
+uint bakeDistances() {return bakeGrid()+16u;}
+uint bakeNearest(uint which) {return bakeGrid()+surfaceRigField(bakeGrid(),which==0u?9u:10u);}
+uint bakeCrossings() {return bakeGrid()+surfaceRigField(bakeGrid(),11u);}
+
+// Vertex `v` of the rig posed at one end of the step (as objectFrame/objectVertex pose a table's).
+vec3 bakeVertex(uint v,uint which) {
+  uint g=bakeGrid(),pose=bakePose();
+  uint vertex=g+surfaceRigField(g,5u)+10u*v;
+  uint part=g+surfaceRigField(g,4u)+8u*surfaces[vertex+3u];
+  uint palette=surfaces[part],skinned=surfaces[part+1u],morphs=surfaces[part+2u],morphCount=surfaces[part+3u];
+  uint weightBase=surfaces[part+4u],base=surfaces[part+5u],count=surfaces[part+6u];
+  uint paletteCount=table[pose],weightCount=table[pose+1u];
+  uint weights=pose+4u+24u*paletteCount+which*weightCount+weightBase;
+  vec3 point=vec3(uintBitsToFloat(surfaces[vertex]),uintBitsToFloat(surfaces[vertex+1u]),uintBitsToFloat(surfaces[vertex+2u]));
+  for(uint k=0u;k<morphCount;++k) {
+    uint delta=g+morphs+3u*(k*count+v-base);
+    point+=bakeWord(weights+k)*vec3(uintBitsToFloat(surfaces[delta]),uintBitsToFloat(surfaces[delta+1u]),
+        uintBitsToFloat(surfaces[delta+2u]));
+  }
+  uint matrices=pose+4u+which*12u*paletteCount;
+  vec4 r0=vec4(0),r1=vec4(0),r2=vec4(0);
+  for(uint j=0u;j<(skinned!=0u?4u:1u);++j) {
+    float w=skinned!=0u?uintBitsToFloat(surfaces[vertex+6u+j]):1.;
+    if(w==0.)continue;
+    uint joint=skinned!=0u?(surfaces[vertex+4u+(j>>1u)]>>(16u*(j&1u)))&0xffffu:0u;
+    uint m=matrices+12u*(palette+joint);
+    r0+=w*vec4(bakeWord(m),bakeWord(m+1u),bakeWord(m+2u),bakeWord(m+3u));
+    r1+=w*vec4(bakeWord(m+4u),bakeWord(m+5u),bakeWord(m+6u),bakeWord(m+7u));
+    r2+=w*vec4(bakeWord(m+8u),bakeWord(m+9u),bakeWord(m+10u),bakeWord(m+11u));
+  }
+  vec4 q=vec4(point,1);
+  return vec3(dot(r0,q),dot(r1,q),dot(r2,q));
+}
+// A posed start corner of triangle `t`, in cells from the lattice's first point.
+vec3 bakeCorner(uint v) {return (surfaceRigPosed(bakeGrid(),v,0u)-bakeFirst())/bakeCell();}
+float bakeSquared(vec3 q,uvec3 v) {
+  vec3 a=bakeCorner(v.x),b=bakeCorner(v.y),c=bakeCorner(v.z);
+  vec3 w=surfaceRigBarycentric(q,a,b,c);
+  vec3 e=q-(w.x*a+w.y*b+w.z*c);
+  return dot(e,e);
+}
+
+// Twice the signed area of (0,0)-(x1,y1)-(x2,y2) and its sign, ties broken by the coordinates
+// so two triangles sharing an edge never both claim a point on it, or both reject it (as the
+// CPU baker breaks them).
+int bakeOrientation(float x1,float y1,float x2,float y2,out float area) {
+  // Precise: a shared edge's two orientations must be exact negations (no fused multiply-add).
+  precise float value=y1*x2-x1*y2;
+  area=value;
+  if(area>0.)return 1;
+  if(area<0.)return -1;
+  if(y2>y1)return 1;
+  if(y2<y1)return -1;
+  if(x1>x2)return 1;
+  if(x1<x2)return -1;
+  return 0;
+}
+// Whether the point (0,0) lies in the triangle of the three corners, with its weights.
+bool bakeInside(vec2 c1,vec2 c2,vec2 c3,out vec3 w) {
+  float a,b,c;
+  int turn=bakeOrientation(c2.x,c2.y,c3.x,c3.y,a);
+  if(turn==0)return false;
+  if(bakeOrientation(c3.x,c3.y,c1.x,c1.y,b)!=turn)return false;
+  if(bakeOrientation(c1.x,c1.y,c2.x,c2.y,c)!=turn)return false;
+  float sum=a+b+c;
+  if(sum==0.)return false;
+  w=vec3(a,b,c)/sum;
+  return true;
+}
+
+void main() {
+  uint i=gl_GlobalInvocationID.x,g=bakeGrid(),stage=p.capacity.w;
+  uvec3 size=bakeSize();
+  uint points=size.x*size.y*size.z;
+  if(stage==0u) {
+    if(i<14u)surfaces[g+i]=table[p.ids.x+1u+i];
+    if(i>=surfaceRigField(g,0u))return;
+    uint at=g+surfaceRigField(g,8u)+6u*i;
+    for(uint which=0u;which<2u;++which) {
+      vec3 v=bakeVertex(i,which);
+      surfaces[at+3u*which]=floatBitsToUint(v.x);
+      surfaces[at+3u*which+1u]=floatBitsToUint(v.y);
+      surfaces[at+3u*which+2u]=floatBitsToUint(v.z);
+    }
+    return;
+  }
+  if(stage==1u) {
+    if(i>=points)return;
+    surfaces[bakeDistances()+i]=0x7f800000u;
+    surfaces[bakeNearest(0u)+i]=kSurfaceRigNone;
+    surfaces[bakeCrossings()+i]=0u;
+    return;
+  }
+  if(stage>=2u && stage<=4u) {
+    if(i>=surfaceRigField(g,1u))return;
+    uint at=g+surfaceRigField(g,6u)+4u*i;
+    uvec3 v=uvec3(surfaces[at],surfaces[at+1u],surfaces[at+2u]);
+    vec3 a=bakeCorner(v.x),b=bakeCorner(v.y),c=bakeCorner(v.z);
+    vec3 normal=cross(b-a,c-a);
+    if(!(dot(normal,normal)>0.) || isinf(dot(normal,normal)))return; // No area: the CPU baker skips it too.
+    if(stage==4u) {
+      // Each row (j, k) the triangle covers in y-z crosses it at one x; the first point at or
+      // after the crossing toggles the piece's bit.
+      if(!bakeClosed())return;
+      uint piece=1u<<(surfaces[at+3u]&31u);
+      vec2 low=ceil(min(min(a.yz,b.yz),c.yz)),high=floor(max(max(a.yz,b.yz),c.yz));
+      if(high.x<0. || high.y<0. || low.x>float(size.y-1u) || low.y>float(size.z-1u))return;
+      uvec2 from=uvec2(max(low,vec2(0))),to=uvec2(min(high,vec2(size.yz-1u)));
+      for(uint k=from.y;k<=to.y;++k)
+        for(uint j=from.x;j<=to.x;++j) {
+          vec2 row=vec2(j,k);
+          vec3 w;
+          if(!bakeInside(a.yz-row,b.yz-row,c.yz-row,w))continue;
+          float crossing=ceil(w.x*a.x+w.y*b.x+w.z*c.x);
+          if(crossing>=float(size.x))continue;
+          atomicXor(surfaces[bakeCrossings()+bakeIndex(uvec3(crossing<0.?0u:uint(crossing),j,k),size)],piece);
+        }
+      return;
+    }
+    vec3 low=clamp(floor(min(min(a,b),c))-1.,vec3(0),vec3(size-1u));
+    vec3 high=clamp(ceil(max(max(a,b),c))+1.,vec3(0),vec3(size-1u));
+    uvec3 from=uvec3(low),to=uvec3(high);
+    for(uint z=from.z;z<=to.z;++z)
+      for(uint y=from.y;y<=to.y;++y)
+        for(uint x=from.x;x<=to.x;++x) {
+          vec3 q=vec3(x,y,z);
+          vec3 w=surfaceRigBarycentric(q,a,b,c);
+          vec3 e=q-(w.x*a+w.y*b+w.z*c);
+          float d=dot(e,e);
+          uint point=bakeIndex(uvec3(x,y,z),size);
+          if(stage==2u)atomicMin(surfaces[bakeDistances()+point],floatBitsToUint(d));
+          else if(d<=uintBitsToFloat(surfaces[bakeDistances()+point])*(1.+1e-5)+1e-12)
+            atomicMin(surfaces[bakeNearest(0u)+point],i);
+        }
+    return;
+  }
+  if(stage==5u) {
+    if(i>=points)return;
+    uint from=bakeNearest(p.ids.z),into=bakeNearest(1u-p.ids.z),jump=p.ids.y;
+    uvec3 at=bakePoint(i,size);
+    vec3 q=vec3(at);
+    uint best=surfaces[from+i];
+    float nearest=best==kSurfaceRigNone?1e30:bakeSquared(q,surfaceRigTriangle(g,best));
+    for(int dz=-1;dz<=1;++dz)
+      for(int dy=-1;dy<=1;++dy)
+        for(int dx=-1;dx<=1;++dx) {
+          ivec3 other=ivec3(at)+ivec3(dx,dy,dz)*int(jump);
+          if((dx|dy|dz)==0 || any(lessThan(other,ivec3(0))) || any(greaterThanEqual(other,ivec3(size))))continue;
+          uint candidate=surfaces[from+bakeIndex(uvec3(other),size)];
+          if(candidate==kSurfaceRigNone || candidate==best)continue;
+          float d=bakeSquared(q,surfaceRigTriangle(g,candidate));
+          if(d<nearest || (d==nearest && candidate<best)) {
+            nearest=d;
+            best=candidate;
+          }
+        }
+    surfaces[into+i]=best;
+    return;
+  }
+  if(stage==6u) {
+    if(i>=size.y*size.z || !bakeClosed())return;
+    uint row=bakeCrossings()+i*size.x,passed=0u;
+    for(uint x=0u;x<size.x;++x) {
+      passed^=surfaces[row+x];
+      surfaces[row+x]=passed;
+    }
+    return;
+  }
+  if(i>=points)return;
+  uint best=surfaces[bakeNearest(p.ids.z)+i];
+  float value=1e30;
+  if(best!=kSurfaceRigNone)value=sqrt(bakeSquared(vec3(bakePoint(i,size)),surfaceRigTriangle(g,best)))*bakeCell();
+  if(bakeClosed() && surfaces[bakeCrossings()+i]!=0u)value=-value;
+  surfaces[bakeDistances()+i]=floatBitsToUint(value);
+  surfaces[bakeNearest(0u)+i]=best;
+}

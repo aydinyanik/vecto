@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://demo/demo.gd" id="1_script"]
+[ext_resource type="VectoCharacterData" path="res://characters/live_arm.vchar" id="2_hero"]
+[ext_resource type="VectoCharacterData" path="res://characters/ik_arm.vchar" id="3_reach"]
+
+[node name="Demo" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Hero" type="VectoCharacter" parent="."]
+position = Vector2(480, 200)
+scale = Vector2(1.5, 1.5)
+character = ExtResource("2_hero")
+deformation = 1
+
+[node name="ReachArm" type="VectoCharacter" parent="Hero"]
+position = Vector2(0, 60)
+character = ExtResource("3_reach")
+
+[node name="Goal" type="Marker2D" parent="."]
+position = Vector2(600, 290)
+
+[node name="Crowd" type="Node2D" parent="."]
+
+[node name="Walkers" type="Node2D" parent="."]
+
+[node name="Score" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+text = "Footsteps: 0"

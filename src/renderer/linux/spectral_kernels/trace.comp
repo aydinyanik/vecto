@@ -1,0 +1,259 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "types.glsl"
+layout(local_size_x=64) in;
+double cross2(dvec2 a,dvec2 b) { precise double result=a.x*b.y-a.y*b.x;return result; }
+double scalar(dvec2 a,dvec2 b) { precise double result=a.x*b.x+a.y*b.y;return result; }
+dvec2 unit(dvec2 v) { return v/max(1e-30lf,sqrt(scalar(v,v))); }
+double poly(double a,double b,double c,double d,double t) { precise double v=((a*t+b)*t+c)*t+d;return v; }
+dvec2 point(Curve c,double t) {
+  double u=1-t;
+  precise dvec2 v=dvec2(c.p0)*(u*u*u)+dvec2(c.p1)*(3*u*u*t)+dvec2(c.p2)*(3*u*t*t)+dvec2(c.p3)*(t*t*t);
+  return v;
+}
+bool box_hit(Node n,dvec2 origin,dvec2 direction,double limit) {
+  double lo=0,hi=limit;
+  for(int axis=0;axis<2;++axis) {
+    if(abs(direction[axis])<1e-14lf) {if(origin[axis]<n.lo[axis] || origin[axis]>n.hi[axis]) return false;}
+    else {
+      double a=(double(n.lo[axis])-origin[axis])/direction[axis],b=(double(n.hi[axis])-origin[axis])/direction[axis];
+      lo=max(lo,min(a,b));hi=min(hi,max(a,b));
+    }
+  }
+  return lo<=hi;
+}
+bool intersect(Curve c,dvec2 origin,dvec2 direction,inout double best,inout dvec2 normal,inout int winding) {
+  precise dvec2 av=dvec2(c.p3)-dvec2(c.p2)*3+dvec2(c.p1)*3-dvec2(c.p0);
+  precise dvec2 bv=dvec2(c.p2)*3-dvec2(c.p1)*6+dvec2(c.p0)*3,cv=(dvec2(c.p1)-dvec2(c.p0))*3;
+  double a=cross2(av,direction),b=cross2(bv,direction),cc=cross2(cv,direction),e=cross2(dvec2(c.p0)-origin,direction);
+  double cuts[4];cuts[0]=0;cuts[1]=1;uint n=2;
+  if(abs(a)<1e-14lf) {
+    if(abs(b)>1e-14lf) {double q=-cc/(2*b);if(q>0 && q<1) cuts[n++]=q;}
+  } else {
+    double discriminant=b*b-3*a*cc;
+    if(discriminant>0) for(int sign=-1;sign<=1;sign+=2) {
+      double q=(-b+double(sign)*sqrt(discriminant))/(3*a);
+      if(q>0 && q<1) cuts[n++]=q;
+    }
+  }
+  for(uint i=1;i<n;++i) for(uint j=i;j>0 && cuts[j]<cuts[j-1];--j) {
+    double tmp=cuts[j];cuts[j]=cuts[j-1];cuts[j-1]=tmp;
+  }
+  bool hit=false;
+  for(uint i=0;i+1<n;++i) {
+    double lo=cuts[i],hi=cuts[i+1],fl=poly(a,b,cc,e,lo),fh=poly(a,b,cc,e,hi);
+    if(fl*fh>0) continue;
+    double t;
+    if(fl==0) t=lo;
+    else if(fh==0) t=hi;
+    else {
+      t=(lo+hi)*.5lf;
+      for(uint k=0;k<48;++k) {
+        double value=poly(a,b,cc,e,t),derivative=(3*a*t+2*b)*t+cc;
+        if(value==0) break;
+        if((value>0)==(fl>0)) {lo=t;fl=value;} else hi=t;
+        double candidate=abs(derivative)>1e-30lf?t-value/derivative:(lo+hi)*.5lf;
+        double next=candidate>=lo && candidate<=hi?candidate:(lo+hi)*.5lf;
+        bool converged=abs(next-t)<1e-14lf;t=next;if(converged) break;
+      }
+    }
+    dvec2 tangent=av*(3*t*t)+bv*(2*t)+cv;
+    if(abs(cross2(tangent,direction))<1e-12lf) continue;
+    double distance=scalar(point(c,t)-origin,direction);
+    if(distance<=double(p.optics.w)) continue;
+    // Half-open spans count shared endpoints once when finding initial winding.
+    if(t<1-1e-12lf) winding+=tangent.y>0?1:-1;
+    if(distance<best) {best=distance;normal=unit(dvec2(tangent.y,-tangent.x));hit=true;}
+  }
+  return hit;
+}
+int nearest(dvec2 origin,dvec2 direction,inout double best,out dvec2 normal,bool count_winding,out int winding) {
+  int hit=-1;winding=0;normal=dvec2(0);
+  uint stack[64],top=1;stack[0]=1;
+  while(top>0) {
+    uint index=stack[--top];Node node=nodes[index];
+    if(!box_hit(node,origin,direction,count_winding?1e20lf:best)) continue;
+    if(index>=p.extent.w) {
+      if(node.curve>=0 && intersect(curves[node.curve],origin,direction,best,normal,winding)) hit=node.curve;
+    } else {stack[top++]=index*2;stack[top++]=index*2+1;}
+  }
+  return hit;
+}
+float texel_alpha(ivec2 position) {
+  if(any(lessThan(position,ivec2(0))) || any(greaterThanEqual(position,ivec2(p.extent.xy)))) return 0;
+  if(p.tiles.z!=0) position.y=int(p.extent.y)-1-position.y;
+  return texelFetch(input_image,position,0).a;
+}
+float alpha_at(dvec2 position) {
+  vec2 uv=pixel(vec2(position))/vec2(p.extent.xy);
+  if(p.tiles.z!=0) uv.y=1-uv.y;
+  return textureLod(input_image,uv,0).a;
+}
+bool alpha_inside(float alpha) { return alpha>0 && alpha>=p.coverage.x; }
+bool alpha_hit(dvec2 origin,dvec2 direction,bool inside,inout double best,out dvec2 normal) {
+  dvec2 start=dvec2(pixel(vec2(origin)));
+  dvec2 velocity=dvec2(dot(dvec2(p.to_pixel_x.xy),direction),dot(dvec2(p.to_pixel_y.xy),direction));
+  double speed=max(abs(velocity.x),abs(velocity.y));normal=dvec2(0);
+  if(speed<1e-12lf) return false;
+  double enter=0,leave=best;
+  for(int axis=0;axis<2;++axis) {
+    if(abs(velocity[axis])<1e-12lf) {if(start[axis]<0 || start[axis]>p.extent[axis]) return false;}
+    else {
+      double a=(-1-start[axis])/velocity[axis],b=(double(p.extent[axis])+1-start[axis])/velocity[axis];
+      enter=max(enter,min(a,b));leave=min(leave,max(a,b));
+    }
+  }
+  if(enter>leave) return false;
+  double t=max(double(p.optics.w),enter);
+  // Uniform alpha tiles skip empty space. Boundary tiles use bilinear coverage,
+  // never a CPU readback; raster inputs are limited by their real pixel detail.
+  for(uint iteration=0;iteration<4*(p.extent.x+p.extent.y)+16 && t<leave;++iteration) {
+    dvec2 position=start+velocity*t;
+    ivec2 tile=clamp(ivec2(floor(position/16)),ivec2(0),ivec2(p.tiles.xy)-1);
+    vec2 range=tiles[uint(tile.y)*p.tiles.x+uint(tile.x)];
+    double step=.45lf/speed;
+    if((inside && alpha_inside(range.x)) || (!inside && !alpha_inside(range.y))) {
+      double jump=1e20lf;
+      for(int axis=0;axis<2;++axis) if(abs(velocity[axis])>1e-12lf) {
+        double edge=double((tile[axis]+(velocity[axis]>0?1:0))*16);
+        jump=min(jump,max(1e-4lf/speed,(edge-position[axis])/velocity[axis]+1e-4lf/speed));
+      }
+      step=max(step,jump);
+    }
+    double next=min(leave,t+step);
+    if(alpha_inside(alpha_at(origin+direction*next))!=inside) {
+      double lo=t,hi=next;
+      for(uint i=0;i<24;++i) {
+        double middle=(lo+hi)*.5lf;
+        if(alpha_inside(alpha_at(origin+direction*middle))==inside) lo=middle;else hi=middle;
+      }
+      best=(lo+hi)*.5lf;
+      vec2 uv=pixel(vec2(origin+direction*best));
+      // A one-texel difference follows the raster grid's changing bilinear
+      // facets. Reconstruct a coverage normal across a small Gaussian footprint
+      // while retaining the original alpha contour for intersection positions.
+      vec2 gradient=vec2(0);
+      // Retain three sigma: a two-sigma square truncation biases diagonal normals.
+      for(int y=-6;y<=6;++y) for(int x=-6;x<=6;++x) {
+        vec2 sample_uv=(uv+vec2(x,y))/vec2(p.extent.xy);
+        if(p.tiles.z!=0) sample_uv.y=1-sample_uv.y;
+        float weight=exp(-float(x*x+y*y)*.125);
+        gradient+=vec2(x,y)*(weight*textureLod(input_image,sample_uv,0).a);
+      }
+      normal=-unit(dvec2(p.to_pixel_x.xy)*double(gradient.x)+dvec2(p.to_pixel_y.xy)*double(gradient.y));
+      return scalar(normal,normal)>.5lf;
+    }
+    t=next;
+  }
+  return false;
+}
+bool filled(int winding) {return p.coverage.z>0 ? (abs(winding)%2)!=0 : winding!=0;}
+void trace(uint ray) {
+  uint wave=ray%p.samples.z,aperture=(ray/p.samples.z)%p.samples.y,light_index=ray/(p.samples.z*p.samples.y);
+  Light light=lights[light_index];
+  double offset=2*double(aperture)/double(p.samples.y-1)-1;
+  dvec2 center=dvec2(light.direction.xy);
+  dvec2 local=dvec2(dot(dvec2(p.to_pixel_x.xy),center),dot(dvec2(p.to_pixel_y.xy),center));
+  double angle=offset*double(light.direction.z)*.5lf;
+  // Trigonometric source sampling is independent of boundary transport precision.
+  double cs=double(cos(float(angle))),sn=double(sin(float(angle)));
+  local=dvec2(local.x*cs-local.y*sn,local.x*sn+local.y*cs);
+  double determinant=double(p.to_pixel_x.x)*double(p.to_pixel_y.y)-double(p.to_pixel_x.y)*double(p.to_pixel_y.x);
+  dvec2 direction=unit(dvec2(double(p.to_pixel_y.y)*local.x-double(p.to_pixel_x.y)*local.y,
+      -double(p.to_pixel_y.x)*local.x+double(p.to_pixel_x.x)*local.y)/determinant);
+  dvec2 origin=dvec2(light.origin.xy)+dvec2(light.origin.zw)*offset;
+  double remaining=p.optics.z,dummy=1e20lf;dvec2 normal;int winding=0;
+  if(p.coverage.y==0) nearest(origin,dvec2(1,0),dummy,normal,true,winding);
+  bool inside=p.coverage.y>0 ? alpha_inside(alpha_at(origin)) : filled(winding);
+  bool hide_incoming=light.direction.w<.5 && !inside;
+  vec4 spectrum=wavelengths[wave];
+  vec3 energy=spectrum.rgb*light.color.rgb*light.color.a;
+  uint prefix=2166136261U;
+  for(uint step=0;step<p.samples.w;++step) segments[ray*p.samples.w+step]=Segment(vec2(0),vec2(0),vec4(0),uvec4(0));
+  for(uint step=0;step<p.samples.w && remaining>1e-8lf;++step) {
+    dvec2 local_direction=dvec2(dot(dvec2(p.to_pixel_x.xy),direction),dot(dvec2(p.to_pixel_y.xy),direction))*double(p.to_pixel_x.w);
+    double metric=sqrt(scalar(local_direction,local_direction)),limit=remaining/max(1e-12lf,metric);
+    if(limit<=double(p.optics.w)) break;
+    double distance=limit;int ignored=0,hit=-1,new_winding=winding;
+    dvec2 search_origin=origin;double skipped=0;
+    for(uint crossing=0;crossing<64;++crossing) {
+      distance=limit-skipped;
+      if(p.coverage.y>0) hit=alpha_hit(search_origin,direction,inside,distance,normal)?0:-1;
+      else hit=nearest(search_origin,direction,distance,normal,false,ignored);
+      if(hit<0 || p.coverage.y>0) break;
+      new_winding=winding-(scalar(direction,normal)>0?1:-1);
+      if(filled(new_winding)!=inside) break;
+      winding=new_winding;double advance=distance+double(p.optics.w)*4;
+      skipped+=advance;search_origin+=direction*advance;
+      if(skipped>=limit) {hit=-1;distance=limit-skipped;break;}
+    }
+    distance+=skipped;
+    dvec2 end=origin+direction*distance;
+    uint flags=inside?1U:0U;
+    vec3 visible_energy=hide_incoming && step==0?vec3(0):energy;
+    // Carry geometric distance across every contact, including hidden incoming
+    // travel. The pulse envelope must not restart at each refracting surface.
+    segments[ray*p.samples.w+step]=Segment(vec2(origin),vec2(end),vec4(visible_energy,1),
+        uvec4(prefix,uint(hit+1),flags,floatBitsToUint(float(double(p.optics.z)-remaining))));
+    remaining-=distance*metric;if(hit<0) break;
+    if(scalar(normal,direction)>0) normal=-normal;
+    double cosine=-scalar(normal,direction);
+    bool reflected=p.coverage.w>.5;
+    if(reflected) {
+      // Artistic reflective dispersion changes the tangent slope, retaining a
+      // positive normal component so no wavelength passes through the mirror.
+      dvec2 mirror=direction+normal*(2*cosine),tangent=dvec2(-normal.y,normal.x);
+      double slope=scalar(mirror,tangent)/max(1e-12lf,scalar(mirror,normal));
+      slope+=double(p.optics.y)*double(spectrum.a)*2;
+      direction=unit(normal+tangent*slope);
+    } else {
+      double eta=inside?double(spectrum.a):1.0lf/double(spectrum.a);
+      double k=1-eta*eta*(1-cosine*cosine);reflected=k<0;
+      if(reflected) direction=unit(direction+normal*(2*cosine));
+      else {
+        direction=unit(direction*eta+normal*(eta*cosine-sqrt(k)));
+        double r=(double(spectrum.a)-1)/(double(spectrum.a)+1),f=r*r+(1-r*r)*pow(float(1-cosine),5);
+        energy*=float(1-f);inside=!inside;winding=new_winding;
+      }
+    }
+    uint boundary=p.coverage.y>0?1U:curves[hit].topology.x;
+    prefix=(prefix^(boundary*2+(reflected?1U:0U)))*16777619U;
+    origin=end+direction*(double(p.optics.w)*4);
+    local_direction=dvec2(dot(dvec2(p.to_pixel_x.xy),direction),dot(dvec2(p.to_pixel_y.xy),direction))*double(p.to_pixel_x.w);
+    remaining-=double(p.optics.w)*4*sqrt(scalar(local_direction,local_direction));
+  }
+}
+void connect(uint ray) {
+  uint aperture=(ray/p.samples.z)%p.samples.y;
+  connections[ray]=0;
+  if(aperture+1==p.samples.y) return;
+  uint next=ray+p.samples.z,mask=0;bool compatible=true;
+  for(uint step=0;step<p.samples.w;++step) {
+    uint index=ray*p.samples.w+step;Segment a=segments[index],b=segments[next*p.samples.w+step];
+    if(a.color.a==0 || b.color.a==0) break;
+    compatible=compatible && same_history(a,b);
+    // A later discontinuity cannot erase the light already travelling towards
+    // it. The vertex stage clips this last strip to its nearer first contact.
+    if(compatible) mask|=1U<<step;
+    compatible=compatible && continuous_surface(a.route.y,b.route.y);
+  }
+  connections[ray]=mask;
+}
+void main() {
+  uint index=gl_GlobalInvocationID.x;
+  if(dispatch.phase==0 && index<p.extent.w) {
+    Node node=nodes[p.extent.w+index];
+    if(node.curve<0) {node.lo=vec2(1e30);node.hi=vec2(-1e30);}
+    else {Curve c=curves[node.curve];node.lo=min(min(c.p0,c.p1),min(c.p2,c.p3))-1e-6;node.hi=max(max(c.p0,c.p1),max(c.p2,c.p3))+1e-6;}
+    nodes[p.extent.w+index]=node;
+  } else if(dispatch.phase==1 && index<dispatch.count) {
+    uint at=dispatch.offset+index;Node a=nodes[at*2],b=nodes[at*2+1];
+    nodes[at].lo=min(a.lo,b.lo);nodes[at].hi=max(a.hi,b.hi);
+  } else if(dispatch.phase==2 && index<p.samples.x*p.samples.y*p.samples.z) trace(index);
+  else if(dispatch.phase==3 && index<p.samples.x*p.samples.y*p.samples.z) connect(index);
+  else if(dispatch.phase==4 && index<p.tiles.x*p.tiles.y) {
+    ivec2 start=ivec2(index%p.tiles.x,index/p.tiles.x)*16;vec2 range=vec2(1,0);
+    for(int y=-1;y<=16;++y) for(int x=-1;x<=16;++x) {float a=texel_alpha(start+ivec2(x,y));range.x=min(range.x,a);range.y=max(range.y,a);}
+    tiles[index]=range;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "effect.item.ambient_occlusion.source": "The channel of the input read as height: Luma (default) uses brightness, Alpha uses coverage, and the color channels, Hue, Saturation, Lightness and Value use those values. Brighter is higher; transparent pixels read zero. Steps when animated.",
+  "effect.item.ambient_occlusion.depth": "How tall a white Source Channel value stands, in local units, on the same scale as Normal Map Strength. Taller relief casts deeper occlusion; zero leaves the map white. Supports spatial Fields.",
+  "effect.item.ambient_occlusion.distance": "How far around each pixel the search for shielding higher ground reaches, in local units. Larger values darken broad valleys as well as narrow crevices; the cost barely grows with it. Inside a Pattern this is also how far it reads across the tile edge. Supports spatial Fields.",
+  "effect.item.ambient_occlusion.directions": "How many evenly spaced directions each pixel looks along for its horizon. Few directions can show faint star-shaped streaks around tall shapes; more remove them at a higher cost. Editing uses at most 8; preview and export use this count. Steps when animated and supports spatial Fields (rounded per pixel).",
+  "effect.item.ambient_occlusion.falloff": "How much distant occluders are weakened. At 0% every higher point within Distance shields fully; at 100% an occluder's weight falls to zero at Distance, so only close walls darken. Supports spatial Fields.",
+  "effect.item.ambient_occlusion.intensity": "Scales the occlusion before it is subtracted from white. 100% is the measured horizon occlusion, higher values deepen it and 0% leaves the map white. Supports spatial Fields.",
+  "AddAmbientOcclusion": "Darken the crevices, grout lines and feet of raised shapes in a height map, as soft contact shadows for texture maps. Reads any object or earlier FX result as height and tiles inside Patterns."
+}

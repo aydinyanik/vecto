@@ -1,0 +1,590 @@
+{
+  "CODE11": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 and hyphens. Check digits are generated according to Check Digits.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "C25STANDARD": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 only; enter the data without separators.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "C25INTER": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 in pairs. An odd-length value is padded with a leading zero.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "C25IATA": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 only; enter the data without separators.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "C25LOGIC": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 only; enter the data without separators.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "C25IND": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 only; enter the data without separators.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "CODE39": {
+    "category": "Linear & Industrial",
+    "format": "Uppercase A–Z, digits, spaces and - . $ / + %. Do not include start/stop asterisks.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "EXCODE39": {
+    "category": "Linear & Industrial",
+    "format": "ASCII text. For control characters, enable Process Escapes and use an escape such as \\n.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "EAN8": {
+    "category": "Retail & Product IDs",
+    "format": "Seven data digits; the eighth check digit is generated. A valid eight-digit code is also accepted.",
+    "example": "12345670",
+    "primary": ""
+  },
+  "EAN_2ADDON": {
+    "category": "Retail & Product IDs",
+    "format": "Exactly two digits for a standalone EAN/UPC supplement.",
+    "example": "12",
+    "primary": ""
+  },
+  "EAN_5ADDON": {
+    "category": "Retail & Product IDs",
+    "format": "Exactly five digits for a standalone EAN/UPC supplement.",
+    "example": "12345",
+    "primary": ""
+  },
+  "EAN13": {
+    "category": "Retail & Product IDs",
+    "format": "Twelve data digits; the thirteenth check digit is generated. A valid thirteen-digit code is also accepted.",
+    "example": "1234567890128",
+    "primary": ""
+  },
+  "GS1_128": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "GS1 application identifiers in square brackets followed by their data, such as [01] plus a 14-digit GTIN. Use parentheses only with Parenthesized GS1 Identifiers enabled.",
+    "example": "[01]12345678901231",
+    "primary": ""
+  },
+  "CODABAR": {
+    "category": "Linear & Industrial",
+    "format": "Digits and - $ : / . + between start and stop letters A, B, C or D; include both letters.",
+    "example": "A00000000B",
+    "primary": ""
+  },
+  "CODE128": {
+    "category": "Linear & Industrial",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "DPLEIT": {
+    "category": "Postal & Shipping",
+    "format": "Thirteen routing digits; the fourteenth check digit is generated.",
+    "example": "1234567890123",
+    "primary": ""
+  },
+  "DPIDENT": {
+    "category": "Postal & Shipping",
+    "format": "Eleven identification digits; the twelfth check digit is generated.",
+    "example": "12345678901",
+    "primary": ""
+  },
+  "CODE16K": {
+    "category": "Stacked",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "CODE49": {
+    "category": "Stacked",
+    "format": "ASCII text. For control characters, enable Process Escapes and use an escape such as \\n.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "CODE93": {
+    "category": "Linear & Industrial",
+    "format": "ASCII text. For control characters, enable Process Escapes and use an escape such as \\n.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "FLAT": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 only; enter the data without separators.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "DBAR_OMN": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "Thirteen GTIN data digits; the check digit is generated. A valid fourteen-digit GTIN is also accepted.",
+    "example": "1234567890123",
+    "primary": ""
+  },
+  "DBAR_LTD": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "A GTIN beginning with 0 or 1: thirteen data digits, or fourteen including a valid check digit.",
+    "example": "1234567890123",
+    "primary": ""
+  },
+  "DBAR_EXP": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "GS1 application identifiers in square brackets followed by their data, such as [01] plus a 14-digit GTIN. Use parentheses only with Parenthesized GS1 Identifiers enabled.",
+    "example": "[01]12345678901231",
+    "primary": ""
+  },
+  "TELEPEN": {
+    "category": "Linear & Industrial",
+    "format": "ASCII text. For control characters, enable Process Escapes and use an escape such as \\n.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "UPCA": {
+    "category": "Retail & Product IDs",
+    "format": "Eleven data digits; the check digit is generated. Append + and two or five digits for a supplement.",
+    "example": "12345678901",
+    "primary": ""
+  },
+  "UPCA_CHK": {
+    "category": "Retail & Product IDs",
+    "format": "Twelve digits including the correct check digit. Append + and two or five digits for a supplement.",
+    "example": "123456789012",
+    "primary": ""
+  },
+  "UPCE": {
+    "category": "Retail & Product IDs",
+    "format": "Six compressed data digits, optionally prefixed by number system 0 or 1; the check digit is generated.",
+    "example": "1234567",
+    "primary": ""
+  },
+  "UPCE_CHK": {
+    "category": "Retail & Product IDs",
+    "format": "UPC-E digits including the correct check digit, with optional number system 0 or 1.",
+    "example": "12345670",
+    "primary": ""
+  },
+  "POSTNET": {
+    "category": "Postal & Shipping",
+    "format": "A 5-, 9- or 11-digit US ZIP/delivery-point code, without separators.",
+    "example": "12345678901",
+    "primary": ""
+  },
+  "MSI_PLESSEY": {
+    "category": "Linear & Industrial",
+    "format": "Digits 0–9 only; enter the data without separators.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "FIM": {
+    "category": "Postal & Shipping",
+    "format": "One letter: A, B, C, D or E.",
+    "example": "A",
+    "primary": ""
+  },
+  "LOGMARS": {
+    "category": "Linear & Industrial",
+    "format": "Uppercase A–Z, digits, spaces and - . $ / + %. Do not include start/stop asterisks.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "PHARMA": {
+    "category": "Healthcare",
+    "format": "A whole number from 3 to 131070. Leading zeros do not carry information.",
+    "example": "123456",
+    "primary": ""
+  },
+  "PZN": {
+    "category": "Healthcare",
+    "format": "Up to seven PZN-8 data digits, padded with zeros when shorter; the check digit is generated. Eight digits must include a valid check digit. Select PZN Format 1 for the older PZN-7 format.",
+    "example": "123456",
+    "primary": ""
+  },
+  "PHARMA_TWO": {
+    "category": "Healthcare",
+    "format": "A whole number from 4 to 64570080. Leading zeros do not carry information.",
+    "example": "12345678",
+    "primary": ""
+  },
+  "CEPNET": {
+    "category": "Postal & Shipping",
+    "format": "Eight Brazilian postal-code digits without punctuation.",
+    "example": "12345678",
+    "primary": ""
+  },
+  "PDF417": {
+    "category": "Stacked",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "PDF417COMP": {
+    "category": "Stacked",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "MAXICODE": {
+    "category": "Matrix",
+    "format": "Text in mode 4 or 5. Modes 2 and 3 also require Primary Message containing postcode, three-digit country code and three-digit service class. Automatic uses mode 4 when Primary Message is empty.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "CODE128AB": {
+    "category": "Linear & Industrial",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "AUSPOST": {
+    "category": "Postal & Shipping",
+    "format": "An eight-digit DPID, optionally followed by customer information: total length 13, 16, 18 or 23 characters. Numeric and supported alphanumeric formats have different capacities.",
+    "example": "12345678901234567890123",
+    "primary": ""
+  },
+  "AUSREPLY": {
+    "category": "Postal & Shipping",
+    "format": "Exactly eight DPID digits, without spaces or punctuation.",
+    "example": "12345678",
+    "primary": ""
+  },
+  "AUSROUTE": {
+    "category": "Postal & Shipping",
+    "format": "Exactly eight DPID digits, without spaces or punctuation.",
+    "example": "12345678",
+    "primary": ""
+  },
+  "AUSREDIRECT": {
+    "category": "Postal & Shipping",
+    "format": "Exactly eight DPID digits, without spaces or punctuation.",
+    "example": "12345678",
+    "primary": ""
+  },
+  "ISBNX": {
+    "category": "Retail & Product IDs",
+    "format": "An ISBN-10 or ISBN-13, or nine-digit SBN. Hyphens are allowed; ISBN-10 may end in X.",
+    "example": "123456789",
+    "primary": ""
+  },
+  "RM4SCC": {
+    "category": "Postal & Shipping",
+    "format": "Uppercase A–Z and digits, without spaces. Include the required postcode and delivery-point information for the postal service.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "DATAMATRIX": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "ABC",
+    "primary": ""
+  },
+  "EAN14": {
+    "category": "Retail & Product IDs",
+    "format": "Thirteen GTIN data digits, or fourteen digits including a valid check digit.",
+    "example": "1234567890123",
+    "primary": ""
+  },
+  "VIN": {
+    "category": "Linear & Industrial",
+    "format": "Exactly 17 VIN characters: uppercase letters and digits, excluding I, O and Q. The ninth character must be the correct VIN check digit.",
+    "example": "12345678701234567",
+    "primary": ""
+  },
+  "CODABLOCKF": {
+    "category": "Stacked",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "NVE18": {
+    "category": "Retail & Product IDs",
+    "format": "Seventeen SSCC data digits, or eighteen including a valid check digit.",
+    "example": "12345678901234567",
+    "primary": ""
+  },
+  "JAPANPOST": {
+    "category": "Postal & Shipping",
+    "format": "Seven postcode digits followed by address information using digits, uppercase A–Z and hyphens; omit the postcode separator.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "KOREAPOST": {
+    "category": "Postal & Shipping",
+    "format": "Six postcode digits; the check digit is generated.",
+    "example": "123456",
+    "primary": ""
+  },
+  "DBAR_STK": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "Thirteen GTIN data digits; the check digit is generated. A valid fourteen-digit GTIN is also accepted.",
+    "example": "1234567890123",
+    "primary": ""
+  },
+  "DBAR_OMNSTK": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "Thirteen GTIN data digits; the check digit is generated. A valid fourteen-digit GTIN is also accepted.",
+    "example": "1234567890123",
+    "primary": ""
+  },
+  "DBAR_EXPSTK": {
+    "category": "GS1 DataBar & GS1-128",
+    "format": "GS1 application identifiers in square brackets followed by their data, such as [01] plus a 14-digit GTIN. Use parentheses only with Parenthesized GS1 Identifiers enabled.",
+    "example": "[01]12345678901231",
+    "primary": ""
+  },
+  "PLANET": {
+    "category": "Postal & Shipping",
+    "format": "An 11- or 13-digit USPS tracking value, without separators.",
+    "example": "12345678901",
+    "primary": ""
+  },
+  "MICROPDF417": {
+    "category": "Stacked",
+    "format": "Text or digits. In Unicode mode, select an ECI where supported for characters outside the default encoding.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "USPS_IMAIL": {
+    "category": "Postal & Shipping",
+    "format": "Twenty tracking digits, optionally followed by a hyphen and a 5-, 9- or 11-digit routing ZIP code. The second tracking digit must be 0–4.",
+    "example": "12345678901234567890",
+    "primary": ""
+  },
+  "PLESSEY": {
+    "category": "Linear & Industrial",
+    "format": "Hexadecimal digits 0–9 and uppercase A–F.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "TELEPEN_NUM": {
+    "category": "Linear & Industrial",
+    "format": "Pairs of digits; X may replace the second digit of a pair. An odd-length value is padded with a leading zero.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "ITF14": {
+    "category": "Retail & Product IDs",
+    "format": "Thirteen GTIN data digits, or fourteen digits including a valid check digit.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "KIX": {
+    "category": "Postal & Shipping",
+    "format": "Uppercase A–Z and digits, without spaces. Include the required postcode and delivery-point information for the postal service.",
+    "example": "123456ABCDE",
+    "primary": ""
+  },
+  "AZTEC": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "1234567890AB",
+    "primary": ""
+  },
+  "DAFT": {
+    "category": "Postal & Shipping",
+    "format": "Letters D, A, F and T specify descender, ascender, full-height and tracker bars directly.",
+    "example": "DAFTDAFTDAFTDAFT",
+    "primary": ""
+  },
+  "DPD": {
+    "category": "Postal & Shipping",
+    "format": "Twenty-seven characters: 7 for the destination postcode, 14 for tracking, 3 service digits and 3 country digits. An optional leading barcode ID makes 28 characters; otherwise % is added unless Relabel Format is selected.",
+    "example": "0123456789012345678901234567",
+    "primary": ""
+  },
+  "HIBC_128": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "HIBC_39": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "HIBC_DM": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "ABC",
+    "primary": ""
+  },
+  "HIBC_PDF": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "HIBC_MICPDF": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "HIBC_BLOCKF": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "HIBC_AZTEC": {
+    "category": "Healthcare",
+    "format": "HIBC data using uppercase A–Z, digits and - . space $ / + %. Omit the initial + and final check character; they are generated.",
+    "example": "1234567890AB",
+    "primary": ""
+  },
+  "DOTCODE": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "ABC",
+    "primary": ""
+  },
+  "HANXIN": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "1234567890AB",
+    "primary": ""
+  },
+  "MAILMARK_2D": {
+    "category": "Postal & Shipping",
+    "format": "A fixed-field Royal Mail Mailmark record containing format, service, supply-chain, item, destination and return information; preserve field positions and spaces.",
+    "example": "012100123412345678AB19XY1A 0",
+    "primary": ""
+  },
+  "UPU_S10": {
+    "category": "Postal & Shipping",
+    "format": "Two service letters, eight serial digits, a check digit and two country letters. The check digit may be omitted for generation.",
+    "example": "EE876543216CA",
+    "primary": ""
+  },
+  "MAILMARK_4S": {
+    "category": "Postal & Shipping",
+    "format": "A 22-character type C or 26-character type L Mailmark record with its fixed format, service, supply-chain, item and postcode fields; preserve required spaces.",
+    "example": "01000000000000000AA00AA0A",
+    "primary": ""
+  },
+  "AZRUNE": {
+    "category": "Matrix",
+    "format": "A whole number from 0 to 255.",
+    "example": "255",
+    "primary": ""
+  },
+  "CODE32": {
+    "category": "Healthcare",
+    "format": "Eight Italian pharmaceutical identification digits; the check digit is generated.",
+    "example": "12345678",
+    "primary": ""
+  },
+  "GS1_128_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. GS1 application identifiers in square brackets followed by their data, such as [01] plus a 14-digit GTIN. Use parentheses only with Parenthesized GS1 Identifiers enabled.",
+    "example": "[20]01",
+    "primary": "[01]12345678901231"
+  },
+  "DBAR_OMN_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Thirteen GTIN data digits; the check digit is generated. A valid fourteen-digit GTIN is also accepted.",
+    "example": "[20]01",
+    "primary": "1234567890123"
+  },
+  "DBAR_LTD_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. A GTIN beginning with 0 or 1: thirteen data digits, or fourteen including a valid check digit.",
+    "example": "[20]01",
+    "primary": "1234567890123"
+  },
+  "DBAR_EXP_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. GS1 application identifiers in square brackets followed by their data, such as [01] plus a 14-digit GTIN. Use parentheses only with Parenthesized GS1 Identifiers enabled.",
+    "example": "[20]01",
+    "primary": "[01]12345678901231"
+  },
+  "UPCA_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Eleven data digits; the check digit is generated. Append + and two or five digits for a supplement.",
+    "example": "[20]01",
+    "primary": "12345678901"
+  },
+  "UPCE_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Six compressed data digits, optionally prefixed by number system 0 or 1; the check digit is generated.",
+    "example": "[20]01",
+    "primary": "1234567"
+  },
+  "DBAR_STK_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Thirteen GTIN data digits; the check digit is generated. A valid fourteen-digit GTIN is also accepted.",
+    "example": "[20]01",
+    "primary": "1234567890123"
+  },
+  "DBAR_OMNSTK_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Thirteen GTIN data digits; the check digit is generated. A valid fourteen-digit GTIN is also accepted.",
+    "example": "[20]01",
+    "primary": "1234567890123"
+  },
+  "DBAR_EXPSTK_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. GS1 application identifiers in square brackets followed by their data, such as [01] plus a 14-digit GTIN. Use parentheses only with Parenthesized GS1 Identifiers enabled.",
+    "example": "[20]01",
+    "primary": "[01]12345678901231"
+  },
+  "CHANNEL": {
+    "category": "Linear & Industrial",
+    "format": "Digits only, representing a value from 0 to 7742862; channel count may further reduce the maximum.",
+    "example": "01",
+    "primary": ""
+  },
+  "CODEONE": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "12345678901234567890",
+    "primary": ""
+  },
+  "GRIDMATRIX": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "ABC",
+    "primary": ""
+  },
+  "ULTRA": {
+    "category": "Matrix",
+    "format": "Text or digits. Use Unicode input and an appropriate ECI for non-default character encodings; GS1 input requires bracketed application identifiers where supported.",
+    "example": "1234567890",
+    "primary": ""
+  },
+  "BC412": {
+    "category": "Linear & Industrial",
+    "format": "Seven to eighteen letters or digits; O is not allowed. Lowercase is converted to uppercase and a checksum is inserted in the second position.",
+    "example": "1234567",
+    "primary": ""
+  },
+  "DXFILMEDGE": {
+    "category": "Linear & Industrial",
+    "format": "A DX extract number from 16 to 2047, a six-digit full DX number, or NNN-NN (1–127 and 0–15). Append / and a frame number 0–63, optionally followed by A for a half-frame.",
+    "example": "16",
+    "primary": ""
+  },
+  "EAN8_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Seven data digits; the eighth check digit is generated. A valid eight-digit code is also accepted.",
+    "example": "[20]01",
+    "primary": "12345670"
+  },
+  "EAN13_CC": {
+    "category": "GS1 Composite",
+    "format": "Content holds GS1 application identifiers in square brackets, such as [20]01. Primary Message holds the linear barcode value. Twelve data digits; the thirteenth check digit is generated. A valid thirteen-digit code is also accepted.",
+    "example": "[20]01",
+    "primary": "123456789012"
+  }
+}

@@ -1,0 +1,154 @@
+Apply a window's cursor only to the pointer and tablet tools over that window.
+
+Wayland cursors belong to the seat, but QWaylandCursor::changeCursor() pushed
+every QWindow's cursor to the whole seat. A cursor change on a window that
+the pointer or pen was not over (for example a native canvas switching to a
+crosshair when a tool is picked) replaced the cursor shown over the title
+bar. A tablet tool entering a surface also kept the shape last set for some
+other window instead of showing the entered window's cursor.
+
+--- a/src/client/qwaylandcursor.cpp
++++ b/src/client/qwaylandcursor.cpp
+@@ -319,8 +319,11 @@
+ 
+     int fallbackOutputScale = int(window->devicePixelRatio());
+     const auto seats = mDisplay->inputDevices();
++    // Wayland cursors belong to the seat, so apply a window's cursor only to the
++    // pointer and tablet tools over that window.
++    auto *target = static_cast<QWaylandWindow *>(window->handle());
+     for (auto *seat : seats)
+-        seat->setCursor(cursor, bitmapBuffer, fallbackOutputScale);
++        seat->setCursor(cursor, bitmapBuffer, fallbackOutputScale, target);
+ }
+ 
+ void QWaylandCursor::pointerEvent(const QMouseEvent &event)
+--- a/src/client/qwaylandinputdevice.cpp
++++ b/src/client/qwaylandinputdevice.cpp
+@@ -581,7 +581,8 @@
+ }
+ 
+ #if QT_CONFIG(cursor)
+-void QWaylandInputDevice::setCursor(const QCursor *cursor, const QSharedPointer<QWaylandBuffer> &cachedBuffer, int fallbackOutputScale)
++void QWaylandInputDevice::setCursor(const QCursor *cursor, const QSharedPointer<QWaylandBuffer> &cachedBuffer, int fallbackOutputScale,
++                                    QWaylandWindow *target)
+ {
+     CursorState oldCursor = mCursor;
+     mCursor = CursorState(); // Clear any previous state
+@@ -599,20 +600,22 @@
+             mCursor.hotspot *= dpr / mCursor.bitmapScale;
+     }
+ 
+-    // Return early if setCursor was called redundantly (mostly happens from decorations)
+-    if (mCursor.shape != Qt::BitmapCursor
++    // Return early if setCursor was called redundantly (mostly happens from decorations).
++    // A window's cursor reaches only the pointer and tablet tools over that window, so
++    // the shared state may hold another window's shape and is no evidence for a target.
++    if (!target && mCursor.shape != Qt::BitmapCursor
+             && mCursor.shape == oldCursor.shape
+             && mCursor.hotspot == oldCursor.hotspot
+             && mCursor.fallbackOutputScale == oldCursor.fallbackOutputScale) {
+         return;
+     }
+ 
+-    if (mPointer)
++    if (mPointer && (!target || pointerFocus() == target))
+         mPointer->updateCursor();
+ 
+ #if QT_CONFIG(tabletevent)
+     if (mTabletSeat)
+-        mTabletSeat->updateCursor();
++        mTabletSeat->updateCursor(target);
+ #endif
+ }
+ #endif
+--- a/src/client/qwaylandinputdevice_p.h
++++ b/src/client/qwaylandinputdevice_p.h
+@@ -92,7 +92,8 @@
+     struct ::wl_seat *wl_seat() { return QtWayland::wl_seat::object(); }
+ 
+ #if QT_CONFIG(cursor)
+-    void setCursor(const QCursor *cursor, const QSharedPointer<QWaylandBuffer> &cachedBuffer = {}, int fallbackOutputScale = 1);
++    void setCursor(const QCursor *cursor, const QSharedPointer<QWaylandBuffer> &cachedBuffer = {}, int fallbackOutputScale = 1,
++                   QWaylandWindow *target = nullptr);
+ #endif
+     void handleStartDrag();
+     void handleEndDrag();
+--- a/src/client/qwaylandtabletv2.cpp
++++ b/src/client/qwaylandtabletv2.cpp
+@@ -276,10 +276,12 @@
+     QWindowSystemInterface::registerInputDevice(this);
+ }
+ 
+-void QWaylandTabletSeatV2::updateCursor()
++void QWaylandTabletSeatV2::updateCursor(QWaylandWindow *target)
+ {
+-    for (auto tool : m_tools)
+-        tool->updateCursor();
++    for (auto tool : m_tools) {
++        if (!target || tool->proximityWindow() == target)
++            tool->updateCursor();
++    }
+ }
+ 
+ void QWaylandTabletSeatV2::toolRemoved(QWaylandTabletToolV2 *tool)
+@@ -428,11 +430,20 @@
+     m_pending.proximitySurface = QWaylandSurface::fromWlSurface(surface);
+ 
+ #if QT_CONFIG(cursor)
+-    // Depends on mEnterSerial being updated
+-    updateCursor();
++    // Depends on mEnterSerial being updated. Show the entered window's cursor,
++    // not the shape last set for whichever window had the pointer.
++    if (QWaylandWindow *window = proximityWindow())
++        window->restoreMouseCursor(m_tabletSeat->seat());
++    else
++        updateCursor();
+ #endif
+ }
+ 
++QWaylandWindow *QWaylandTabletToolV2::proximityWindow() const
++{
++    return m_pending.proximitySurface ? m_pending.proximitySurface->waylandWindow() : nullptr;
++}
++
+ void QWaylandTabletToolV2::zwp_tablet_tool_v2_proximity_out()
+ {
+     m_pending.enteredSurface = false;
+--- a/src/client/qwaylandtabletv2_p.h
++++ b/src/client/qwaylandtabletv2_p.h
+@@ -38,6 +38,7 @@
+ class QWaylandTabletV2;
+ class QWaylandTabletToolV2;
+ class QWaylandTabletPadV2;
++class QWaylandWindow;
+ 
+ #if QT_CONFIG(cursor)
+ class QWaylandCursorTheme;
+@@ -62,7 +63,7 @@
+ 
+     QWaylandInputDevice *seat() const { return m_seat; }
+ 
+-    void updateCursor();
++    void updateCursor(QWaylandWindow *target = nullptr);
+     void toolRemoved(QWaylandTabletToolV2 *tool);
+ 
+ protected:
+@@ -102,6 +103,7 @@
+     ~QWaylandTabletToolV2();
+ 
+     void updateCursor();
++    QWaylandWindow *proximityWindow() const;
+ 
+ protected:
+     void zwp_tablet_tool_v2_type(uint32_t tool_type) override;
+--- a/src/client/qwaylandwindow.cpp
++++ b/src/client/qwaylandwindow.cpp
+@@ -1516,7 +1516,7 @@
+ void QWaylandWindow::setMouseCursor(QWaylandInputDevice *device, const QCursor &cursor)
+ {
+     int fallbackBufferScale = int(devicePixelRatio());
+-    device->setCursor(&cursor, {}, fallbackBufferScale);
++    device->setCursor(&cursor, {}, fallbackBufferScale, this);
+ }
+ 
+ void QWaylandWindow::restoreMouseCursor(QWaylandInputDevice *device)

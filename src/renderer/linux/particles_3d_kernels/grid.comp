@@ -1,0 +1,78 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_KHR_shader_subgroup_ballot : require
+layout(local_size_x=256) in;
+// Neighbour grid of one tick (particles-3d.md 7.2/7.3) for the Repel and Flock operators:
+// every particle's hashed cell key, then a stable LSD radix sort of the slot indices by key,
+// so each cell lists its particles in slot order and neighbour sums have a fixed order.
+// Stage (push capacity.w): 0 keys, 1 digit histogram, 2 digit scan, 3 scatter, 4 cell ranges
+// and sorted bodies.
+layout(set=0,binding=1,std430) readonly buffer State {uint state[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=10,std430) buffer Grid {uint grid[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "space.glsl"
+#include "grid_layout.glsl"
+shared uint prefix[4096];
+#include "radix_rank.glsl"
+uint mixbits(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+uint previewHash(uint n){return mixbits(n);}
+uint inputAt(uint i){return grid[((p.ids.z&1u)==0u?gridFirst():gridSecond())+i];}
+uint digitOf(uint source){return (grid[gridKeys()+source]>>(4u*p.ids.z))&15u;}
+void main(){
+  uint lane=gl_LocalInvocationID.x,block=gl_WorkGroupID.x,i=block*256u+lane;
+  uint count=batches[0],blocks=(count+255u)/256u,hist=gridHistograms();
+  if(p.capacity.w==0u){
+    if(i>=count)return;
+    // Living, simulated particles get their cell; the rest sort last under the sentinel.
+    uint key=gridSentinel(),flags=state[10u*p.ticks.z+i];
+    bool shown=((previewHash(state[8u*p.ticks.z+i])^previewHash(state[9u*p.ticks.z+i]))>>8)<p.capacity.y;
+    if((flags&2u)!=0u && shown && uintBitsToFloat(state[6u*p.ticks.z+i])<tickValue(p.ticks.x,1)){
+      vec3 position=vec3(uintBitsToFloat(state[i]),uintBitsToFloat(state[p.ticks.z+i]),uintBitsToFloat(state[2u*p.ticks.z+i]));
+      key=gridBucket(gridCell(worldPoint(p.ticks.x,position),gridCellSize(p.ticks.x)));
+    }
+    grid[gridKeys()+i]=key;grid[gridFirst()+i]=i;return;
+  }
+  if(p.capacity.w==2u){
+    // One independent workgroup per digit: contiguous spans plus a local scan.
+    uint span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0u;
+    for(uint b=begin;b<end;++b)sum+=grid[hist+block*blocks+b];
+    prefix[lane]=sum;barrier();
+    for(uint stride=1u;stride<256u;stride*=2u){uint add=lane>=stride?prefix[lane-stride]:0u;barrier();prefix[lane]+=add;barrier();}
+    uint offset=prefix[lane]-sum;
+    if(lane==255u)grid[kGridBins+block]=prefix[lane];
+    for(uint b=begin;b<end;++b){uint value=grid[hist+block*blocks+b];grid[hist+block*blocks+b]=offset;offset+=value;}
+    return;
+  }
+  if(p.capacity.w==4u){
+    if(i>=count)return;
+    uint source=grid[gridSorted()+i],key=grid[gridKeys()+source];
+    if(key>=gridSentinel())return;
+    vec3 position=worldPoint(p.ticks.x,vec3(uintBitsToFloat(state[source]),uintBitsToFloat(state[p.ticks.z+source]),
+        uintBitsToFloat(state[2u*p.ticks.z+source])));
+    vec3 velocity=worldVector(p.ticks.x,vec3(uintBitsToFloat(state[3u*p.ticks.z+source]),
+        uintBitsToFloat(state[4u*p.ticks.z+source]),uintBitsToFloat(state[5u*p.ticks.z+source])));
+    uint body=gridBodies()+8u*i;
+    grid[body]=floatBitsToUint(position.x);grid[body+1u]=floatBitsToUint(position.y);grid[body+2u]=floatBitsToUint(position.z);
+    grid[body+3u]=(state[10u*p.ticks.z+source]>>2)&0x1fffffu;
+    grid[body+4u]=floatBitsToUint(velocity.x);grid[body+5u]=floatBitsToUint(velocity.y);grid[body+6u]=floatBitsToUint(velocity.z);
+    if(i==0u || grid[gridKeys()+grid[gridSorted()+i-1u]]!=key)grid[gridStarts()+key]=i;
+    if(i+1u==count || grid[gridKeys()+grid[gridSorted()+i+1u]]!=key)grid[gridEnds()+key]=i+1u;
+    return;
+  }
+  // Ballots order the block's elements by subgroup (radix_rank.glsl).
+  bool ballots=radixBallots(16u);uint at=block*256u+radixSlot(ballots);
+  uint source=at<count?inputAt(at):0u,d=at<count?digitOf(source):16u;
+  if(p.capacity.w==1u){
+    if(lane<16u)prefix[lane]=0u;barrier();
+    if(d<16u)atomicAdd(prefix[d],1u);barrier();
+    if(lane<16u)grid[hist+lane*blocks+block]=prefix[lane];
+    return;
+  }
+  uint rank=radixRank(d,4u,ballots);
+  if(at>=count)return;
+  uint offset=grid[hist+d*blocks+block]+rank;
+  for(uint bin=0u;bin<d;++bin)offset+=grid[kGridBins+bin];
+  grid[((p.ids.z&1u)==0u?gridSecond():gridFirst())+offset]=source;
+}

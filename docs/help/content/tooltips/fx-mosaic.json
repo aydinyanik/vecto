@@ -1,0 +1,14 @@
+{
+  "effect.item.mosaic.size": "Tile spacing in owner-local document units. Fields vary the spacing across the image.",
+  "effect.item.mosaic.gap": "Transparent spacing between tiles as a percentage of Tile Size. Zero joins polygon tiles; circles retain their corner gaps. Fields vary the gap.",
+  "effect.item.mosaic.rotation": "Rotates the tile layout in degrees around the source origin. Fields vary the angle.",
+  "effect.item.mosaic.offset_x": "Moves the tile layout horizontally in owner-local document units. Fields vary the offset.",
+  "effect.item.mosaic.offset_y": "Moves the tile layout vertically in owner-local document units. Fields vary the offset.",
+  "effect.item.mosaic.irregularity": "Voronoi only: moves cell centers from a regular grid into a stable scattered layout. Fields vary the scattering; the pattern does not flicker between frames.",
+  "effect.item.mosaic.mode": "Choose square, triangle, diamond, hexagon, chevron, circle or Voronoi tiles. Each tile takes its color and transparency from its center. Only relevant controls are shown.",
+  "effect.item.mosaic.clamp_edges": "Keep tile-center samples inside the rectangular source bounds to prevent empty or antialiased edge samples from making whole tiles transparent. Disable for the natural transparent-edge mosaic look. Does not fill holes or intentional transparency inside the source.",
+  "MosaicGridPlacement": "Expand to rotate the mosaic layout or move its horizontal and vertical origin without moving the artwork.",
+  "effect.item.mosaic.evolve": "Voronoi only: moves through the same 3D cellular noise Evolution dimension used by Noise. Cells grow, shrink and change neighbors instead of easing between random 2D layouts. Animate this value for motion. Supports Fields.",
+  "effect.item.mosaic.chevron_width": "Chevron only: horizontal tile spacing relative to Tile Size. Lower percentages place chevrons closer together horizontally. Supports animation and Fields.",
+  "effect.item.mosaic.chevron_height": "Chevron only: vertical tile spacing and height relative to Tile Size. Lower percentages pack the chevron rows closer together. Gap still controls transparent spacing. Supports animation and Fields."
+}

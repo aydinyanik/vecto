@@ -1,0 +1,172 @@
+diff --git a/src/gpu/ganesh/vk/GrVkCaps.cpp b/src/gpu/ganesh/vk/GrVkCaps.cpp
+index c678b7f..d2bfd8b 100644
+--- a/src/gpu/ganesh/vk/GrVkCaps.cpp
++++ b/src/gpu/ganesh/vk/GrVkCaps.cpp
+@@ -108,6 +108,7 @@ enum class FormatCompatibilityClass {
+     k24_3_1,
+     k32_4_1,
+     k64_8_1,
++    k128_16_1,
+     k10x6_64_6_1,
+     kBC1_RGB_8_16_1,
+     kBC1_RGBA_8_16,
+@@ -142,6 +143,9 @@ static FormatCompatibilityClass format_compatibility_class(VkFormat format) {
+         case VK_FORMAT_R16G16B16A16_UNORM:
+             return FormatCompatibilityClass::k64_8_1;
+ 
++        case VK_FORMAT_R32G32B32A32_SFLOAT:
++            return FormatCompatibilityClass::k128_16_1;
++
+         case VK_FORMAT_R8G8B8_UNORM:
+             return FormatCompatibilityClass::k24_3_1;
+ 
+@@ -795,6 +799,7 @@ static constexpr VkFormat kVkFormats[] = {
+     VK_FORMAT_R5G6B5_UNORM_PACK16,
+     VK_FORMAT_B5G6R5_UNORM_PACK16,
+     VK_FORMAT_R16G16B16A16_SFLOAT,
++    VK_FORMAT_R32G32B32A32_SFLOAT,
+     VK_FORMAT_R16_SFLOAT,
+     VK_FORMAT_R8G8B8_UNORM,
+     VK_FORMAT_R8G8_UNORM,
+@@ -1019,6 +1024,25 @@ void GrVkCaps::initFormatTable(const GrContextOptions& contextOptions,
+             }
+         }
+     }
++    // Format: VK_FORMAT_R32G32B32A32_SFLOAT (Vecto: F32 compositing surfaces)
++    {
++        constexpr VkFormat format = VK_FORMAT_R32G32B32A32_SFLOAT;
++        auto& info = this->getFormatInfo(format);
++        info.init(contextOptions, interface, physDev, properties, format);
++        if (SkToBool(info.fOptimalFlags & FormatInfo::kTexturable_Flag)) {
++            info.fColorTypeInfoCount = 1;
++            info.fColorTypeInfos = std::make_unique<ColorTypeInfo[]>(info.fColorTypeInfoCount);
++            int ctIdx = 0;
++            // Format: VK_FORMAT_R32G32B32A32_SFLOAT, Surface: GrColorType::kRGBA_F32
++            {
++                constexpr GrColorType ct = GrColorType::kRGBA_F32;
++                auto& ctInfo = info.fColorTypeInfos[ctIdx++];
++                ctInfo.fColorType = ct;
++                ctInfo.fTransferColorType = ct;
++                ctInfo.fFlags = ColorTypeInfo::kUploadData_Flag | ColorTypeInfo::kRenderable_Flag;
++            }
++        }
++    }
+     // Format: VK_FORMAT_R16G16B16A16_SFLOAT
+     {
+         constexpr VkFormat format = VK_FORMAT_R16G16B16A16_SFLOAT;
+@@ -1459,6 +1483,7 @@ void GrVkCaps::initFormatTable(const GrContextOptions& contextOptions,
+     this->setColorType(GrColorType::kAlpha_F16,        { VK_FORMAT_R16_SFLOAT });
+     this->setColorType(GrColorType::kR_F16,            { VK_FORMAT_R16_SFLOAT });
+     this->setColorType(GrColorType::kRGBA_F16,         { VK_FORMAT_R16G16B16A16_SFLOAT });
++    this->setColorType(GrColorType::kRGBA_F32,         { VK_FORMAT_R32G32B32A32_SFLOAT });
+     this->setColorType(GrColorType::kRGBA_F16_Clamped, { VK_FORMAT_R16G16B16A16_SFLOAT });
+     this->setColorType(GrColorType::kRGB_F16F16F16x,   { VK_FORMAT_R16G16B16A16_SFLOAT});
+     this->setColorType(GrColorType::kAlpha_16,         { VK_FORMAT_R16_UNORM });
+@@ -2019,7 +2044,13 @@ GrProgramDesc GrVkCaps::makeDesc(GrRenderTarget* rt,
+     // when the base-key is sheared off, the shearing code can include it in the
+     // reduced key (c.f. the +4s in the SkData::MakeWithCopy calls in
+     // GrVkPipelineStateBuilder.cpp).
+-    b.add32(GrVkGpu::kShader_PersistentCacheKeyType);
++    // Vecto: RGBA_F32 attachments compile full-precision SPIR-V (GrVkPipelineStateBuilder), so
++    // their persistently cached shaders must not be shared with the relaxed shaders of other formats.
++    VkFormat attachmentFormat;
++    const bool fullPrecision =
++            GrBackendFormats::AsVkFormat(programInfo.backendFormat(), &attachmentFormat) &&
++            attachmentFormat == VK_FORMAT_R32G32B32A32_SFLOAT;
++    b.add32(GrVkGpu::kShader_PersistentCacheKeyType | (fullPrecision ? 0x80000000u : 0u));
+ 
+     GrVkRenderPass::SelfDependencyFlags selfDepFlags = GrVkRenderPass::SelfDependencyFlags::kNone;
+     if (programInfo.renderPassBarriers() & GrXferBarrierFlags::kBlend) {
+@@ -2169,6 +2200,7 @@ std::vector<GrTest::TestFormatColorTypeCombination> GrVkCaps::getTestingCombinat
+         { GrColorType::kAlpha_F16,        GrBackendFormats::MakeVk(VK_FORMAT_R16_SFLOAT)          },
+         { GrColorType::kR_F16,            GrBackendFormats::MakeVk(VK_FORMAT_R16_SFLOAT)          },
+         { GrColorType::kRGBA_F16,         GrBackendFormats::MakeVk(VK_FORMAT_R16G16B16A16_SFLOAT) },
++        { GrColorType::kRGBA_F32,         GrBackendFormats::MakeVk(VK_FORMAT_R32G32B32A32_SFLOAT) },
+         { GrColorType::kRGBA_F16_Clamped, GrBackendFormats::MakeVk(VK_FORMAT_R16G16B16A16_SFLOAT) },
+         { GrColorType::kRGB_F16F16F16x,   GrBackendFormats::MakeVk(VK_FORMAT_R16G16B16A16_SFLOAT) },
+         { GrColorType::kAlpha_16,         GrBackendFormats::MakeVk(VK_FORMAT_R16_UNORM)           },
+diff --git a/src/gpu/ganesh/vk/GrVkCaps.h b/src/gpu/ganesh/vk/GrVkCaps.h
+index 3539f3c..b0aa454 100644
+--- a/src/gpu/ganesh/vk/GrVkCaps.h
++++ b/src/gpu/ganesh/vk/GrVkCaps.h
+@@ -439,7 +439,7 @@ private:
+         std::unique_ptr<ColorTypeInfo[]> fColorTypeInfos;
+         int fColorTypeInfoCount = 0;
+     };
+-    static const size_t kNumVkFormats = 25;
++    static const size_t kNumVkFormats = 26;
+     FormatInfo fFormatTable[kNumVkFormats];
+ 
+     FormatInfo& getFormatInfo(VkFormat);
+diff --git a/src/gpu/ganesh/vk/GrVkPipelineStateBuilder.cpp b/src/gpu/ganesh/vk/GrVkPipelineStateBuilder.cpp
+index ae392aa..7d4aa56 100644
+--- a/src/gpu/ganesh/vk/GrVkPipelineStateBuilder.cpp
++++ b/src/gpu/ganesh/vk/GrVkPipelineStateBuilder.cpp
+@@ -7,6 +7,8 @@
+ 
+ #include "src/gpu/ganesh/vk/GrVkPipelineStateBuilder.h"
+ 
++#include "include/gpu/ganesh/vk/GrVkBackendSurface.h"
++
+ #include "include/core/SkData.h"
+ #include "include/core/SkFourByteTag.h"
+ #include "include/core/SkRefCnt.h"
+@@ -211,7 +213,12 @@ GrVkPipelineState* GrVkPipelineStateBuilder::finalize(const GrProgramDesc& desc,
+             this->gpu()->getContext()->priv().options().fSharpenMipmappedTextures;
+     settings.fRTFlipOffset = fUniformHandler.getRTFlipOffset();
+     settings.fUseVulkanPushConstantsForGaneshRTAdjust = usePushConstants;
+-    if (fFS.fForceHighPrecision) {
++    // Vecto: an RGBA_F32 attachment needs full-precision shaders; RelaxedPrecision (every
++    // half, including Skia's own blur and filter shaders) rounds its results to F16.
++    VkFormat attachmentFormat;
++    if (fFS.fForceHighPrecision ||
++        (GrBackendFormats::AsVkFormat(fProgramInfo.backendFormat(), &attachmentFormat) &&
++         attachmentFormat == VK_FORMAT_R32G32B32A32_SFLOAT)) {
+         settings.fForceHighPrecision = true;
+     }
+     SkASSERT(!this->fragColorIsInOut());
+diff --git a/src/gpu/ganesh/vk/GrVkUtil.cpp b/src/gpu/ganesh/vk/GrVkUtil.cpp
+index 8c9d99a..f50176d 100644
+--- a/src/gpu/ganesh/vk/GrVkUtil.cpp
++++ b/src/gpu/ganesh/vk/GrVkUtil.cpp
+@@ -43,6 +43,7 @@ bool GrVkFormatIsSupported(VkFormat format) {
+         case VK_FORMAT_BC1_RGB_UNORM_BLOCK:
+         case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
+         case VK_FORMAT_R16G16B16A16_SFLOAT:
++        case VK_FORMAT_R32G32B32A32_SFLOAT:
+         case VK_FORMAT_R16_SFLOAT:
+         case VK_FORMAT_R16_UNORM:
+         case VK_FORMAT_R16G16_UNORM:
+diff --git a/src/gpu/ganesh/vk/GrVkUtil.h b/src/gpu/ganesh/vk/GrVkUtil.h
+index cf4d978..3f8c59b 100644
+--- a/src/gpu/ganesh/vk/GrVkUtil.h
++++ b/src/gpu/ganesh/vk/GrVkUtil.h
+@@ -89,6 +89,8 @@ static constexpr GrColorFormatDesc GrVkFormatDesc(VkFormat vkFormat) {
+             return GrColorFormatDesc::MakeRGB(5, 6, 5, GrColorTypeEncoding::kUnorm);
+         case VK_FORMAT_R16G16B16A16_SFLOAT:
+             return GrColorFormatDesc::MakeRGBA(16, GrColorTypeEncoding::kFloat);
++        case VK_FORMAT_R32G32B32A32_SFLOAT:
++            return GrColorFormatDesc::MakeRGBA(32, GrColorTypeEncoding::kFloat);
+         case VK_FORMAT_R16_SFLOAT:
+             return GrColorFormatDesc::MakeR(16, GrColorTypeEncoding::kFloat);
+         case VK_FORMAT_R8G8B8_UNORM:
+diff --git a/src/gpu/vk/VulkanUtilsPriv.h b/src/gpu/vk/VulkanUtilsPriv.h
+index c436ddc..a394ce0 100644
+--- a/src/gpu/vk/VulkanUtilsPriv.h
++++ b/src/gpu/vk/VulkanUtilsPriv.h
+@@ -118,6 +118,7 @@ static constexpr uint32_t VkFormatChannels(VkFormat vkFormat) {
+         case VK_FORMAT_R5G6B5_UNORM_PACK16:      return kRGB_SkColorChannelFlags;
+         case VK_FORMAT_B5G6R5_UNORM_PACK16:      return kRGB_SkColorChannelFlags;
+         case VK_FORMAT_R16G16B16A16_SFLOAT:      return kRGBA_SkColorChannelFlags;
++        case VK_FORMAT_R32G32B32A32_SFLOAT:      return kRGBA_SkColorChannelFlags;
+         case VK_FORMAT_R16_SFLOAT:               return kRed_SkColorChannelFlag;
+         case VK_FORMAT_R8G8B8_UNORM:             return kRGB_SkColorChannelFlags;
+         case VK_FORMAT_R8G8_UNORM:               return kRG_SkColorChannelFlags;
+@@ -150,6 +151,7 @@ static constexpr size_t VkFormatBytesPerBlock(VkFormat vkFormat) {
+         case VK_FORMAT_R5G6B5_UNORM_PACK16:       return 2;
+         case VK_FORMAT_B5G6R5_UNORM_PACK16:       return 2;
+         case VK_FORMAT_R16G16B16A16_SFLOAT:       return 8;
++        case VK_FORMAT_R32G32B32A32_SFLOAT:       return 16;
+         case VK_FORMAT_R16_SFLOAT:                return 2;
+         case VK_FORMAT_R8G8B8_UNORM:              return 3;
+         case VK_FORMAT_R8G8_UNORM:                return 2;

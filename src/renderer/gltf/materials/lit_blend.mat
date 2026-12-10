@@ -1,0 +1,98 @@
+material {
+    name : Gltf_lit_blend,
+    shadingModel : lit,
+    transparentShadow : true,
+    blending : fade,
+    doubleSided : true,
+    // Source UVs and decoded texture rows already use the glTF convention.
+    flipUV : false,
+    requires : [ uv0, uv1, color ],
+    parameters : [
+        { type : bool, name : coverageEnabled },
+        { type : uint, name : coverageSample },
+        { type : uint, name : coverageSeed },
+        { type : bool, name : coverageFirstHit },
+        { type : float4, name : baseColor },
+        { type : float3, name : emission },
+        { type : int, name : metalChannel },
+        { type : int, name : roughChannel },
+        { type : int, name : occlusionChannel },
+        { type : float, name : metallic },
+        { type : float, name : roughness },
+        { type : float, name : normalScale },
+        { type : float4, name : normalOrientation },
+        { type : bool, name : normalDeriveTangent },
+        { type : float, name : occlusionStrength },
+        { type : sampler2d, name : baseTexture },
+        { type : float3, name : baseRow0 },
+        { type : float3, name : baseRow1 },
+        { type : int, name : baseUV },
+        { type : sampler2d, name : metalRoughTexture },
+        { type : float3, name : metalRoughRow0 },
+        { type : float3, name : metalRoughRow1 },
+        { type : int, name : metalRoughUV },
+        { type : sampler2d, name : normalTexture },
+        { type : float3, name : normalRow0 },
+        { type : float3, name : normalRow1 },
+        { type : int, name : normalUV },
+        { type : sampler2d, name : emissiveTexture },
+        { type : float3, name : emissiveRow0 },
+        { type : float3, name : emissiveRow1 },
+        { type : int, name : emissiveUV },
+        { type : sampler2d, name : occlusionTexture },
+        { type : float3, name : occlusionRow0 },
+        { type : float3, name : occlusionRow1 },
+        { type : int, name : occlusionUV }
+    ]
+}
+fragment {
+    vec2 baseUV() { vec3 uv=vec3(materialParams.baseUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.baseRow0,uv),dot(materialParams.baseRow1,uv)); }
+    vec2 metalRoughUV() { vec3 uv=vec3(materialParams.metalRoughUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.metalRoughRow0,uv),dot(materialParams.metalRoughRow1,uv)); }
+    vec2 normalUV() { vec3 uv=vec3(materialParams.normalUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.normalRow0,uv),dot(materialParams.normalRow1,uv)); }
+    vec2 emissiveUV() { vec3 uv=vec3(materialParams.emissiveUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.emissiveRow0,uv),dot(materialParams.emissiveRow1,uv)); }
+    vec2 occlusionUV() { vec3 uv=vec3(materialParams.occlusionUV==0 ? getUV0() : getUV1(),1.0); return vec2(dot(materialParams.occlusionRow0,uv),dot(materialParams.occlusionRow1,uv)); }
+    // Deterministic independent coverage for a pixel, sample and source surface.
+    uint coverageHash(uint value) { value^=value>>16; value*=0x7feb352du; value^=value>>15; value*=0x846ca68bu; return value^(value>>16); }
+    float coverageRandom() {
+        uvec3 position=floatBitsToUint(getWorldPosition());
+        uint seed=coverageHash(uint(gl_FragCoord.x))^coverageHash(uint(gl_FragCoord.y)+0x9e3779b9u);
+        if (!materialParams.coverageFirstHit) seed^=coverageHash(position.x)^coverageHash(position.y+0x85ebca6bu)^coverageHash(position.z+0xc2b2ae35u);
+        seed^=coverageHash(materialParams.coverageSeed);
+        return float(coverageHash(seed^coverageHash(materialParams.coverageSample))>>8)*(1.0/16777216.0);
+    }
+    void material(inout MaterialInputs material) {
+        vec3 normal=texture(materialParams_normalTexture,normalUV()).xyz*2.0-1.0;
+        normal.xy=vec2(dot(materialParams.normalOrientation.xy,normal.xy),dot(materialParams.normalOrientation.zw,normal.xy))*materialParams.normalScale;
+        // A texel pointing into the surface is not a normal (an empty Normal image decodes to
+        // -1,-1,-1): shade it flat, as the path tracer does (solid/render/transport_step.hpp).
+        if(normal.z<=0.0) normal=vec3(0.0,0.0,1.0);
+        if(materialParams.normalDeriveTangent) {
+            vec2 uv=materialParams.normalUV==0 ? getUV0() : getUV1();
+            vec2 du=dFdx(uv),dv=dFdy(uv);
+            vec3 dx=dFdx(getWorldPosition()),dy=dFdy(getWorldPosition());
+            float determinant=du.x*dv.y-du.y*dv.x;
+            mat3 basis=getWorldTangentFrame();
+            vec3 tangent=dx*dv.y-dy*du.y;
+            tangent-=basis[2]*dot(basis[2],tangent);
+            if(abs(determinant)>1e-12 && dot(tangent,tangent)>1e-12) {
+                tangent=normalize(tangent)*sign(determinant);
+                vec3 bitangent=cross(basis[2],tangent)*sign(determinant*dot(cross(dx,dy),basis[2]));
+                normal=transpose(basis)*(tangent*normal.x+bitangent*normal.y+basis[2]*normal.z);
+            } else normal=vec3(0.0,0.0,1.0);
+        }
+        material.normal=dot(normal,normal)>1e-12 ? normalize(normal) : vec3(0.0,0.0,1.0);
+        prepareMaterial(material);
+        material.baseColor=materialParams.baseColor*texture(materialParams_baseTexture,baseUV())*getColor();
+        if (materialParams.coverageEnabled) {
+            if (coverageRandom()>=material.baseColor.a) discard;
+            material.baseColor.a=1.0;
+        }
+        // glTF alpha attenuates both diffuse and specular response.
+        material.baseColor.rgb*=material.baseColor.a;
+        vec4 mr=texture(materialParams_metalRoughTexture,metalRoughUV());
+        material.metallic=materialParams.metallic*mr[materialParams.metalChannel]; material.roughness=materialParams.roughness*mr[materialParams.roughChannel];
+        material.reflectance=0.5;
+        material.ambientOcclusion=mix(1.0,texture(materialParams_occlusionTexture,occlusionUV())[materialParams.occlusionChannel],materialParams.occlusionStrength);
+        material.emissive=vec4(materialParams.emission*texture(materialParams_emissiveTexture,emissiveUV()).rgb,0.0);
+    }
+}

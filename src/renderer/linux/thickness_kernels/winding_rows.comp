@@ -1,0 +1,15 @@
+#version 450
+// Suffix sums of the winding deltas: slot i of each row becomes pixel i's winding.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=64) in;
+void main() {
+  uint j=gl_GlobalInvocationID.x, W=size.x;
+  if (j>=size.y) return;
+  // Pixels left of a crossing get its direction: pixel i = sum of slots i+1..W.
+  uint row=j*(W+1u); int sum=0, pending=winding[row+W];
+  for (int i=int(W)-1; i>=0; --i) {
+    sum+=pending; pending=winding[row+uint(i)];
+    winding[row+uint(i)]=sum;
+  }
+}

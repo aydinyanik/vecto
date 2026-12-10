@@ -1,0 +1,16 @@
+{
+  "AddStMap": "Map an image through a live UV pass. Choose independent U and V channels, transform the coordinates, and vary the warp with Fields.",
+  "effect.item.st_map.source_object": "Choose an image, video at the current frame, live artwork with its effects, or an FX Group branch as the UV pass. A branch on this same object must not depend on this ST Map. Leave UV Source empty to use the incoming image after all preceding effects on this object. An unavailable explicit source bypasses the effect.",
+  "effect.item.st_map.u_channel": "Channel used for the horizontal coordinate: Red by default, or Green, Blue, Alpha, Hue, HSL/HSV Saturation, Lightness, Value or Luminance. Zero is the left image edge; one is the right. RGB and Rec.709 Luminance use straight linear working values; HSL/HSV use display-encoded RGB. Hue wraps at red; achromatic hue is zero.",
+  "effect.item.st_map.v_channel": "Channel used for the vertical coordinate: Green by default, with the same RGBA and derived choices as U. Zero is the top image edge; one is the bottom before Flip V. Alpha is read as coordinate data, not a mask. Fully transparent RGB is zero because captured artwork is premultiplied.",
+  "effect.item.st_map.edge": "Sampling beyond the incoming image: Transparent returns no color, Clamp holds edge pixels, Repeat tiles, and Mirror alternates reflected tiles. Coordinates are not clamped before this mode is applied.",
+  "effect.item.st_map.flip_v": "Replace the selected V coordinate with one minus V before the mapping transform. Enable for UV passes whose vertical origin is at the bottom.",
+  "effect.item.st_map.amount": "Interpolate sampling coordinates from the original image (0%) to the transformed UV pass (100%). Fields vary the warp at each output position; this differs from FX Opacity, which blends the finished images.",
+  "effect.item.st_map.offset_x": "Horizontal mapping offset in percent of image width: 100% is one UV tile. Fields vary the offset at each output pixel; zero is neutral.",
+  "effect.item.st_map.offset_y": "Vertical mapping offset in percent of image height: 100% is one UV tile. Fields vary the offset at each output pixel; zero is neutral.",
+  "effect.item.st_map.rotation": "Rotate the sampled image around UV center (0.5, 0.5), in degrees. Fields can vary the rotation across the output; zero is neutral.",
+  "effect.item.st_map.scale_x": "Horizontal sampling scale in percent. 100% is neutral; higher values enlarge the sampled image around UV center. Fields vary the scale at each output pixel.",
+  "effect.item.st_map.scale_y": "Vertical sampling scale in percent. 100% is neutral; higher values enlarge the sampled image around UV center. Fields vary the scale at each output pixel.",
+  "effect.item.st_map.frame_width": "UV source capture frame width in document units. Auto (0) fits the complete evaluated pass, including its effects. A positive width fixes the frame around the source origin so animated deformation is not fitted away. Frame dimensions are animatable but are not spatial Field targets.",
+  "effect.item.st_map.frame_height": "UV source capture frame height in document units. Auto (0) fits the complete evaluated pass, including its effects. A positive height fixes the frame around the source origin. Frame dimensions are animatable but are not spatial Field targets."
+}

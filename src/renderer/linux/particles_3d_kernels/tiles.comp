@@ -1,0 +1,776 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_KHR_shader_subgroup_ballot : require
+layout(local_size_x=256) in;
+layout(set=0,binding=0,std430) readonly buffer State {uint channels[];};
+layout(set=0,binding=1,std430) readonly buffer Frames {uint table[];};
+layout(set=0,binding=2,std430) readonly buffer Live {uint live[];};
+layout(set=0,binding=3,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=4,std430) buffer Metadata {uint work[];};
+layout(set=0,binding=5,std430) buffer Pairs {uvec2 pairs[];};
+layout(set=0,binding=6,std430) buffer Partials {float partial[];};
+layout(set=0,binding=7,std430) writeonly buffer Pixels {uint pixels[];};
+layout(set=0,binding=8,std430) readonly buffer DofTable {uint dofTable[];};
+layout(set=0,binding=9,std430) readonly buffer Atlas {uint atlas[];};
+layout(set=0,binding=10) uniform sampler2DArray spriteImages[8];
+// Trail position histories (trails.comp); the channels when the system has no Trail.
+layout(set=0,binding=11,std430) readonly buffer TrailHistory {uint trails[];};
+// Split plans (particles-3d-gltf.md 4.1): the nearest surface's linear camera depth as packed
+// float bits (11-bit integer channels, zero: no surface), resampled to the particle image.
+layout(set=0,binding=12) uniform sampler2D surfaceDepth;
+// The 3D Layer's particle shadow grid (particle_shadow_grid.glsl, particles-3d.md 8.6); a zero
+// header (no lights) when the system reads none.
+layout(set=0,binding=13,std430) readonly buffer Shadows {uint shadows[];};
+// Connect line search (connect.glsl, particles-3d.md 8.9).
+layout(set=0,binding=14,std430) buffer ConnectSearch {uint connect[];};
+layout(push_constant) uniform Push {
+  uvec4 limits,offsets,extent,extra;vec4 emission;uvec4 ids;vec4 clip,look;
+} p;
+// limits: source/pair/tile/chunk capacities; offsets: projection/block sums/tiles/chunks.
+// extent: width/height/tilesX/particleBlocks; extra: hist/tileBlockSums/pairBlocks/tileBlocks.
+// emission: frame time, state time, sampled-output pass index, source record words (20,
+// 24 when a Card or Streak adds its layer-pixel half axes at words 20-23, 32 when a Sprite also
+// adds its sampling setup at words 24-31). Words 28-30: sample table
+// offset, sample count (0 = analytic camera effects) and aperture CoC scale.
+// 128 staged records of 32 words and three open flags (kOpen).
+shared uint prefix[4100];
+#include "radix_rank.glsl"
+const uint kRecordBatch=128u,kRecordWords=32u; // Rasterization records staged per batch.
+// Open-pixel flags after the staged records; the early-out error bound (about a fifth of
+// the first 8-bit sRGB step above black).
+const uint kOpen=kRecordBatch*kRecordWords;const float kEarlyOut=1.0/16384.0;
+float channel(uint c,uint i){return uintBitsToFloat(channels[c*p.ids.x+i]);}
+uint sourceAt(uint i){return p.offsets.x+uint(p.emission.w)*i;}
+// Layer 0's spare word 9: the plan splits each pixel at the nearest surface depth into a front
+// and a behind slab (9 partial words: E, coverage, T, then the behind E and coverage).
+bool splitActive(){return work[49]!=0u;}
+uint partialWords(){return splitActive()?9u:5u;}
+// The surface depth at full-resolution pixel `at`; +infinity where no surface was drawn.
+float surfaceAt(ivec2 at){
+  at=clamp(at,ivec2(0),textureSize(surfaceDepth,0)-1);
+  uvec3 packed=uvec3(texelFetch(surfaceDepth,at,0).rgb+.5);
+  uint bits=packed.x|(packed.y<<11u)|(packed.z<<22u);
+  return bits==0u?uintBitsToFloat(0x7f800000u):uintBitsToFloat(bits);
+}
+// Bit 10 of blue, above the depth bits (gaussian-splats.md 7, GS-007): the surface at `at` is a
+// mesh with Receive Shadows off.
+bool surfaceExcluded(ivec2 at){
+  at=clamp(at,ivec2(0),textureSize(surfaceDepth,0)-1);
+  return (uint(texelFetch(surfaceDepth,at,0).b+.5)&1024u)!=0u;
+}
+vec4 row(uint o){return vec4(uintBitsToFloat(table[o]),uintBitsToFloat(table[o+1]),uintBitsToFloat(table[o+2]),uintBitsToFloat(table[o+3]));}
+void store4(uint o,vec4 v){for(uint k=0u;k<4u;++k)work[o+k]=floatBitsToUint(v[k]);}
+vec4 load4(uint o){return vec4(uintBitsToFloat(work[o]),uintBitsToFloat(work[o+1]),uintBitsToFloat(work[o+2]),uintBitsToFloat(work[o+3]));}
+// Kaleidoscope copies (8.10): ranked entries are handles; a record of a copy cut by planes
+// ends, before its lit and depth words, with kClipWords words: two pixel half-planes (unit
+// normal and offset in layer pixels) where the body's camera-facing plane leaves the copy's
+// source region.
+#include "kaleidoscope.glsl"
+const uint kClipWords=6u;
+shared float clipStage[kRecordBatch*kClipWords];
+uint particleLightingBlock();  // particle_lighting.glsl
+uint clipAt(uint o){return o+uint(p.emission.w)-(particleLightingBlock()!=0u?4u:2u)-kClipWords;}
+uint scan(uint value,uint lane){
+  prefix[lane]=value;barrier();
+  for(uint stride=1u;stride<256u;stride*=2u){uint add=lane>=stride?prefix[lane-stride]:0u;barrier();prefix[lane]+=add;barrier();}
+  return prefix[lane]-value;
+}
+void indirect(uint at,uint groups){work[at]=min(groups,65535u);work[at+1u]=(groups+65534u)/65535u;work[at+2u]=1u;}
+uint layerForTile(uint tile){uint k=0u;while(k+1u<work[32] && tile>=work[40u+16u*(k+1u)+7u])++k;return 40u+16u*k;}
+float baseWeight(float distance,vec4 profile,float support){
+  float r=distance/support;if(r>1)return 0;
+  return profile.x>.5 && profile.x<1.5?1-smoothstep(profile.y-profile.w*.5,profile.y+profile.w*.5,r):
+      max(0,(exp(-4.5*r*r)-exp(-4.5))/(1-exp(-4.5)))*profile.z;
+}
+float sourceMass(vec4 profile){
+  if(!(profile.x>.5 && profile.x<1.5))return ((1-exp(-4.5))/4.5-exp(-4.5))/(1-exp(-4.5))*profile.z;
+  float w=profile.w,a=profile.y-.5*w,t=clamp(-a/w,0,1),t2=t*t,t3=t2*t,t4=t2*t2,t5=t4*t;
+  return max(a,0)*max(a,0)+2*w*(a*(.5-(t-t3+.5*t4))+w*(.15-(.5*t2-.75*t4+.4*t5)));
+}
+// Offline finite, unit-mass 3-sigma convolution; binary16-packed normalized
+// profiles. Eight fetches for AA Disc, four for the common Point/Glow profile.
+float dofValue(uint at){return unpackHalf2x16(dofTable[at/2u])[at%2u];}
+float dofLine(uint at,float fraction){return mix(dofValue(at),dofValue(at+1u),fraction);}
+float dofDisc(vec3 coordinate){
+  vec3 q=clamp(coordinate,0,1)*vec3(32,32,256);
+  uvec3 lo=min(uvec3(q),uvec3(31,31,255));vec3 f=q-vec3(lo);
+  uint at=(lo.x*33u+lo.y)*257u+lo.z;
+  return mix(mix(dofLine(at,f.z),dofLine(at+257u,f.z),f.y),
+      mix(dofLine(at+33u*257u,f.z),dofLine(at+34u*257u,f.z),f.y),f.x);
+}
+float dofSmooth(vec2 coordinate){
+  vec2 q=clamp(coordinate,0,1)*vec2(64,256);
+  uvec2 lo=min(uvec2(q),uvec2(63,255));vec2 f=q-vec2(lo);
+  uint at=33u*33u*257u+lo.x*257u+lo.y;
+  return mix(dofLine(at,f.y),dofLine(at+257u,f.y),f.x);
+}
+float blurredWeight(float distance,vec4 profile,float support,float sigma){
+  if(sigma<1e-5)return baseWeight(distance,profile,support);
+  const float mass=1-exp(-4.5);
+  if(profile.x>.5 && profile.x<1.5){
+    float radius=profile.y*support,edge=.5*profile.w*support+3*sigma;
+    float delta=(distance-radius)/edge;
+    if(delta>=1)return 0;if(delta<=-1)return 1;
+    float area=sourceMass(profile)*support*support;
+    float normalization=area/(area+2*sigma*sigma*mass);
+    return dofDisc(vec3(radius/(radius+edge),.5*profile.w*support/edge,(delta+1)*.5))*normalization;
+  }
+  if(distance>=support+3*sigma)return 0;
+  float area=((mass/4.5-exp(-4.5))/mass)*support*support;
+  float normalization=area/(area+2*sigma*sigma*mass);
+  return dofSmooth(vec2(sigma/(support+sigma),distance/(support+3*sigma)))*normalization*profile.z;
+}
+#include "aperture.glsl"
+vec4 layerSample(uint layer,ivec2 at,out float coverage,out vec4 behind){
+  ivec2 size=ivec2(work[layer+4u],work[layer+5u]);
+  at=clamp(at,ivec2(0),size-1);
+  uint o=work[36]+partialWords()*(work[layer+8u]+uint(at.y)*uint(size.x)+uint(at.x));coverage=partial[o+3u];
+  behind=splitActive()?vec4(partial[o+5u],partial[o+6u],partial[o+7u],partial[o+8u]):vec4(0);
+  return vec4(partial[o],partial[o+1u],partial[o+2u],partial[o+4u]);
+}
+float splatSurfaceShadow(uvec2 pixel);  // splat.glsl
+float particleSurfaceShadow(uvec2 pixel);  // particle_surface_shadow.glsl
+// Packs one composed pixel: front E/coverage at 0, a split plan's behind slab after both images.
+void storePixel(uvec2 pixel,vec3 rgb,float coverage,float transmittance,vec4 behind){
+  rgb=clamp(rgb,vec3(0),vec3(65504));coverage=clamp(coverage,0,65504);
+  uint at=(pixel.y*p.extent.x+pixel.x)*2u,other=p.extent.x*p.extent.y*2u;
+  // Gaussian Splat shadows on the 3D Layer's surfaces (gaussian-splats.md 7): black coverage in
+  // the front slab, which composes over the surfaces, darkens them where the grid shadows them.
+  float front=transmittance;
+  if(work[51]!=0u && (table[436]&4u)!=0u && (splitActive() || table[636]!=0u)){
+    float shadow=splatSurfaceShadow(pixel);
+    coverage=min(coverage+front*shadow,65504.);front*=1-shadow;
+  }
+  // Particle shadows on the layer's surfaces (particles-3d.md 8.6): the darkening the draw
+  // composes as black under this system's additive image, in the coverage image's green.
+  float surfaces=particleSurfaceShadow(pixel);
+  pixels[at]=packHalf2x16(rgb.xy);pixels[at+1u]=packHalf2x16(vec2(rgb.z,1-front));
+  pixels[other+at]=packHalf2x16(vec2(coverage,surfaces));pixels[other+at+1u]=packHalf2x16(vec2(0,1-front));
+  if(!splitActive())return;
+  behind=clamp(behind,vec4(0),vec4(65504));at+=2u*other;
+  pixels[at]=packHalf2x16(behind.xy);pixels[at+1u]=packHalf2x16(vec2(behind.z,1-transmittance));
+  pixels[other+at]=packHalf2x16(vec2(behind.w,0));pixels[other+at+1u]=packHalf2x16(vec2(0,1-transmittance));
+}
+#include "appearance.glsl"
+#include "sprite.glsl"
+// Independently animated thresholds never reorder or modify authored companions.
+float visibilityWeight(uint look,float depth) {
+  if(table[look+2060u]==0u)return 1;
+  vec4 thresholds=row(look+2056u);
+  float nearWeight=thresholds.y>thresholds.x?clamp((depth-thresholds.x)/(thresholds.y-thresholds.x),0,1):float(depth>thresholds.x);
+  float farWeight=thresholds.w>thresholds.z?clamp((thresholds.w-depth)/(thresholds.w-thresholds.z),0,1):float(depth<thresholds.w);
+  return nearWeight*farWeight;
+}
+// Motion blur (8.5): the shutter segment in layer pixels. State moves linearly by its
+// stored velocity; camera/output motion interpolates the shutter open/close rows.
+// Births/deaths inside the shutter clip the segment. False keeps the sharp footprint.
+// Sampled output streaks only over the pass's shutter stratum.
+vec4 passSample(){return work[29]!=0u?load4(work[28]+4u*uint(p.emission.z)):vec4(0,0,.5,0);}
+bool streak(uint source,uint space,float birth,float life,bool local,float scale,out vec2 start,out vec2 delta){
+  start=vec2(0);delta=vec2(0);
+  float shutter=uintBitsToFloat(work[38]),centre=p.emission.x+uintBitsToFloat(work[27]),open=centre-.5*shutter;
+  float window=shutter,middle=centre;
+  if(work[29]!=0u){window=shutter/float(work[29]);middle=open+passSample().z*shutter;}
+  float first=max(middle-.5*window,birth),last=min(middle+.5*window,birth+life);
+  if(!(last>first))return false;
+  vec3 position=vec3(channel(0,source),channel(1,source),channel(2,source));
+  vec3 velocity=vec3(channel(3,source),channel(4,source),channel(5,source));
+  float reference=max(p.emission.y,birth);uint rows=40u+16u*work[32]+(local?16u:0u);vec2 ends[2];
+  for(uint e=0u;e<2u;++e){
+    float at=e==0u?first:last,f=clamp((at-open)/shutter,0,1);vec4 point=vec4(position+velocity*(at-reference),1);
+    float w=dot(kaleidoRow(space,mix(load4(rows+8u),load4(rows+40u),f)),point);if(!(w>0))return false;
+    ends[e]=(vec2(dot(kaleidoRow(space,mix(load4(rows),load4(rows+32u),f)),point),
+        dot(kaleidoRow(space,mix(load4(rows+4u),load4(rows+36u),f)),point))/w+1)*.5*vec2(p.extent.xy)*scale;
+  }
+  start=ends[0];delta=ends[1]-ends[0];
+  float len=length(delta),limit=uintBitsToFloat(work[39])*scale;
+  if(any(isnan(vec4(start,delta))) || any(isinf(vec4(start,delta))) || !(len>=1e-3)){delta=vec2(0);return false;}
+  // The admission bound assumes the capped length; energy stays conserved.
+  if(len>limit){start+=.5*delta*(1-limit/len);delta*=limit/len;}
+  return true;
+}
+// Layer-0 pixels (before the layer scale) of state-space point `x` through `rows`.
+vec2 projectPixel(vec4 rows[4],vec3 x){
+  vec4 point=vec4(x,1);
+  return (vec2(dot(rows[0],point),dot(rows[1],point))/dot(rows[2],point)+1)*.5*vec2(p.extent.xy);
+}
+// Kaleidoscope (8.10): the pixel half-plane where source-space `plane` cuts the camera-facing
+// plane through `x` seen through the copy's `rows` (constant camera depth, so the map from it
+// to pixels is affine): unit normal and offset in layer pixels, kept where n.q + c >= 0.
+vec3 clipLine(vec4 plane,vec3 x,vec4 rows[4],vec2 lens,float scale){
+  float f0=dot(plane.xyz,x)+plane.w;
+  vec3 facing=normalize(rows[3].xyz);
+  vec3 e1=normalize(cross(facing,abs(facing.x)<.9?vec3(1,0,0):vec3(0,1,0))),e2=cross(facing,e1);
+  vec2 q0=projectPixel(rows,x);
+  mat2 jacobian=mat2(projectPixel(rows,x+e1)-q0,projectPixel(rows,x+e2)-q0)*scale;
+  vec2 g=transpose(inverse(jacobian))*vec2(dot(plane.xyz,e1),dot(plane.xyz,e2));
+  float size=length(g);
+  // The plane parallel to the body: wholly kept or wholly cut.
+  if(!(size>1e-12) || any(isnan(g)) || any(isinf(g)))return vec3(0,0,f0>=0?1e30:-1e30);
+  g/=size;
+  return vec3(g,f0/size-dot(g,(q0+lens)*scale));
+}
+// The share of a copy kept by its cut `line` at pixel `at` (offset q from the body's centre),
+// as the lens blurs the cut source. Along the line's normal the source is a box of half-width
+// `rho` and the lens one of half-width `blur` (at least half a pixel: the pixel filter); the
+// kept share is the window's overlap with the kept part of the source over its overlap with
+// the whole source. A body clear of the line is never cut; a small defocused body crossing it
+// keeps its kept fraction over its whole footprint; a sharp one is cut over one pixel.
+float clipKeep(vec3 line,vec2 at,vec2 q,float rho,float blur){
+  float u=dot(line.xy,at)+line.z,centre=u-dot(line.xy,q),b=max(blur,.5);
+  float lo=centre-rho,hi=centre+rho;
+  float whole=min(u+b,hi)-max(u-b,lo);
+  if(!(whole>1e-6))return clamp(u/(2*b)+.5,0,1);
+  return max(min(u+b,hi)-max(u-b,max(lo,0)),0)/whole;
+}
+// The body's half-extent along a cut's normal: Cards, Sprites and Streaks by their axes.
+float clipReach(vec2 normal,vec4 profile,float original,mat2 axes){
+  return profile.x>2.5?abs(dot(axes[0],normal))+abs(dot(axes[1],normal)):original;
+}
+// Tiles whose pixel centres can lie within `support` of the segment, enumerated in
+// bands along the dominant axis (the CPU plan bounds exactly this enumeration).
+// Counts when offset is ~0u; otherwise writes at most `capacity` pairs. Precise
+// arithmetic keeps projection-stage counts identical to pair emission.
+uint capsuleTiles(vec2 start,vec2 delta,float support,uint layer,uint capacity,uint offset,uint index){
+  bool horizontal=abs(delta.x)>=abs(delta.y);
+  precise vec2 a=horizontal?start:start.yx;precise vec2 d=horizontal?delta:delta.yx;
+  uvec2 extent=uvec2(work[layer+6u],(work[layer+5u]+15u)/16u);if(!horizontal)extent=extent.yx;
+  precise float lo=min(a.x,a.x+d.x)-support;precise float hi=max(a.x,a.x+d.x)+support;
+  uint firstBand=uint(clamp(floor(lo/16),0,float(extent.x))),lastBand=uint(clamp(floor(hi/16)+1,0,float(extent.x))),count=0u;
+  for(uint band=firstBand;band<lastBand;++band){
+    precise float u0=(float(band)*16-support-a.x)/d.x;precise float u1=(float(band+1u)*16+support-a.x)/d.x;
+    precise float m0=a.y+clamp(min(u0,u1),0,1)*d.y;precise float m1=a.y+clamp(max(u0,u1),0,1)*d.y;
+    uint top=uint(clamp(floor((min(m0,m1)-support)/16),0,float(extent.y)));
+    uint bottom=uint(clamp(floor((max(m0,m1)+support)/16)+1,0,float(extent.y)));
+    for(uint across=top;across<bottom && count<capacity;++across,++count)if(offset!=0xffffffffu){
+      uvec2 tile=horizontal?uvec2(band,across):uvec2(across,band);
+      pairs[offset+count]=uvec2(work[layer+7u]+tile.y*work[layer+6u]+tile.x,index);
+    }
+  }
+  return count;
+}
+// A Streak without motion blur: tiles along its segment from the stored source record (centre,
+// half vector and radius, all layer pixels), within its radius, the pixel filter and the
+// depth of field reach. Projection counts and pair emission read the same words.
+uint streakTiles(uint o,uint layer,uint capacity,uint offset,uint index){
+  vec4 a=load4(o+20u);
+  return capsuleTiles(load4(o).xy-a.xy,2*a.xy,a.z+uintBitsToFloat(work[layer+2u])+3*uintBitsToFloat(work[o+18u]),layer,capacity,offset,index);
+}
+// The (DoF-convolved) profile averaged over the segment, so energy is conserved.
+// The support chord bounds the integral exactly; a midpoint rule samples it at the
+// profile's smoothness scale with at most 16 taps.
+// Cards (profile.x 3) and Streaks (6) evaluate their footprint at each tap with half axes `axes`.
+float streakWeight(vec2 q,vec2 delta,vec4 profile,float support,float original,float sigma,mat2 axes,float depth){
+  float len=length(delta);vec2 u=delta/len;
+  float along=dot(q,u),across=q.x*u.y-q.y*u.x,chord=support*support-across*across;if(chord<=0)return 0;
+  float reach=sqrt(chord),lo=max(0,along-reach),hi=min(len,along+reach);if(hi<=lo)return 0;
+  bool card=profile.x>2.5;
+  float softness=card || (profile.x>.5 && profile.x<1.5)?max(.5,sigma):sqrt(original*original/9+sigma*sigma);
+  uint taps=uint(clamp(ceil((hi-lo)/clamp(.75*softness,.25,1.)),1.,16.));
+  float spacing=(hi-lo)/float(taps),sum=0;
+  for(uint k=0u;k<taps;++k){
+    vec2 tap=q-(lo+(float(k)+.5)*spacing)*u;
+    sum+=profile.x>5.5?streakCoverage(tap,axes[0],axes[1].x,sigma):card?cardCoverage(tap,axes,sigma):
+        roundWeight(tap,profile,original,sigma,depth);
+  }
+  return sum*spacing/len;
+}
+// Sprite artwork averaged over the segment like a Card in streakWeight: premultiplied colour.
+vec4 streakSprite(vec2 q,vec2 delta,float support,float sigma,mat2 axes,uint slot,uint frame){
+  float len=length(delta);vec2 u=delta/len;
+  float along=dot(q,u),across=q.x*u.y-q.y*u.x,chord=support*support-across*across;if(chord<=0)return vec4(0);
+  float reach=sqrt(chord),lo=max(0,along-reach),hi=min(len,along+reach);if(hi<=lo)return vec4(0);
+  uint taps=uint(clamp(ceil((hi-lo)/clamp(.75*max(.5,sigma),.25,1.)),1.,16.));
+  float spacing=(hi-lo)/float(taps);vec4 sum=vec4(0);
+  for(uint k=0u;k<taps;++k)sum+=spriteSample(q-(lo+(float(k)+.5)*spacing)*u,axes,sigma,slot,frame);
+  return sum*spacing/len;
+}
+// The state of `source` this pass: frame time, or in sampled output a blurring Look's
+// particle and camera at the pass's shutter stratum centre (the analytic streak's
+// linear model). Returns the age; projection and layer stages must agree.
+float passState(uint source,out vec3 position,out vec4 rows[4]){
+  float birth=channel(6,source),at=p.emission.x;
+  vec3 velocity=vec3(channel(3,source),channel(4,source),channel(5,source));
+  position=vec3(channel(0,source),channel(1,source),channel(2,source));
+  uint flags=channels[10u*p.ids.x+source],projection=table[p.ids.w]+((flags&1u)!=0u?16u:0u);
+  for(uint k=0u;k<4u;++k)rows[k]=row(projection+4u*k);
+  uint appearance=table[p.ids.w]+40u+((flags>>2u)&0x1fffffu)*2072u;
+  if(work[29]!=0u && work[38]!=0u && table[appearance+2061u]!=0u){
+    float shutter=uintBitsToFloat(work[38]),f=passSample().z;at=p.emission.x+uintBitsToFloat(work[27])+(f-.5)*shutter;
+    position+=velocity*(at-max(p.emission.y,birth));
+    uint open=40u+16u*work[32]+((flags&1u)!=0u?16u:0u);
+    for(uint k=0u;k<4u;++k)rows[k]=mix(load4(open+4u*k),load4(open+32u+4u*k),f);
+  } else position+=velocity*max(0,p.emission.x-max(p.emission.y,birth));
+  return at-birth;
+}
+#include "particle_material.glsl"
+#include "trail.glsl"
+#include "connect.glsl"
+#include "particle_shadow_grid.glsl"
+#include "splat.glsl"
+#include "splat_stages.glsl"
+#include "particle_lighting.glsl"
+#include "particle_surface_shadow.glsl"
+void main(){
+  uint lane=gl_LocalInvocationID.x,block=gl_WorkGroupID.x+gl_WorkGroupID.y*65535u,i=block*256u+lane;
+  uint stage=uint(p.look.z),count=splatMode()?work[52]:live[1],rankBase=4u+(batches[0]+255u)/256u;
+  // Gaussian Splats (splat.glsl): cull and key, scatter, then project in depth order.
+  // Connect (connect.glsl): bucket heads, bucket links, then each member's nearest neighbours.
+  if(stage>=16u){connectStage(stage,i,count,rankBase);return;}
+  if(stage>=13u){splatStage(stage,lane,block,i);return;}
+  if(stage==0u){
+    if(block>=p.extent.w)return;
+    // prefix[256] reduces the largest emission-to-alpha ratio of the block's Normal records
+    // into word 25 (Add records: infinity), which bounds early-out rasterization.
+    if(lane==0u)prefix[256]=0u;barrier();
+    uint n=0u,o=sourceAt(i);
+    if(i<count){
+      uint handle=live[rankBase+i],source=handleSlot(handle);float birth=channel(6,source),life=channel(7,source);
+      vec3 position;vec4 rows[4];float age=passState(source,position,rows);
+      // A Kaleidoscope copy (8.10) projects its source through the copy's rows.
+      uint copySpace=kaleidoHandleSpace(handle,channels[10u*p.ids.x+source]);kaleidoRows(copySpace,rows);
+      uint appearance=table[p.ids.w]+40u+((channels[10u*p.ids.x+source]>>2u)&0x1fffffu)*2072u;
+      vec4 settings=row(appearance),color=row(appearance+4u);
+      float lifeIndex=clamp(age/max(life,1e-10),0,1)*255;uint lower=min(uint(lifeIndex),254u),lifeRow=appearance+8u+lower*8u;
+      vec4 lifeSettings=mix(row(lifeRow),row(lifeRow+8u),lifeIndex-float(lower));
+      vec4 lifeColor=mix(row(lifeRow+4u),row(lifeRow+12u),lifeIndex-float(lower));
+      color.rgb=hueShift(appearance,source,baseColor(appearance,source)*lifeColor.rgb);settings.z*=lifeSettings.y*lifeColor.a*opacityScale(appearance,source);
+      // A Material (shader-graph.md 5.8) replaces the look's color and opacity; its Emission is
+      // added after lighting below.
+      uint material=particleMaterialRecord(appearance);
+      ParticleShade shade;
+      if(material!=0u){
+        uint state=channels[10u*p.ids.x+source];
+        shade=particleShade(material,SG_SEGMENT_PARTICLE,position,(state&1u)!=0u,
+            vec3(channel(3,source),channel(4,source),channel(5,source)),age,life,
+            channels[8u*p.ids.x+source],channels[9u*p.ids.x+source]);
+        color.rgb=shade.base;settings.z=shade.opacity;
+      }
+      float radius=.5*settings.x*lifeSettings.x*sizeScale(appearance,source)*sqrt(p.look.x*p.look.y);
+      if(p.look.w!=0){radius=1;settings.w=0;}
+      // Splat look (gaussian-splats.md 8): a particle born on a Gaussian Splat draws its inherited
+      // covariance (splat.glsl splatParticleRecord); others draw as Points. Channel 20 is all ones
+      // for particles of other emitters (particles.comp).
+      bool splatLook=settings.w>6.5 && (table[appearance+2065u]&4u)!=0u && channels[20u*p.ids.x+source]!=0xffffffffu;
+      if(settings.w>6.5 && !splatLook)settings.w=0;
+      float support=settings.w<.5?sqrt(radius*radius+2.25):(settings.w<1.5?radius+.5:radius);
+      float energy=settings.w<.5?radius*radius/max(support*support,1e-10):1;
+      vec4 point=vec4(position,1);float w=dot(rows[2],point),depth=dot(rows[3],point);
+      // Cards and both Sprite types use half axes; a Sprite stays upright facing the camera.
+      // Textured types record the atlas slot of the Sprite they pick (spriteSlot, 0 without
+      // artwork: a plain square) and frame in the profile's radius ratio and energy words. A Streak's axes
+      // hold its segment's half vector and its radius (look words 2067-2068: Streak Length
+      // and Max Length); its centre is the middle of the segment.
+      bool card=!splatLook && settings.w>2.5,streaked=!splatLook && settings.w>5.5;mat2 axes=mat2(0);uint slot=0u,frame=0u;
+      if(streaked && w>0){
+        axes=mat2(streakHalf(rows[0],rows[1],rows[2],point,vec3(channel(3,source),channel(4,source),channel(5,source)),
+            uintBitsToFloat(table[appearance+2067u]),vec2(p.extent.xy),uintBitsToFloat(table[appearance+2068u])*sqrt(p.look.x*p.look.y)),vec2(radius,0));
+        support=length(axes[0])+radius+1;
+      } else if(card && w>0){
+        vec4 turn=cardOrientation(appearance,source);
+        axes=settings.w>3.5 && settings.w<4.5?spriteAxes(turn,rows[0],rows[1],rows[2],rows[3],point,radius):
+            cardAxes(turn,rows[0],rows[1],rows[2],point,vec2(p.extent.xy),radius);
+        // A reflected Kaleidoscope copy (8.10) mirrors the upright Sprite horizontally.
+        if(settings.w>3.5 && settings.w<4.5 && kaleidoFlipped(copySpace))axes[0]=-axes[0];
+        support=cardSupport(axes);
+        slot=settings.w>3.5?spriteSlot(appearance,source):0u;
+        if(slot!=0u && slot<=atlas[0])frame=spriteFrame(slot-1u,source,age,life);else slot=0u;
+      }
+      // A Sprite at most one layer pixel across draws as an area-weighted Point of its mean
+      // colour (the frame's one-texel level) carrying the square's energy: no per-pixel texture
+      // work and no sub-pixel aliasing between pixel centres.
+      vec4 tint=vec4(1);
+      uint layer=40u;while(layer+16u<40u+16u*work[32] && depth>=uintBitsToFloat(work[layer+1u]))layer+=16u;
+      if(slot!=0u && !streaked && 2*radius*uintBitsToFloat(work[layer+2u])<=1){
+        uint at=slot-1u;
+        tint=spriteFetch(spriteHeader(at,0u),vec3(.5,.5,float(spriteHeader(at,6u)+frame)),float(spriteHeader(at,3u)-1u));
+        // A Point of radius r carries 2*pi*r^2 times the integral of its truncated Gaussian;
+        // the square carries (2r)^2.
+        const float e=exp(-4.5),point=6.2831853*((1-e)/9-.5*e)/(1-e);
+        tint*=4/point;settings.w=0;card=false;axes=mat2(0);slot=0u;
+        support=sqrt(radius*radius+2.25);energy=radius*radius/max(support*support,1e-10);
+      }
+      float visibility=visibilityWeight(appearance,depth);settings.z*=visibility;
+      vec2 center=(vec2(dot(rows[0],point),dot(rows[1],point))/w+1)*.5*vec2(p.extent.xy);
+      // Sampled output: a thin lens through one aperture point with the focus plane
+      // fixed moves the image by half the signed card CoC along the unit-disc sample.
+      float aperture=uintBitsToFloat(work[30]);
+      vec2 lens=aperture>0?.5*aperture*(depth-uintBitsToFloat(work[33]))/(work[35]!=0u?max(depth,1e-30):1)*passSample().xy:vec2(0);
+      center+=lens-axes[0]*float(streaked);
+      float scale=uintBitsToFloat(work[layer+2u]);
+      float sigma=uintBitsToFloat(work[34])*abs(depth-uintBitsToFloat(work[33]))/(work[35]!=0u?max(depth,1e-30):1)/sqrt(8.);
+      float original=support;support=(support+3*sigma)*scale;center*=scale;vec2 delta=vec2(0);
+      // Aperture bokeh (aperture.glsl) reaches the iris radius and its edge filter instead.
+      if(apertureBlock()!=0u && !card && !splatLook)support=(original+1.41421356*sigma)*scale+.5;
+      // Kaleidoscope (8.10): a copy keeps only its source region. A body wholly outside one of
+      // its planes draws nothing; the two planes nearest its centre cut it per pixel. Streaks
+      // and motion-blurred bodies reach further than their radius and are only cut.
+      bool kept=copySpace!=0u;vec3 clipA=vec3(0,0,1e30),clipB=vec3(0,0,1e30);
+      if(kept && kaleidoPlaneCount(copySpace)>0u){
+        float reach=settings.x*lifeSettings.x*sizeScale(appearance,source);
+        bool reaching=streaked || work[37]!=0u;
+        float nearest=1e30,second=1e30;vec4 planeA=vec4(0),planeB=vec4(0);
+        for(uint k=0u;k<kaleidoPlaneCount(copySpace);++k){
+          vec4 plane=kaleidoPlane(copySpace,k);float f=dot(plane.xyz,position)+plane.w;
+          if(f<-reach && !reaching){kept=false;break;}
+          if(f>=reach && !reaching)continue;
+          if(f<nearest){second=nearest;planeB=planeA;nearest=f;planeA=plane;}
+          else if(f<second){second=f;planeB=plane;}
+        }
+        if(kept && w>0){
+          if(nearest<1e30)clipA=clipLine(planeA,position,rows,lens,scale);
+          if(second<1e30)clipB=clipLine(planeB,position,rows,lens,scale);
+        }
+      }
+      // Dead particles listed for their trails (compact.comp) draw no body.
+      if(splatLook){
+        if(kept && visibility>0 && age>=0 && age<life && (channels[10u*p.ids.x+source]&2u)!=0u && depth>=p.clip.x && depth<=p.clip.y &&
+            w>0 && !any(isnan(center)) && !any(isinf(center)))
+          n=splatParticleRecord(o,i,appearance,source,point,rows,w,depth,center,scale,sigma,layer,color.rgb*settings.y,settings.z,
+              color.a<.5,lifeSettings.x*sizeScale(appearance,source));
+      } else if(kept && visibility>0 && radius>0 && age>=0 && age<life && (channels[10u*p.ids.x+source]&2u)!=0u &&
+          depth>=p.clip.x && depth<=p.clip.y && w>0 &&
+          !any(isnan(center)) && !any(isinf(center))){
+        // Bounds include all pixel centres in the support; viewport clipping never clips its shape.
+        uvec4 rect=uvec4(0);vec2 start;bool body=false;
+        // Visibility and depth order stay those of the frame time (shutter centre).
+        if(work[37]!=0u && table[appearance+2061u]!=0u && p.look.w==0 &&
+            streak(source,copySpace,birth,life,(channels[10u*p.ids.x+source]&1u)!=0u,scale,start,delta)){
+          start+=(lens-axes[0]*float(streaked))*scale;center=start;n=capsuleTiles(start,delta,support,layer,0xffffffffu,0xffffffffu,0u);
+        } else if(streaked && axes[0]!=vec2(0)){
+          delta=vec2(0);body=true; // Counted from the stored record below, like pair emission.
+        } else {
+          delta=vec2(0);vec2 extent=vec2(work[layer+6u],(work[layer+5u]+15u)/16u);
+          // Cards and Sprites bound their tiles by the parallelogram's per-axis reach (plus the
+          // pixel filter and depth of field), not by the circle around its corners.
+          vec2 reach=card && !streaked?min(vec2(support),(abs(axes[0])+abs(axes[1])+1+3*sigma)*scale):vec2(support);
+          vec2 lo=clamp(floor((center-reach)/16),vec2(0),extent);
+          vec2 hi=clamp(floor((center+reach)/16)+1,vec2(0),extent);
+          rect=uvec4(lo,hi);n=(rect.z-rect.x)*(rect.w-rect.y);
+        }
+        store4(o,vec4(center,support,color.a<.5?1:0));
+        // Last words: camera depth at the frame time, compared with a split plan's surface depth,
+        // and the radius in depth units for Soft Intersection.
+        work[o+uint(p.emission.w)-2u]=floatBitsToUint(depth);
+        work[o+uint(p.emission.w)-1u]=floatBitsToUint(.5*settings.x*lifeSettings.x*sizeScale(appearance,source));
+        store4(o+4u,vec4(settings.w,radius/max(original,1e-10),energy,1/max(original,1e-10)));
+        // Lighting (8.6): the 3D Layer's lights and environment, then Depth Fog by this
+        // particle's own depth; the artwork's coverage stays. A lit system's records end with
+        // the sphere's lobe (half RGB, then half blue and its octahedral direction) before the
+        // depth words (particle_lighting.glsl).
+        vec3 own=color.rgb*settings.y*tint.rgb,lobe=vec3(0),lobeDirection=vec3(0,0,1);
+        uint lighting=particleLightingBlock();
+        if(lighting!=0u && !splatLook && !(material!=0u && shade.unlit)){
+          uint state=channels[10u*p.ids.x+source];
+          bool plane=card && !streaked && abs(settings.w-4)>.5;
+          bool disc=streaked || (work[37]!=0u && table[appearance+2061u]!=0u);
+          own=particleLit(lighting,(state>>2u)&0x1fffffu,(state&1u)!=0u,position,own,plane,
+              quatRotate(cardOrientation(appearance,source),vec3(0,0,1)),disc,
+              .5*settings.x*lifeSettings.x*sizeScale(appearance,source),lobe,lobeDirection);
+        }
+        if(material!=0u)own+=shade.emission*settings.y*tint.rgb;
+        vec3 shaded=depthFog(own,tint.a,depth);
+        lobe*=depthFogKeep(depth);
+        store4(o+8u,vec4(shaded,tint.a)*settings.z);
+        if(lighting!=0u){
+          vec3 stored=lobe*settings.z;
+          work[o+uint(p.emission.w)-4u]=packHalf2x16(stored.rg);
+          work[o+uint(p.emission.w)-3u]=(packHalf2x16(vec2(stored.b,0))&0xffffu)|(packOctahedral(lobeDirection)<<16u);
+        }
+        vec3 lit=abs(shaded)+lobe;float peak=max(lit.r,max(lit.g,lit.b));
+        atomicMax(prefix[256],floatBitsToUint(color.a<.5?(peak>0?peak/tint.a:0):uintBitsToFloat(0x7f800000u)));
+        // Words 12-14: the tile rectangle as 16-bit corners (TilePlan bounds layer tile counts)
+        // and the layer, so pair emission reads no particle state.
+        work[o+12u]=rect.x|(rect.y<<16u);work[o+13u]=rect.z|(rect.w<<16u);work[o+14u]=layer;
+        work[o+18u]=floatBitsToUint(sigma*scale);work[o+19u]=floatBitsToUint(original*scale);
+        if(card){store4(o+20u,vec4(axes[0],axes[1])*scale);}
+        if(settings.w>3.5 && !streaked){work[o+5u]=slot;work[o+6u]=frame;}
+        // Textured records (32 words) carry the per-particle sampling setup at words 24-31:
+        // inverse axes, level, packed taps / edge class / layer and the tap step.
+        if(slot!=0u && !streaked){
+          mat2 inv;float lod;vec2 along;uint packed;
+          if(!spritePrepare(axes*scale,sigma*scale,slot-1u,frame,inv,lod,along,packed))packed=0u;
+          store4(o+24u,vec4(inv[0],inv[1]));
+          work[o+28u]=floatBitsToUint(lod);work[o+29u]=packed;work[o+30u]=floatBitsToUint(along.x);work[o+31u]=floatBitsToUint(along.y);
+        }
+        if(body)n=streakTiles(o,layer,0xffffffffu,0xffffffffu,0u);
+      }
+      if(work[37]!=0u){work[work[37]+2u*i]=floatBitsToUint(delta.x);work[work[37]+2u*i+1u]=floatBitsToUint(delta.y);}
+      if(kaleidoClips()){
+        uint at=clipAt(o);
+        for(uint k=0u;k<3u;++k){work[at+k]=floatBitsToUint(clipA[k]);work[at+3u+k]=floatBitsToUint(clipB[k]);}
+      }
+    }
+    // Word 15: the body's tile count; its trail segments' pairs follow the body's.
+    if(i<count){work[o+15u]=n;n+=trailTiles(live[rankBase+i],i,0xffffffffu);}
+    uint offset=scan(n,lane);
+    if(i<count){work[o+16u]=n;work[o+17u]=offset;}
+    if(lane==255u)work[p.offsets.y+block]=prefix[lane];
+    if(lane==0u && prefix[256]!=0u)atomicMax(work[25],prefix[256]);
+    return;
+  }
+  if(stage==1u || stage==8u){
+    uint blocks=stage==1u?p.extent.w:p.extra.w,base=stage==1u?p.offsets.y:p.extra.y;
+    uint span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0u;
+    for(uint b=begin;b<end;++b)sum+=work[base+b];
+    uint offset=scan(sum,lane);
+    for(uint b=begin;b<end;++b){uint value=work[base+b];work[base+b]=offset;offset+=value;}
+    if(lane==255u){
+      uint total=prefix[lane];
+      // CPU allocation proves these bounds. Defensive failure suppresses all later work.
+      // Word 26 reports the pairs required, so a frame with Trails can be planned again.
+      if(total>(stage==1u?p.limits.y:p.limits.w)){work[24]=1u;if(stage==1u)work[26]=total;total=0u;}
+      if(stage==1u){work[3]=total;indirect(0u,(total+255u)/256u);}
+      else {work[23]=total;indirect(20u,total);}
+    }
+    return;
+  }
+  if(stage==2u){
+    if(i>=count || work[24]!=0u)return;
+    uint o=sourceAt(i),n=work[o+15u],offset=work[o+17u]+work[p.offsets.y+block];
+    if(work[o+16u]>n)trailTiles(live[rankBase+i],i,offset+n);
+    uvec4 rect=uvec4(work[o+12u]&0xffffu,work[o+12u]>>16u,work[o+13u]&0xffffu,work[o+13u]>>16u);uint layer=work[o+14u];
+    if(n!=0u && uintBitsToFloat(work[o+4u])>7.5){
+      // A Gaussian Splat: exactly the tiles its ellipse touches, as counted (splat_stages.glsl).
+      uint emitted=splatTiles(load4(o).xy,load4(o+20u).xyz,uintBitsToFloat(work[o+23u]),rect,layer,true,n,offset,i);
+      for(;emitted<n;++emitted)pairs[offset+emitted]=uvec2(work[layer+7u],i);
+      return;
+    }
+    if(n!=0u && work[37]!=0u){
+      vec2 delta=vec2(uintBitsToFloat(work[work[37]+2u*i]),uintBitsToFloat(work[work[37]+2u*i+1u]));
+      if(delta!=vec2(0)){
+        uint emitted=capsuleTiles(load4(o).xy,delta,uintBitsToFloat(work[o+2u]),layer,n,offset,i);
+        // Never reached with precise counting; keeps every admitted slot a valid tile.
+        for(;emitted<n;++emitted)pairs[offset+emitted]=uvec2(work[layer+7u],i);
+        return;
+      }
+    }
+    if(n!=0u && rect.z==rect.x){
+      uint emitted=streakTiles(o,layer,n,offset,i);
+      for(;emitted<n;++emitted)pairs[offset+emitted]=uvec2(work[layer+7u],i);
+      return;
+    }
+    for(uint k=0u;k<n;++k)pairs[offset+k]=uvec2(work[layer+7u]+(rect.y+k/(rect.z-rect.x))*work[layer+6u]+rect.x+k%(rect.z-rect.x),i);
+    return;
+  }
+  uint pairCount=work[3],blocks=(pairCount+255u)/256u;
+  if(stage>=3u && stage<=5u){
+    uint digit=p.ids.z,hist=p.extra.x;
+    if(stage==4u){
+      uint span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0u;
+      for(uint b=begin;b<end;++b)sum+=work[hist+block*blocks+b];
+      uint offset=scan(sum,lane);
+      if(lane==255u)work[4u+block]=prefix[lane];
+      for(uint b=begin;b<end;++b){uint value=work[hist+block*blocks+b];work[hist+block*blocks+b]=offset;offset+=value;}
+      return;
+    }
+    if(block>=blocks)return;
+    // Full subgroups order the block's pairs by subgroup for ballot ranking.
+    bool ballots=radixBallots(16u);uint at=block*256u+radixSlot(ballots);
+    uvec2 pair=at<pairCount?pairs[((digit&1u)==0u?0u:p.limits.y)+at]:uvec2(0);
+    uint d=at<pairCount?(pair.x>>(digit*4u))&15u:16u;
+    if(stage==3u){
+      if(lane<16u)prefix[lane]=0u;barrier();if(d<16u)atomicAdd(prefix[d],1u);barrier();
+      if(lane<16u)work[hist+lane*blocks+block]=prefix[lane];return;
+    }
+    uint rank;
+    rank=radixRank(d,4u,ballots);
+    if(at>=pairCount)return;
+    uint offset=work[hist+d*blocks+block]+rank;
+    for(uint bin=0u;bin<d;++bin)offset+=work[4u+bin];
+    pairs[((digit&1u)==0u?p.limits.y:0u)+offset]=pair;return;
+  }
+  if(stage==6u){
+    if(i>=pairCount)return;uint tile=pairs[i].x,o=p.offsets.z+4u*tile;
+    if(i==0u || pairs[i-1u].x!=tile)work[o]=i;
+    if(i+1u==pairCount || pairs[i+1u].x!=tile)work[o+1u]=i+1u;
+    return;
+  }
+  if(stage==7u){
+    if(block>=p.extra.w)return;
+    uint o=p.offsets.z+4u*i,n=i<p.limits.z?(work[o+1u]-work[o]+4095u)/4096u:0u;
+    uint offset=scan(n,lane);
+    if(i<p.limits.z){work[o+2u]=offset;work[o+3u]=n;}
+    if(lane==255u)work[p.extra.y+block]=prefix[lane];return;
+  }
+  if(stage==9u){
+    if(i>=p.limits.z || work[24]!=0u)return;
+    uint o=p.offsets.z+4u*i,base=work[o+2u]+work[p.extra.y+block];work[o+2u]=base;
+    for(uint k=0u;k<work[o+3u];++k){
+      uint c=p.offsets.w+3u*(base+k);work[c]=work[o]+k*4096u;work[c+1u]=min(work[o+1u],work[c]+4096u);work[c+2u]=i;
+    }return;
+  }
+  if(stage==10u){
+    if(block>=work[23] || work[24]!=0u)return;
+    uint c=p.offsets.w+3u*block,tile=work[c+2u];
+    uint layer=layerForTile(tile);tile-=work[layer+7u];
+    uvec2 pixel=uvec2(tile%work[layer+6u],tile/work[layer+6u])*16u+uvec2(lane%16u,lane/16u);
+    // Lanes outside the layer still load records and meet every barrier.
+    bool inside=all(lessThan(pixel,uvec2(work[layer+4u],work[layer+5u])));
+    vec3 rgb=vec3(0);float coverage=0,transmittance=1;bool blur=work[37]!=0u,open=inside;
+    bool litRecords=particleLightingBlock()!=0u; // Records carry the lit lobe words.
+    bool clipping=kaleidoClips(); // Records carry Kaleidoscope clip words.
+    // Split plans: records at or behind the surface go to the behind slab; one transmittance
+    // chain keeps the behind slab attenuated by the records in front of it.
+    bool split=splitActive();vec3 behindRgb=vec3(0);float behindCoverage=0;
+    float surface=split?surfaceAt(ivec2((vec2(pixel)+.5)/uintBitsToFloat(work[layer+2u]))):0;
+    float soft=uintBitsToFloat(work[50]); // Soft Intersection, a fraction of each radius.    // Front to back: a pixel stops once its transmittance times the largest emission-to-alpha
+    // ratio of any Normal record (word 25) is below kEarlyOut, which bounds what the records
+    // behind could still add; with Add records only an exactly opaque pixel stops. The
+    // workgroup stops when no pixel is open: prefix[kOpen+k%3] is set when a pixel is still
+    // open after batch k (written in batch k, read after batch k+1's first barrier, cleared
+    // in k-1). A plain store: an atomic from every lane to one word measured slower.
+    float limit=kEarlyOut/max(uintBitsToFloat(work[25]),1);
+    // Each batch of source records is read from global memory once per workgroup, then
+    // every pixel reads it from shared memory: 28 words per record (centre, support and
+    // blend; profile; emission; sigma and original support; Card axes; motion delta; Sprite
+    // sampling setup).
+    if(lane==0u)prefix[kOpen]=0u;
+    for(uint begin=work[c],last=work[c+1u],batch=0u;last>begin;++batch){
+      uint n=min(kRecordBatch,last-begin),first=last-n;last=first;
+      barrier();
+      if(batch>0u && prefix[kOpen+(batch+2u)%3u]==0u)break;
+      if(lane==0u)prefix[kOpen+(batch+1u)%3u]=0u;
+      uint staged=lane<n?pairs[first+lane].y:0u;
+      if(lane<n && staged>=0x1000000u)trailStage(staged,lane*kRecordWords);
+      else if(lane<n){
+        uint index=staged,r=lane*kRecordWords;
+        uint o=sourceAt(index);float type=uintBitsToFloat(work[o+4u]);
+        for(uint k=0u;k<12u;++k)prefix[r+k]=work[o+k];
+        prefix[r+12u]=work[o+18u];prefix[r+13u]=work[o+19u];
+        if(type>2.5)for(uint k=0u;k<4u;++k)prefix[r+14u+k]=work[o+20u+k];
+        if(type>3.5 && type<5.5 && work[o+5u]!=0u)for(uint k=0u;k<8u;++k)prefix[r+20u+k]=work[o+24u+k];
+        prefix[r+18u]=blur?work[work[37]+2u*index]:0u;prefix[r+19u]=blur?work[work[37]+2u*index+1u]:0u;
+        prefix[r+28u]=work[o+uint(p.emission.w)-2u];prefix[r+29u]=work[o+uint(p.emission.w)-1u];
+        prefix[r+30u]=litRecords?work[o+uint(p.emission.w)-4u]:0u;prefix[r+31u]=litRecords?work[o+uint(p.emission.w)-3u]:0u;
+        for(uint k=0u;k<kClipWords;++k)clipStage[lane*kClipWords+k]=clipping?uintBitsToFloat(work[clipAt(o)+k]):(k%3u==2u?1e30:0);
+      }
+      barrier();
+      if(open)for(uint j=n;j-->0u;){
+        uint r=j*kRecordWords;
+        vec4 projected=uintBitsToFloat(uvec4(prefix[r],prefix[r+1u],prefix[r+2u],prefix[r+3u]));
+        vec4 profile=uintBitsToFloat(uvec4(prefix[r+4u],prefix[r+5u],prefix[r+6u],prefix[r+7u]));
+        vec4 emission=uintBitsToFloat(uvec4(prefix[r+8u],prefix[r+9u],prefix[r+10u],prefix[r+11u]));
+        vec2 delta=uintBitsToFloat(uvec2(prefix[r+18u],prefix[r+19u]));
+        mat2 axes=profile.x>2.5?mat2(uintBitsToFloat(uvec4(prefix[r+14u],prefix[r+15u],prefix[r+16u],prefix[r+17u]))):mat2(0);
+        if(profile.x>6.5 && profile.x<7.5){
+          // A trail segment (trail.glsl), composited like any record.
+          vec4 lit;float along;float cover=trailCoverage(vec2(pixel)+.5,r,lit,along);if(!(cover>0))continue;
+          float alpha=clamp(lit.a*cover,0,1);
+          if(split && mix(uintBitsToFloat(prefix[r+24u]),uintBitsToFloat(prefix[r+25u]),along)>=surface){
+            behindRgb+=transmittance*lit.rgb*cover;behindCoverage+=transmittance*alpha;}
+          else {rgb+=transmittance*lit.rgb*cover;coverage+=transmittance*alpha;}
+          transmittance*=1-projected.w*alpha;
+          if(transmittance<=limit){open=false;break;}
+          continue;
+        }
+        vec2 q=vec2(pixel)+.5-projected.xy;
+        // Sprite artwork weighs each channel by its premultiplied colour; other footprints by coverage.
+        uint slot=profile.x>3.5 && profile.x<5.5?prefix[r+5u]:0u;float sigma=uintBitsToFloat(prefix[r+12u]);vec4 weight;
+        float original=uintBitsToFloat(prefix[r+13u]);
+        if(profile.x>7.5){
+          // A Gaussian Splat (splat.glsl): the 3DGS alpha o*exp(-q^T C q / 2), clamped at 0.99
+          // and cut below 1/255 (scaled with its blur compensation, profile.y), as a coverage
+          // weight of its premultiplied emission.
+          float power=axes[0].x*q.x*q.x+2*axes[0].y*q.x*q.y+axes[1].x*q.y*q.y;
+          if(power>axes[1].y)continue;
+          float alpha=min(emission.a*exp(-.5*power),.99);
+          if(alpha<profile.y)continue;
+          weight=vec4(alpha/emission.a);
+        } else if(delta!=vec2(0)){
+          if(slot!=0u)weight=streakSprite(q,delta,projected.z,sigma,axes,slot-1u,prefix[r+6u]);
+          else weight=vec4(streakWeight(q,delta,profile,projected.z,original,sigma,axes,uintBitsToFloat(prefix[r+28u])));
+          if(weight.a<=0 && all(lessThanEqual(weight.rgb,vec3(0))))continue;
+        } else {
+          float radius=length(q/projected.z);if(radius>1)continue;
+          weight=slot!=0u?spriteSampleAt(q,mat2(uintBitsToFloat(uvec4(prefix[r+20u],prefix[r+21u],prefix[r+22u],prefix[r+23u]))),
+              uintBitsToFloat(prefix[r+24u]),uintBitsToFloat(uvec2(prefix[r+26u],prefix[r+27u])),prefix[r+25u]):
+              vec4(profile.x>5.5?streakCoverage(q,axes[0],axes[1].x,sigma):profile.x>2.5?cardCoverage(q,axes,sigma):
+              roundWeight(q,profile,original,sigma,uintBitsToFloat(prefix[r+28u])));
+        }
+        if(split && soft>0){
+          // Soft Intersection (particles-3d-gltf.md 4.3): a front particle fades linearly as its
+          // centre approaches the surface behind it.
+          float gap=surface-uintBitsToFloat(prefix[r+28u]),reach=soft*uintBitsToFloat(prefix[r+29u]);
+          if(gap>0 && gap<reach){float fade=gap/reach;weight*=fade;}
+        }
+        if(clipping){
+          // Kaleidoscope (8.10): the copy's cut, made before the lens blurs it (clipKeep).
+          vec2 at=vec2(pixel)+.5;uint c=j*kClipWords;
+          float blur=profile.x<2.5 && apertureBlock()!=0u?1.41421356*sigma:1.73205081*sigma;
+          vec3 lineA=vec3(clipStage[c],clipStage[c+1u],clipStage[c+2u]),lineB=vec3(clipStage[c+3u],clipStage[c+4u],clipStage[c+5u]);
+          float keep=clipKeep(lineA,at,q,clipReach(lineA.xy,profile,original,axes),blur)*
+              clipKeep(lineB,at,q,clipReach(lineB.xy,profile,original,axes),blur);
+          if(!(keep>0))continue;
+          weight*=keep;
+        }
+        float alpha=clamp(emission.a*weight.a,0,1);
+        // A lit sphere (particle_lighting.glsl): its lobe on this pixel's sphere normal.
+        vec3 radiance=emission.rgb;
+        if((prefix[r+30u]|prefix[r+31u])!=0u){
+          vec2 s=q/max(original,1e-6);float r2=dot(s,s);
+          vec3 normal=r2<1?vec3(s,sqrt(1-r2)):vec3(s*inversesqrt(r2),0);
+          vec3 lobe=vec3(unpackHalf2x16(prefix[r+30u]),unpackHalf2x16(prefix[r+31u]).x);
+          radiance+=lobe*max(dot(normal,unpackOctahedral(prefix[r+31u]>>16u)),0);
+        }
+        if(split && uintBitsToFloat(prefix[r+28u])>=surface){
+          behindRgb+=transmittance*radiance*weight.rgb;behindCoverage+=transmittance*alpha;}
+        else {rgb+=transmittance*radiance*weight.rgb;coverage+=transmittance*alpha;}
+        transmittance*=1-projected.w*alpha;
+        if(transmittance<=limit){open=false;break;}
+      }
+      if(open)prefix[kOpen+batch%3u]=1u;
+    }
+    if(!inside)return;
+    uint at=(block*256u+lane)*partialWords();partial[at]=rgb.x;partial[at+1u]=rgb.y;partial[at+2u]=rgb.z;
+    partial[at+3u]=coverage;partial[at+4u]=transmittance;
+    if(split){partial[at+5u]=behindRgb.x;partial[at+6u]=behindRgb.y;partial[at+7u]=behindRgb.z;partial[at+8u]=behindCoverage;}
+    return;
+  }
+  if(stage==11u){
+    if(block>=p.limits.z)return;
+    uint layer=layerForTile(block),tile=block-work[layer+7u];
+    uvec2 pixel=uvec2(tile%work[layer+6u],tile/work[layer+6u])*16u+uvec2(lane%16u,lane/16u);
+    if(any(greaterThanEqual(pixel,uvec2(work[layer+4u],work[layer+5u]))))return;
+    vec3 rgb=vec3(0);float coverage=0,transmittance=1;uint o=p.offsets.z+4u*block,words=partialWords();
+    vec4 behind=vec4(0);bool split=splitActive();
+    // Chunks and layers are depth-contiguous, so the behind slab composes with the front one's formula.
+    if(work[24]==0u)for(uint k=0u;k<work[o+3u];++k){
+      uint at=((work[o+2u]+k)*256u+lane)*words;float t=partial[at+4u];
+      rgb=vec3(partial[at],partial[at+1u],partial[at+2u])+t*rgb;
+      coverage=partial[at+3u]+t*coverage;transmittance*=t;
+      if(split)behind=vec4(partial[at+5u],partial[at+6u],partial[at+7u],partial[at+8u])+t*behind;
+    }
+    if(uintBitsToFloat(work[34])==0 && work[29]==0u){storePixel(pixel,rgb,coverage,transmittance,behind);return;}
+    uint at=work[36]+words*(work[layer+8u]+pixel.y*work[layer+4u]+pixel.x);
+    partial[at]=rgb.x;partial[at+1u]=rgb.y;partial[at+2u]=rgb.z;partial[at+3u]=coverage;partial[at+4u]=transmittance;
+    if(split){partial[at+5u]=behind.x;partial[at+6u]=behind.y;partial[at+7u]=behind.z;partial[at+8u]=behind.w;}
+    return;
+  }
+  if(stage==12u){
+    if(i>=p.extent.x*p.extent.y)return;uvec2 pixel=uvec2(i%p.extent.x,i/p.extent.x);
+    vec3 rgb=vec3(0);float coverage=0,transmittance=1;vec4 behind=vec4(0);
+    for(uint k=work[32];k>0u;--k){
+      uint layer=40u+16u*(k-1u);vec2 pos=(vec2(pixel)+.5)*uintBitsToFloat(work[layer+2u])-.5;
+      ivec2 at=ivec2(floor(pos));vec2 f=fract(pos);float ca,cb,cc,cd;vec4 ba,bb,bc,bd;
+      vec4 a=layerSample(layer,at,ca,ba),b=layerSample(layer,at+ivec2(1,0),cb,bb);
+      vec4 c=layerSample(layer,at+ivec2(0,1),cc,bc),d=layerSample(layer,at+ivec2(1),cd,bd);
+      vec4 value=mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+      float cover=mix(mix(ca,cb,f.x),mix(cc,cd,f.x),f.y);
+      behind=mix(mix(ba,bb,f.x),mix(bc,bd,f.x),f.y)+value.a*behind;
+      rgb=value.rgb+value.a*rgb;coverage=cover+value.a*coverage;transmittance*=value.a;
+    }
+    // Sampled output averages the composed passes; E, coverage and T resolve linearly.
+    if(work[29]!=0u){
+      uint words=partialWords(),sum=work[31]+words*i,pass=uint(p.emission.z);float weight=1/float(work[29]);bool split=splitActive();
+      if(pass!=0u){rgb=vec3(partial[sum],partial[sum+1u],partial[sum+2u])+weight*rgb;
+        coverage=partial[sum+3u]+weight*coverage;transmittance=partial[sum+4u]+weight*transmittance;
+        if(split)behind=vec4(partial[sum+5u],partial[sum+6u],partial[sum+7u],partial[sum+8u])+weight*behind;}
+      else {rgb*=weight;coverage*=weight;transmittance*=weight;behind*=weight;}
+      if(pass+1u<work[29]){partial[sum]=rgb.x;partial[sum+1u]=rgb.y;partial[sum+2u]=rgb.z;partial[sum+3u]=coverage;partial[sum+4u]=transmittance;
+        if(split){partial[sum+5u]=behind.x;partial[sum+6u]=behind.y;partial[sum+7u]=behind.z;partial[sum+8u]=behind.w;}
+        return;}
+    }
+    storePixel(pixel,rgb,coverage,transmittance,behind);
+  }
+}

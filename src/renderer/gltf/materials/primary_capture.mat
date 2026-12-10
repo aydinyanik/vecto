@@ -1,0 +1,77 @@
+material {
+    name : PrimaryParticipantCapture,
+    shadingModel : unlit,
+    blending : custom,
+    blendFunction : { srcRGB : one, srcA : one, dstRGB : zero, dstA : zero },
+    vertexDomain : device,
+    depthWrite : false,
+    depthCulling : false,
+    culling : none,
+    variables : [ captureUV ],
+    parameters : [
+        { type : sampler2d, name : color },
+        { type : sampler2d, name : depth },
+        { type : float, name : linearDepth },
+        { type : float, name : nearDepth },
+        { type : float, name : farDepth },
+        { type : float, name : orthographic },
+        { type : sampler2d, name : receiveMask },
+        { type : float, name : excluded }
+    ]
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.captureUV.xy=getPosition().xy*0.5+0.5;
+    }
+}
+fragment {
+    // Reversed-Z window depth to linear camera depth in the units of nearDepth/farDepth.
+    highp float linearAt(highp vec2 uv) {
+        highp float d=texture(materialParams_depth,uv).r;
+        if (!(d>0.0)) return 0.0;
+        highp float n=materialParams.nearDepth,f=materialParams.farDepth;
+        return materialParams.orthographic>0.5 ? f-d*(f-n) : f*n/(n+d*(f-n));
+    }
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec2 uv=variable_captureUV.xy;
+        if (materialParams.linearDepth>0.5) {
+            // Region depth (particles-3d-gltf.md 4.1): the whole viewport is the nearest
+            // surface's linear camera depth. A multisampled silhouette pixel whose centre the
+            // single-sample capture missed takes the nearest neighbouring surface, so particles
+            // behind it stay behind the edge's coverage instead of drawing over it.
+            uv=uvToRenderTargetUV(uv);
+            highp float z=linearAt(uv);
+            highp vec2 at=uv;
+            if (!(z>0.0)) {
+                highp vec2 texel=1.0/vec2(textureSize(materialParams_depth,0));
+                for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+                    highp vec2 probe=uv+vec2(float(x),float(y))*texel;
+                    highp float neighbour=linearAt(probe);
+                    if (neighbour>0.0 && (!(z>0.0) || neighbour<z)) {z=neighbour;at=probe;}
+                }
+            }
+            highp uint bits=z>0.0 ? floatBitsToUint(z) : 0u;
+            // Bit 10 of blue, above the depth's top 10 bits (gaussian-splats.md 7, GS-007): the
+            // nearest surface is a mesh with Receive Shadows off, whose own depth pass drew the
+            // same depth there.
+            highp float flag=0.0;
+            if (materialParams.excluded>0.5 && z>0.0) {
+                highp float mask=texture(materialParams_receiveMask,at).r;
+                if (mask>0.0 && mask==texture(materialParams_depth,at).r) flag=1024.0;
+            }
+            material.baseColor=vec4(float(bits&2047u),float((bits>>11u)&2047u),float(bits>>22u)+flag,1.0);
+            return;
+        }
+        bool depthHalf=uv.x>=0.5;
+        uv.x=fract(uv.x*2.0);
+        uv=uvToRenderTargetUV(uv);
+        if (!depthHalf) material.baseColor=texture(materialParams_color,uv);
+        else {
+            highp uint bits=floatBitsToUint(texture(materialParams_depth,uv).r);
+            // F16 represents every integer through 2048 exactly. Preserve all
+            // positive DEPTH32F bits; reversed-Z zero is the empty sentinel.
+            material.baseColor=vec4(float(bits&2047u),float((bits>>11u)&2047u),float(bits>>22u),1.0);
+        }
+    }
+}

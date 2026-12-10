@@ -1,0 +1,188 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+// Spawn records for an Emitter in Shape Particles (particles-3d.md 7.6), recorded at the
+// start of its emission tick T from the Source particles after step T-1, before the
+// scheduler frees that step's dead slots. A Source particle (in the consumer's Source and
+// preview selection) is active while it passes the spawn Condition, tested here on its
+// tick-T state (always without one); one bit of state channel 18 remembers the last result.
+// Always and Start to End spawn at Rate along its life inside step T-1 (Start to End only
+// inside [Emission Start, Emission End]); Burst spawns Burst Count when it becomes active
+// and at every Burst Interval of its age while it stays active. One whose lifespan ended in
+// step T-1 is tested at its death (Life 100%); one killed in step T-1 (death mark: state 16
+// holds stamp T, 17 its flags before) keeps its last result, unless its chain tests Died: then
+// it is tested at its death too. One
+// consumer (a Particles run of tick T) per three passes: 0 counts children per block, 1
+// scans the blocks and appends the consumer's region to the header, 2 writes one record per
+// child in slot order and stores the results.
+layout(set=0,binding=1,std430) buffer State {uint state[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+// Header: records used, then per consumer c its record count (1+2c) and first record
+// (2+2c); block prefixes from word 256; then nine words per record: world position and
+// parent velocity at the spawn, its time, and the inherited color words (state 14, 15).
+layout(set=0,binding=11,std430) buffer Events {uint events[];};
+layout(push_constant) uniform Push {
+  vec4 x,y,z,emission; // emission: tick T start (step T-1 end), step T-1 start, Rate, Burst Interval.
+  // ids: Emission (Always, Start to End, Burst), Burst Count, consumer, pass; slots: Source
+  // flags, stamp T, preview threshold, spawn Condition record (zero: none); capacity: result
+  // bit, Emission Start, Emission End, Even's first travel channel (zero: by time). Even
+  // replaces Rate and Burst Interval with Spacing and Jitter and puts the Seed in ticks.y.
+  uvec4 ids,slots,ticks,capacity;
+} p;
+#include "space.glsl"
+#include "condition.glsl"
+shared uint prefix[256];
+// Counts beyond the record capacity all mean "no remaining room". Saturate every
+// prefix addition before it can wrap, preserving the first parents in slot order.
+uint eventCountAdd(uint first,uint second) {
+  uint held=min(first,p.ticks.z);
+  return held+min(second,p.ticks.z-held);
+}
+uint scan(uint value) {
+  uint lane=gl_LocalInvocationID.x;prefix[lane]=min(value,p.ticks.z);barrier();
+  for(uint stride=1;stride<256;stride*=2) {
+    uint add=lane>=stride?prefix[lane-stride]:0;
+    barrier();prefix[lane]=eventCountAdd(prefix[lane],add);barrier();
+  }
+  return lane==0u?0u:prefix[lane-1u];
+}
+uint previewHash(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+// Even (capacity.w: the first of two travel channels, the distance at the start and end of
+// step T-1): spawn k of a Source particle sits Spacing x (k + 1 + Jitter x (h - 1/2)) along its
+// travel (emission.z, emission.w), h from its identity, k and the emitter Seed (ticks.y), so two
+// spawns are never closer than Spacing x (1 - Jitter). Its time follows the step's travel;
+// `from` and `to` bound it (the particle's part of the step, Start to End's window).
+struct Travel {float d0,d1,s0,from,to;};
+Travel travelSpan(uint i,float birth,float life) {
+  uint s=p.ticks.z,c=p.capacity.w;
+  Travel t;t.d0=uintBitsToFloat(state[c*s+i]);t.d1=uintBitsToFloat(state[(c+1u)*s+i]);
+  t.s0=max(p.emission.y,birth);t.from=t.s0;t.to=min(p.emission.x,birth+life);
+  if(p.ids.x==1u){t.from=max(t.from,uintBitsToFloat(p.capacity.y));t.to=min(t.to,uintBitsToFloat(p.capacity.z));}
+  return t;
+}
+bool travelSpawn(uint i,uint k,Travel t,out float time) {
+  uint h=previewHash(state[8u*p.ticks.z+i]^previewHash(state[9u*p.ticks.z+i]^p.ticks.y)^(k*0x9e3779b9u));
+  float d=p.emission.z*(float(k)+1.+p.emission.w*(float(h>>8)*(1.0/16777216.0)-.5));
+  time=t.s0+(d-t.d0)/max(t.d1-t.d0,1e-30)*(p.emission.x-t.s0);
+  return d>t.d0 && d<=t.d1 && time>=t.from && time<=t.to;
+}
+// The first mark that can fall after `d0`, and whether mark k lies beyond `d1`.
+uint travelFirst(Travel t) {return uint(max(0.,floor(t.d0/p.emission.z-1.5)));}
+bool travelBeyond(uint k,Travel t) {return p.emission.z*(float(k)+.5)>t.d1;}
+// Children of slot i for this consumer: the time of the first, the spacing of the later
+// times and how many share each time, the flags the parent had during the step, and
+// whether it is active now.
+uint children(uint i,out float first,out float spacing,out uint per,out uint parent,out bool passing) {
+  parent=0u;first=0;spacing=0;per=1u;passing=false;
+  if(i>=batches[0])return 0u;
+  uint s=p.ticks.z,flags=state[10u*s+i];
+  bool living=(flags&2u)!=0u,died=!living && state[16u*s+i]==p.slots.y;
+  parent=living?flags:(died?state[17u*s+i]:0u);
+  if(parent==0u)return 0u;
+  uint population=(parent>>2)&0x1fffffu,o=p.slots.x;
+  if(population>=table[o] || table[o+1u+population]==0u){parent=0u;return 0u;}
+  if(((previewHash(state[8u*s+i])^previewHash(state[9u*s+i]))>>8)>=p.slots.z){parent=0u;return 0u;}
+  float now=p.emission.x,start=p.emission.y,birth=uintBitsToFloat(state[6u*s+i]),life=uintBitsToFloat(state[7u*s+i]);
+  bool was=(state[18u*s+i]&(1u<<p.capacity.x))!=0u;
+  passing=p.slots.w==0u || was;
+  // Particles that reached their lifespan are freed by the scheduler right after this; their
+  // last test is at their death: Age is the lifespan, Life 100%, at the point where they died.
+  float end=min(now,birth+life);first=now;
+  bool expiring=living && birth+life<=now;
+  bool tested=p.slots.w!=0u && (living || conditionTestsDeath(p.slots.w));
+  if(tested) {
+    uint tick=p.ticks.x;
+    vec3 position=vec3(uintBitsToFloat(state[i]),uintBitsToFloat(state[s+i]),uintBitsToFloat(state[2u*s+i]));
+    vec3 velocity=vec3(uintBitsToFloat(state[3u*s+i]),uintBitsToFloat(state[4u*s+i]),uintBitsToFloat(state[5u*s+i]));
+    if((parent&1u)!=0u){position=frameMap(tick,4,position,1);velocity=frameMap(tick,4,velocity,0);}
+    if(expiring)position-=velocity*(now-end);
+    conditionStart(position,velocity,expiring?life:max(0,now-birth),life,state[8u*s+i],state[9u*s+i],parent);
+    conditionDied=expiring || died;
+    passing=conditionPasses(p.slots.w);
+  }
+  if(p.capacity.w!=0u) {
+    // Even: every Spacing of travel while it passes, inside the window for Start to End.
+    Travel t=travelSpan(i,birth,life);
+    if(!passing || !(t.d1>t.d0) || !(p.emission.z>0))return 0u;
+    uint k=travelFirst(t),n=0u;first=float(k);
+    for(uint guard=0u;guard<65536u && !travelBeyond(k,t);++guard,++k){float time;if(travelSpawn(i,k,t,time))++n;}
+    return n;
+  }
+  if(p.ids.x!=2u) {
+    if(!passing)return 0u;
+    float from=max(start,birth),to=end;
+    if(p.ids.x==1u){from=max(from,uintBitsToFloat(p.capacity.y));to=min(to,uintBitsToFloat(p.capacity.z));}
+    // One child at each age k / Rate inside (from, to], so uneven steps leave even streams.
+    float rate=p.emission.z,a=(from-birth)*rate,b=(to-birth)*rate;
+    if(!(b>a))return 0u;
+    float k=floor(a)+1;spacing=1/rate;first=birth+k*spacing;
+    return k<=b?min(uint(floor(b)-k)+1u,65535u):0u;
+  }
+  per=p.ids.y;
+  if(per==0u || !passing)return 0u;
+  // Becoming active bursts at its death on its last test, else at its birth inside the step,
+  // else at the tick start; repeats fall on every Burst Interval of its age inside the step.
+  if(!was){first=expiring && p.slots.w!=0u?end:(birth>=start?birth:now);return min(per,16777216u);}
+  float every=p.emission.w;
+  if(!(every>0))return 0u;
+  float a=(max(start,birth)-birth)/every,b=(end-birth)/every,k=floor(a)+1;
+  if(k>b)return 0u;
+  spacing=every;first=birth+k*every;
+  return min((uint(floor(b)-k)+1u)*per,16777216u);
+}
+void main() {
+  uint lane=gl_LocalInvocationID.x,block=gl_WorkGroupID.x,i=block*256u+lane,c=p.ids.z;
+  if(p.ids.w==1u) {
+    uint blocks=(batches[0]+255u)/256u,span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0;
+    for(uint b=begin;b<end;++b)sum=eventCountAdd(sum,events[256u+b]);
+    uint offset=scan(sum);
+    for(uint b=begin;b<end;++b) {uint count=events[256u+b];events[256u+b]=offset;offset=eventCountAdd(offset,count);}
+    if(lane==255u) {
+      // Records beyond Maximum Particles are dropped in slot order; their births would be.
+      uint used=c==0u?0u:events[0],count=min(offset,p.ticks.z-used);
+      events[1u+2u*c]=count;events[2u+2u*c]=used;events[0]=used+count;
+    }
+    return;
+  }
+  float first,spacing;uint per,parent;bool passing;
+  uint n=children(i,first,spacing,per,parent,passing),offset=scan(n);
+  if(p.ids.w==0u) {
+    if(lane==255u)events[256u+block]=eventCountAdd(offset,n);
+    return;
+  }
+  uint s=p.ticks.z,tick=p.ticks.x;
+  // The result this consumer remembers for the next tick (living Source particles only).
+  if(parent!=0u && (state[10u*s+i]&2u)!=0u) {
+    uint bit=1u<<p.capacity.x;state[18u*s+i]=passing?state[18u*s+i]|bit:state[18u*s+i]&~bit;
+  }
+  uint at=eventCountAdd(events[256u+block],offset),count=events[1u+2u*c];
+  if(n==0u || at>=count)return;
+  vec3 position=vec3(uintBitsToFloat(state[i]),uintBitsToFloat(state[s+i]),uintBitsToFloat(state[2u*s+i]));
+  vec3 velocity=vec3(uintBitsToFloat(state[3u*s+i]),uintBitsToFloat(state[4u*s+i]),uintBitsToFloat(state[5u*s+i]));
+  if((parent&1u)!=0u){position=frameMap(tick,4,position,1);velocity=frameMap(tick,4,velocity,0);}
+  float birth=uintBitsToFloat(state[6u*s+i]),life=uintBitsToFloat(state[7u*s+i]);
+  // Inherited color: the parent's own reference when it inherited one, else its look at
+  // the event (population + 1, life share and Hue Variation unit as unorm16; appearance.glsl).
+  uint inherited=state[14u*s+i],hue=state[8u*s+i]*0x9e3779b9u^(state[9u*s+i]+0x297a2d39u);
+  hue^=hue>>16;hue*=0x7feb352du;hue^=hue>>15;hue*=0x846ca68bu;hue^=hue>>16;
+  uint records=256u+(s+255u)/256u,base=events[2u+2u*c];
+  Travel travel;uint mark=uint(first);
+  if(p.capacity.w!=0u)travel=travelSpan(i,birth,life);
+  for(uint k=0u;k<n && at+k<count;++k) {
+    float time=first+float(k/per)*spacing;
+    if(p.capacity.w!=0u) {
+      for(uint guard=0u;guard<65536u && !travelSpawn(i,mark,travel,time);++guard)++mark;
+      ++mark;
+    }
+    // The parent's position at the spawn, back along its velocity from the step end.
+    vec3 point=position-velocity*(p.emission.x-time);
+    uint r=records+9u*(base+at+k);
+    events[r]=floatBitsToUint(point.x);events[r+1u]=floatBitsToUint(point.y);events[r+2u]=floatBitsToUint(point.z);
+    events[r+3u]=floatBitsToUint(velocity.x);events[r+4u]=floatBitsToUint(velocity.y);events[r+5u]=floatBitsToUint(velocity.z);
+    events[r+6u]=floatBitsToUint(time);
+    events[r+7u]=inherited!=0u?inherited:((parent>>2)&0x1fffffu)+1u;
+    events[r+8u]=inherited!=0u?state[15u*s+i]:
+        uint(round(clamp((time-birth)/max(life,1e-10),0.,1.)*65535.))|((hue>>16)<<16);
+  }
+}

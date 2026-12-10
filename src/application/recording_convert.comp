@@ -1,0 +1,27 @@
+#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0) uniform sampler2D source_image;
+layout(binding = 1, r8) writeonly uniform image2D luma_image;
+layout(binding = 2, rg8) writeonly uniform image2D chroma_image;
+layout(push_constant) uniform Crop { ivec2 origin; ivec2 size; } crop;
+
+// One invocation writes a 2x2 luma block and its centered chroma sample.
+// Source is display-referred sRGB; encode limited-range BT.709, without applying
+// a second transfer function. Odd crop edges replicate into the padded surface.
+void main() {
+    ivec2 uv = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(uv, (crop.size + 1) / 2))) return;
+    vec3 average = vec3(0.0);
+    for (int y = 0; y < 2; ++y) {
+        for (int x = 0; x < 2; ++x) {
+            ivec2 p = uv * 2 + ivec2(x, y);
+            vec3 rgb = texelFetch(source_image, crop.origin + min(p, crop.size - 1), 0).rgb;
+            float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+            imageStore(luma_image, p, vec4((16.0 + 219.0 * luma) / 255.0));
+            average += rgb * 0.25;
+        }
+    }
+    float luma = dot(average, vec3(0.2126, 0.7152, 0.0722));
+    vec2 chroma = vec2((average.b - luma) / 1.8556, (average.r - luma) / 1.5748);
+    imageStore(chroma_image, uv, vec4((vec2(128.0) + 224.0 * chroma) / 255.0, 0.0, 1.0));
+}

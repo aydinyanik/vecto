@@ -1,0 +1,13 @@
+// fragment-kind: table
+AUTO_GAIN_FIELD(AutoGainMode, mode, AutoGainMode::luminosity, 0, 1)
+AUTO_GAIN_FIELD(double, output_low, 0., 0., 1.)
+AUTO_GAIN_FIELD(double, output_high, 1., 0., 1.)
+AUTO_GAIN_FIELD(double, trim_low, 0., 0., .49)
+AUTO_GAIN_FIELD(double, trim_high, 0., 0., .49)
+AUTO_GAIN_FIELD(double, midtone, .5, .01, .99)
+AUTO_GAIN_FIELD(bool, protect_neutrals, true, 0, 1)
+AUTO_GAIN_FIELD(double, neutral_threshold, .05, 0., 1.)
+AUTO_GAIN_FIELD(bool, local_adaptation, false, 0, 1)
+AUTO_GAIN_FIELD(double, radius, 64., 1., 10000.)
+AUTO_GAIN_FIELD(bool, use_reference_frame, false, 0, 1)
+AUTO_GAIN_FIELD(double, reference_frame, 0., -1000000., 1000000.)

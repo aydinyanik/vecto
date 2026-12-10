@@ -1,0 +1,28 @@
+Map tablet positions to global coordinates in native (platform) units.
+
+QWindow::mapToGlobal() takes device-independent coordinates, but the tablet
+frame hands it native surface coordinates and then converts the result from
+native again. With QT_SCALE_FACTOR != 1 every tablet global position is off by
+(1 - 1/factor) x the window position, so popup menus pick the wrong item.
+The pointer path already uses QPlatformWindow::mapToGlobal().
+
+--- a/src/client/qwaylandtabletv2.cpp
++++ b/src/client/qwaylandtabletv2.cpp
+@@ -547,7 +547,7 @@
+         const QPointF localPosition = waylandWindow->mapFromWlSurface(m_pending.surfacePosition);
+ 
+         QPointF delta = localPosition - localPosition.toPoint();
+-        QPointF globalPosition = window->mapToGlobal(localPosition.toPoint());
++        QPointF globalPosition = waylandWindow->mapToGlobal(localPosition.toPoint());
+         globalPosition += delta;
+ 
+         Qt::MouseButtons buttons = m_pending.down ? Qt::MouseButton::LeftButton : Qt::MouseButton::NoButton;
+@@ -563,7 +563,7 @@
+         // but we need surface coordinates to include the decoration
+         bool decorationHandledEvent = waylandWindow->handleTabletEventDecoration(
+                 m_tabletSeat->seat(), m_pending.surfacePosition,
+-                window->mapToGlobal(m_pending.surfacePosition) + delta, buttons,
++                waylandWindow->mapToGlobal(m_pending.surfacePosition.toPoint()) + delta, buttons,
+                 m_tabletSeat->seat()->modifiers());
+ 
+         if (!decorationHandledEvent) {

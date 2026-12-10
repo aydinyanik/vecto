@@ -1,0 +1,48 @@
+{
+  "title": "Material graphs",
+  "intro": "A document Material's look is a node graph: nodes compute colors and numbers per shaded point, and the Surface Output passes them to the Filament viewport and the path tracer.",
+  "tools": [
+    {
+      "id": "material-graph",
+      "title": "Material graph",
+      "summary": "Build a Material's look from nodes and wire one node into several outputs.",
+      "steps": [
+        "New Material makes a Material with a graph holding one Surface Output. Its unconnected inputs are the Material's Surface rows in Attributes, so a simple Material needs no graph work.",
+        "Select the Material in the Materials panel: the Node Graph editor shows its graph. Add Node lists only nodes a Material graph can use: inputs (Position, Normal, UV, View Direction, Object Info, Time), Math, Vector, Color (Mix, Gradient Ramp, Levels, Hue / Saturation) and Noise.",
+        "Wire any output into any value input: a Number repeats into a color or vector, a color gives its luminance as a Number, and vectors and colors convert by component. One Gradient Ramp can drive Base Color, Emission and Opacity at once and is evaluated once. A node with several results, such as Texture Coordinate, Image Texture or Light Path, has one output socket per result, and several of them can be wired at once.",
+        "Per-point values (Position, UV, Normal, View Direction, Object Info and what is computed from them) cannot drive per-frame inputs such as Subsurface Radius, Alpha Cutoff or Noise Size; such a wire is refused with a reason on the node.",
+        "Every number, color, setting and ramp stop keys like other node settings; scrubbing or playing updates both renderers without rebuilding anything.",
+        "Procedural Noise in a Material samples in 3D. Its Position socket reads the shaded point's World position at 100 px per noise unit when unconnected; a wired Position is read in noise units, so another Noise wired into it warps the pattern. Offset (noise units), Rotation (degrees about X, then Y, then Z) and Scale (a factor, 1 = unchanged, so another Noise can drive it directly) are Vector3 sockets whose unwired values are the X, Y and Z rows under Mapping; they replace the 2D Offset, Rotation and Scale X/Y of other Noise.",
+        "Displacement on the Surface Output moves the mesh itself: wire a Noise or texture into it and set Displacement Scale (the depth in document pixels) and Midlevel (the value that stays in place). Meshes are cut finer until each triangle edge is about the 3D layer's Dicing Rate on screen. For relief that only shades, add a Bump node and wire it into Normal; Occlusion at 0 % turns the Occlusion Map off."
+      ],
+      "match": [
+        "shader.*",
+        "NodeGraphAddNode.shader_*",
+        "MaterialGraph*",
+        "NodeGraphMaterialNoise*",
+        "noise_offset.*",
+        "noise_rotation.*",
+        "noise_scale.*"
+      ]
+    },
+    {
+      "id": "material-textures",
+      "title": "Textures in Material graphs",
+      "summary": "Read images and live artwork on 3D surfaces with Image Texture, Canvas Texture and Normal Map.",
+      "steps": [
+        "In the Material's Surface tab, the Texture row under Base Color, Metallic, Roughness, Emission, Opacity or Occlusion (and the Normal row) picks an image, artboard, group or Material channel. It adds the texture node, wires it, and selects it so its settings are at hand.",
+        "Image Texture reads a placed or linked PNG or JPEG; Canvas Texture reads an artboard, a group or a 2D Material object's channel live, so editing the artwork updates the surface in the viewport and in renders.",
+        "Drag PNG or JPEG files from your file manager onto a Material's Node Graph: each becomes an Image Texture node reading that file, linked like a placed image but kept out of the layers. Undo removes all of them at once; the node's Source row can embed the image instead.",
+        "Interpretation Color decodes the image into linear RGB for colors; Data reads the stored numbers (50% grey is 0.5) for roughness, metal, occlusion, opacity and normal maps. The Surface tab chooses the right one for each input.",
+        "Projection UV follows the mesh's UVs after the Material tag's Mapping; Planar and Triplanar project from the object's own space, so they need no UVs and stay on the object as it moves. Offset, Scale, Rotation and Wrap place and tile the texture; all of them can be keyed.",
+        "Normal Map turns a tangent-space normal texture (read as Data) into the Normal input; choose DirectX when bumps look inverted along one axis.",
+        "The viewport shows up to 8 different textures per Material; more show white there and a warning names the limit, while renders show all 16 a Material can read. A texture node without a source, or whose source was deleted, reads white.",
+        "An Image Texture card shows a thumbnail of its file, and Attributes shows the file's path with Reload to read it again after you changed it in another program.",
+        "A file whose name ends in a number, such as wood_0001.png, plays its numbered neighbors as an animation: Calculate sets Frame Start and Frame End to the files the folder holds, Timing chooses one file per frame, Frame Rate files per second, or a fit between Range Start and Range End, and Loops and Start Offset repeat and shift the files."
+      ],
+      "match": [
+        "shader_graph.*"
+      ]
+    }
+  ]
+}

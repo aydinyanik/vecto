@@ -1,0 +1,10 @@
+{
+  "effect.item.curvature.input": "What the input holds. Height reads relief from a Source Channel, like Normal Map; Normal reads tangent-space normal colors, such as an imported normal map or a preceding Normal Map FX. Steps when animated.",
+  "effect.item.curvature.source": "The channel that holds the height (Height input): Luma (default), Alpha, a color channel, Hue, Saturation, Lightness or Value. Brighter is higher and transparent pixels are zero height, so cut-out edges read as convex. Steps when animated.",
+  "effect.item.curvature.convention": "How the Normal input encodes green (Normal input): OpenGL (default, green points up) or DirectX (green points down). Match the program that made the normal map. Steps when animated.",
+  "effect.item.curvature.depth": "The height of a white Source Channel value in local units (Height input), on the same scale as Normal Map Strength: equal values describe the same relief. Higher Depth bends the surface more. Supports spatial Fields.",
+  "effect.item.curvature.radius": "The scale of the bends to measure, in local units. Height input smooths the surface by Radius first, so small Radius finds fine scratches and large Radius broad forms. The result is scaled by Radius, so it looks the same at every zoom and export size. Supports spatial Fields.",
+  "effect.item.curvature.output": "Combined shows flat as mid gray, convex ridges brighter and concave creases darker. Convex and Concave show black where flat and white for one sign only, ready to use as edge-wear or cavity masks. Steps when animated.",
+  "effect.item.curvature.intensity": "Scales the curvature before it is clamped to black and white. Raise it to bring out gentle bends, lower it to keep strong edges from clipping. Supports spatial Fields.",
+  "AddCurvature": "Measure how strongly the surface bends: convex edges bright, concave creases dark. Makes edge-wear and cavity masks from a height map or a normal map, and tiles inside Patterns."
+}

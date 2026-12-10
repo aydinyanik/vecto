@@ -1,0 +1,5 @@
+// APPEARANCE_FIELD(member, minimum, maximum)
+APPEARANCE_FIELD(enabled, 0.0, 1.0)
+APPEARANCE_FIELD(opacity, 0.0, 1.0)
+APPEARANCE_FIELD(blend_mode, 0.0, 0.0)
+APPEARANCE_FIELD(overprint, 0.0, 1.0)

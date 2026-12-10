@@ -1,0 +1,12 @@
+// ID, member, label, minimum, maximum, default, integral
+VECTO_TRIM_PROPERTY("iterations", iterations, "Iterations", 1, 1000, 1, true)
+VECTO_TRIM_PROPERTY("start_variation", start_variation, "Start Variation %", 0, 100, 0, false)
+VECTO_TRIM_PROPERTY("end_variation", end_variation, "End Variation %", 0, 100, 0, false)
+VECTO_TRIM_PROPERTY("offset_variation", offset_variation, "Path Offset Variation %", 0, 100, 0, false)
+VECTO_TRIM_PROPERTY("speed", speed, "Speed (%/s)", -1000000, 1000000, 0, false)
+VECTO_TRIM_PROPERTY("speed_variation", speed_variation, "Speed Variation %", 0, 100, 0, false)
+VECTO_TRIM_PROPERTY("seed", seed, "Seed", 0, 4294967295.0, 1, true)
+VECTO_TRIM_PROPERTY("distance_start", distance_start, "Start (Distance)", 0, 1000000, 0, false)
+VECTO_TRIM_PROPERTY("distance_end", distance_end, "End (Distance)", 0, 1000000, 100, false)
+VECTO_TRIM_PROPERTY("distance_offset", distance_offset, "Path Offset (Distance)", -1000000, 1000000, 0, false)
+VECTO_TRIM_PROPERTY("distance_speed", distance_speed, "Speed (Distance/s)", -1000000, 1000000, 0, false)

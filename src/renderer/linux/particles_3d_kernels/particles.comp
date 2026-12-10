@@ -1,0 +1,363 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) buffer Current {uint after[];};
+layout(set=0,binding=6,std430) readonly buffer Free {uint freeSlots[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=11,std430) readonly buffer Events {uint events[];}; // Shape Particles records (events.comp).
+layout(set=0,binding=12,std430) readonly buffer Texels {uint texels[];}; // Object Inherit Color textures (object.glsl).
+layout(push_constant) uniform Push {
+  vec4 x,y,z,emission;
+  uvec4 ids,slots,ticks,capacity;
+} p;
+#include "space.glsl"
+#include "birth.glsl"
+#include "condition.glsl"
+#include "collide.glsl"
+#include "speed.glsl"
+#include "kill.glsl"
+#include "change.glsl"
+#include "orient.glsl"
+#include "follow.glsl"
+#define GRID_STATE after
+#include "gridflow.glsl"
+uint mixbits(uint n) {n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+float random(uint n) {return float(mixbits(n)>>8)*(1.0/16777216.0);}
+#include "object.glsl"
+#include "splat_birth.glsl"
+vec3 read3(uint offset,uint stride) {
+  return vec3(uintBitsToFloat(after[offset]),uintBitsToFloat(after[offset+stride]),uintBitsToFloat(after[offset+stride*2]));
+}
+void writeFloat(uint channel,uint index,float value) {after[channel*p.ticks.z+index]=floatBitsToUint(value);}
+void writeOrientation(uint index,vec4 q) {vec3 v=quatToStored(q);writeFloat(11,index,v.x);writeFloat(12,index,v.y);writeFloat(13,index,v.z);}
+vec3 acceleration(vec3 position,vec3 velocity,uint tick,uint flags) {
+  vec3 sum=vec3(0);
+  for(uint offset=table[tick];offset<table[tickMeta(tick)+28];offset+=table[offset+108]) {
+    float groupWeightValue=groupWeight(offset,flags);if(groupWeightValue==0 || !forceGate(offset))continue;
+    vec3 vector=vec3(uintBitsToFloat(table[offset]),uintBitsToFloat(table[offset+1]),uintBitsToFloat(table[offset+2]));
+    uint kind=uint(uintBitsToFloat(table[offset+4]));
+    float drag=uintBitsToFloat(table[offset+5]),cap=uintBitsToFloat(table[offset+6]),weight=uintBitsToFloat(table[offset+7]);
+    vec3 load=vector;
+    if(kind==2 || kind==3)load=(vector-velocity)*drag;
+    if(kind==6 || kind==7) {
+      vec3 center=vec3(uintBitsToFloat(table[offset+8]),uintBitsToFloat(table[offset+9]),uintBitsToFloat(table[offset+10]));
+      float range=uintBitsToFloat(table[offset+11]),core=uintBitsToFloat(table[offset+12]);
+      vec3 delta=position-center;float radius=length(delta);
+      if(radius==0 || radius>=range)continue;
+      float t=radius/range,falloff=(1-t)*(1-t)*(1+2*t)/sqrt(radius*radius+core*core);
+      float radial=uintBitsToFloat(table[offset+(kind==6?13:14)]),spin=kind==7?uintBitsToFloat(table[offset+13]):0;
+      load=vec3(-delta.x*radial-delta.y*spin,-delta.y*radial+delta.x*spin,-delta.z*radial)*falloff;
+    }
+    if(kind==2 || kind==3 || kind==6 || kind==7) {
+      float magnitude=length(load);if(magnitude>cap && magnitude>0)load*=cap/magnitude;
+    }
+    sum+=load*weight*groupWeightValue;
+  }
+  return sum;
+}
+// Spread (push slots.x) widens `direction` into a uniform cone.
+vec3 spreadCone(vec3 direction,uint seed) {
+  float spread=uintBitsToFloat(p.slots.x);
+  if(spread>0) {
+    float c=1-random(seed+10u)*(1-cos(spread)),sn=sqrt(max(0,1-c*c)),phi=random(seed+11u)*6.28318530718;
+    vec3 t1=normalize(cross(abs(direction.z)<.9?vec3(0,0,1):vec3(1,0,0),direction)),t2=cross(direction,t1);
+    direction=c*direction+sn*(cos(phi)*t1+sin(phi)*t2);
+  }
+  return direction;
+}
+// Even births and branch fans (Particle3DBranching): eight words before the motion count at
+// push capacity.z: Spacing, Jitter, Branch Angle, its variation, Roll, its variation, the
+// Even point count and a spare word.
+float branchWord(uint k) {return uintBitsToFloat(table[p.capacity.z-8u+k]);}
+uint branchGcd(uint a,uint b) {while(b!=0u){uint t=a%b;a=b;b=t;}return a;}
+// Where Even birth number `n` lands along a line or outline `length` long: one of the
+// Even points, visited by steps of about 0.618 of their count (a step sharing no factor with
+// it, so every point is visited once per round and births in a row land far apart), moved
+// by its own share of Jitter.
+float evenAlong(uint n,float length) {
+  uint points=max(table[p.capacity.z-2u],1u),index=n%points,slot=index;
+  if(points>2u) {
+    uint step=clamp(uint(float(points)*.61803398875+.5),1u,points-1u);
+    while(branchGcd(step,points)!=1u)++step;
+    slot=(index*step)%points;
+  }
+  float offset=random(mixbits(slot^p.ids.z^0x632be5abu))-.5;
+  return (float(slot)+.5+branchWord(1u)*offset)*length/float(points);
+}
+// Branch `branch` of `branches` leaving the line along `tangent` at Branch Angle, turned by
+// Roll from `side` (the line's outward normal in the emitter's plane). A pair mirrors across
+// the plane through the line perpendicular to the turned side; more turn evenly around it.
+// The variations and Spread use the birth's seed, so every branch of a birth matches.
+vec3 branchDirection(uint seed,uint branch,uint branches,vec3 tangent,vec3 side) {
+  vec3 t=dot(tangent,tangent)>0?normalize(tangent):vec3(1,0,0);
+  vec3 n=side-t*dot(side,t);
+  if(dot(n,n)<1e-12)n=cross(t,abs(t.z)<.9?vec3(0,0,1):vec3(1,0,0));
+  n=normalize(n);vec3 b=cross(t,n);
+  float angle=branchWord(2u)+branchWord(3u)*(2*random(seed+20u)-1);
+  float roll=branchWord(4u)+branchWord(5u)*(2*random(seed+21u)-1);
+  vec3 r=cos(roll)*n+sin(roll)*b;
+  vec3 d=spreadCone(cos(angle)*t+sin(angle)*r,seed);
+  if(branches==2u)return branch==1u?d-2*dot(d,r)*r:d;
+  float turn=6.28318530718*float(branch)/float(branches),c=cos(turn),sn=sin(turn);
+  return d*c+cross(t,d)*sn+t*dot(t,d)*(1-c);
+}
+// Direction (Particle3DDirection) from the outward `normal` or the emitter `axis`, widened
+// by Spread into a uniform cone.
+vec3 birthDirection(uint seed,vec3 normal,vec3 axis) {
+  uint mode=(p.ids.w>>16)&7u;vec3 direction=normal;
+  if(mode==1u)direction=-normal;
+  if(mode==2u)direction=random(seed+7u)<.5?normal:-normal;
+  if(mode==3u)direction=axis;
+  if(mode==4u){float rz=random(seed+8u)*2-1,ra=random(seed+9u)*6.28318530718;direction=vec3(sqrt(max(0,1-rz*rz))*vec2(cos(ra),sin(ra)),rz);}
+  return spreadCone(direction,seed);
+}
+uint previewHash(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+// Distance travelled (push ids.w bits 16-23, the first of two channels; events.comp): the
+// distance at the start and at the end of this step; a particle born in it starts from zero.
+void travelStep(uint i,float birth,float start,float end,float step,float speed,bool stuck) {
+  uint channel=(p.ids.w>>16)&255u;if(channel==0u)return;
+  float dt=birth<=start?step:max(0,end-birth);
+  float before=birth<start?uintBitsToFloat(after[(channel+1u)*p.ticks.z+i]):0.;
+  after[channel*p.ticks.z+i]=floatBitsToUint(before);
+  after[(channel+1u)*p.ticks.z+i]=floatBitsToUint(before+(stuck?0.:speed*dt));
+}
+void main() {
+  uint i=gl_GlobalInvocationID.x;
+  if(p.capacity.w==0xffffffffu) {
+    if(i>=batches[0])return;
+    uint flags=after[10u*p.ticks.z+i];if((flags&2u)==0u)return;
+    if(((previewHash(after[8u*p.ticks.z+i])^previewHash(after[9u*p.ticks.z+i]))>>8)>=p.capacity.y)return;
+    float birth=uintBitsToFloat(after[6u*p.ticks.z+i]);
+    uint tick=p.ticks.x;if(birth>=tickValue(tick,1))return;
+    vec3 position=read3(i,p.ticks.z),velocity=read3(3u*p.ticks.z+i,p.ticks.z);
+    // Oriented systems (push ids.w bit 0) turn the stored orientation with a frame change.
+    bool oriented=(p.ids.w&1u)!=0u;uint frameBefore=flags&1u;
+    enterFrame(tick,position,velocity,flags);
+    uint living=flags; // With its frame bit: a death mark keeps it (events.comp).
+    vec4 q=oriented?quatFromStored(read3(11u*p.ticks.z+i,p.ticks.z)):vec4(0,0,0,1);
+    if(oriented && (flags&1u)!=frameBefore)q=quatMultiply(frameTurn(tick,frameBefore!=0u?4u:16u),q);
+    vec3 before=position;
+    conditionStart(worldPoint(tick,position),worldVector(tick,velocity),max(0,tickValue(tick,0)-birth),
+        uintBitsToFloat(after[7u*p.ticks.z+i]),after[8u*p.ticks.z+i],after[9u*p.ticks.z+i],flags);
+    // Follow Surface (surface_follow.glsl) always runs on the staged path (forces.comp).
+    // Avoid state (push ids.w from bit 8, avoid.glsl): this path runs only ticks without Avoid
+    // operators, so the last step's detection is read once and cleared.
+    if(((p.ids.w>>8)&255u)!=0u) {
+      uint avoidAt=((p.ids.w>>8)&255u)*p.ticks.z+i;
+      conditionAvoided=birth<tickValue(tick,0) && (after[avoidAt]&1u)!=0u;
+      after[avoidAt]=birth<tickValue(tick,0)?after[avoidAt]&~1u:0u;
+    }
+    collisionStart();
+    if((flags&kStuck)==0u) {
+      float start=tickValue(tick,0),dt=birth<=start?tickValue(tick,2):max(0,tickValue(tick,1)-birth);
+      vec3 force=acceleration(worldPoint(tick,position),worldVector(tick,velocity),tick,flags);
+      velocity+=localVector(tick,force)*dt;
+      followStep(tick,position,velocity,dt,flags);before=position; // A Loop restarts the swept step.
+      if(flags!=0u) {
+        speedStep(tick,velocity,dt,flags);
+        gridStep(tick,i,position,velocity,dt,flags,after[8u*p.ticks.z+i],after[9u*p.ticks.z+i],birth>=start);
+        position+=velocity*dt;
+        collideStep(tick,before,position,velocity,force*dt,dt,flags);
+      }
+    }
+    flags=collisionFlags(flags);living=collisionFlags(living);
+    travelStep(i,birth,tickValue(tick,0),tickValue(tick,1),tickValue(tick,2),length(velocity),(flags&kStuck)!=0u);
+    killStep(tick,before,position,velocity,birth,flags);changeStep(tick,flags);
+    // Shape Particles death mark: this step's stamp and the flags before (events.comp).
+    if(p.slots.x!=0u && flags==0u){after[16u*p.ticks.z+i]=p.slots.x;after[17u*p.ticks.z+i]=living;}
+    if(oriented && flags!=0u) {
+      if((flags&kStuck)==0u) {
+        float start=tickValue(tick,0),dt=birth<=start?tickValue(tick,2):max(0,tickValue(tick,1)-birth);
+        turnStep(tick,q,velocity,dt,flags,after[8u*p.ticks.z+i],after[9u*p.ticks.z+i]);
+      }
+      writeOrientation(i,q);
+    }
+    writeFloat(0,i,position.x);writeFloat(1,i,position.y);writeFloat(2,i,position.z);
+    writeFloat(3,i,velocity.x);writeFloat(4,i,velocity.y);writeFloat(5,i,velocity.z);
+    after[10u*p.ticks.z+i]=flags;return;
+  }
+  uint b=16u+16u*p.capacity.w,count=batches[b+2u];if(i>=count)return;
+  // Each birth makes Branches particles (push ids.w bits 13-15) in consecutive identities;
+  // `ordinal` counts births and the birth's first identity seeds what its branches share.
+  uint branches=((p.ids.w>>13)&7u)+1u,branch=i%branches;
+  uint ordinal=i/branches,freeIndex=batches[b+3u]+i,oldHighWater=batches[8],freeCount=batches[9];
+  uint index=freeIndex<freeCount?freeSlots[4u+(oldHighWater+255u)/256u+freeIndex]:oldHighWater+freeIndex-freeCount;
+  uint low=batches[b]+i,high=batches[b+1u]+uint(low<batches[b]);
+  uint firstLow=batches[b]+i-branch,firstHigh=batches[b+1u]+uint(firstLow<batches[b]);
+  float birth=uintBitsToFloat(batches[b+4u])+float(ordinal)*p.emission.y;
+  vec3 position,velocity;uint local=2u|(p.ids.x<<2);float lifetime;uint imageCell=0u;
+  vec3 tint=vec3(-1); // An Object birth's source colour with Inherit Color (negative: none).
+  // Emit From Splats (splat_birth.glsl); all ones in channel 20 marks a particle without a splat.
+  vec4 splatTurn=vec4(0,0,0,1);uint splatScales=0u,splatOpacity=0xffffffffu;
+  {
+    uint seed=mixbits(firstLow)^mixbits(firstHigh)^p.ids.z;
+    float z=random(seed)*2-1,angle=random(seed+1u)*6.28318530718;
+    vec3 direction=vec3(sqrt(max(0,1-z*z))*vec2(cos(angle),sin(angle)),z),origin=vec3(0);
+    // Shape codes follow Particle3DEmitterShape; bit 8 selects Stroke/Surface. `normal`
+    // is the outward normal at the birth point: the outline or face normal on the
+    // boundary, away from the centre inside. Point is isotropic; Line is perpendicular.
+    uint shape=p.ids.w&255u;bool boundary=(p.ids.w&256u)!=0u;
+    float radius=uintBitsToFloat(p.capacity.x),width=uintBitsToFloat(p.capacity.y),height=uintBitsToFloat(p.ids.y);
+    float u=random(seed+2u),v=random(seed+3u),w=random(seed+4u);
+    // Even (push ids.w bit 19): the birth's place along the line or outline as a share of its
+    // length, from the emitter's birth number (row word 7).
+    bool even=(p.ids.w&(1u<<19))!=0u;uint number=batches[b+7u]+ordinal;
+    if(even && shape==1u)u=evenAlong(number,width)/max(width,1e-30);
+    if(even && shape==2u && boundary)u=evenAlong(number,2*(width+height))/max(2*(width+height),1e-30);
+    if(even && shape==3u && boundary)angle=evenAlong(number,6.28318530718*radius)/max(radius,1e-30);
+    // `tangent` is the line's direction at the birth point (Branches), `side` its outward
+    // normal in the emitter's plane.
+    vec3 planar=vec3(cos(angle),sin(angle),0),normal=direction,tangent=vec3(0),side=vec3(0);
+    if(shape==1u){origin=vec3((u-.5)*width,0,0);normal=vec3(0,planar.xy);tangent=vec3(1,0,0);side=vec3(0,1,0);}
+    if(shape==2u) {
+      if(!boundary){origin=vec3((u-.5)*width,(v-.5)*height,0);normal=dot(origin,origin)>0?normalize(origin):planar;}
+      else {
+        // Uniform by perimeter length: a point along the outline, then its side.
+        float t=u*2*(width+height);
+        if(t<width){origin=vec3(t-.5*width,-.5*height,0);normal=vec3(0,-1,0);tangent=vec3(1,0,0);}
+        else if(t<width+height){origin=vec3(.5*width,t-width-.5*height,0);normal=vec3(1,0,0);tangent=vec3(0,1,0);}
+        else if(t<2*width+height){origin=vec3(1.5*width+height-t,.5*height,0);normal=vec3(0,1,0);tangent=vec3(-1,0,0);}
+        else {origin=vec3(-.5*width,2*width+2*height-t-.5*height,0);normal=vec3(-1,0,0);tangent=vec3(0,-1,0);}
+        side=normal;
+      }
+    }
+    if(shape==3u){origin=planar*radius*(boundary?1:sqrt(u));normal=planar;tangent=vec3(-planar.y,planar.x,0);side=planar;}
+    if(shape==4u)origin=direction*radius*(boundary?1:pow(u,1.0/3.0));
+    if(shape==5u) {
+      vec3 size=vec3(width,height,radius);origin=(vec3(u,v,w)-.5)*size;
+      if(dot(origin,origin)>0)normal=normalize(origin);
+      if(boundary) {
+        // Pick a face pair by area, then a side; the remaining coordinates stay uniform.
+        vec3 area=vec3(size.y*size.z,size.x*size.z,size.x*size.y);float pick=random(seed+5u)*(area.x+area.y+area.z);
+        uint axis=pick<area.x?0u:(pick<area.x+area.y?1u:2u);float side=random(seed+6u)<.5?-1.:1.;
+        origin[axis]=.5*side*size[axis];normal=vec3(0);normal[axis]=side;
+      }
+    }
+    if(shape==6u) {
+      // Shape: an alias-table entry (Particle3DShapeSource), then a uniform point on its
+      // triangle (Fill, outward from the centroid) or segment (Stroke, its outline normal).
+      uint source=p.capacity.x,count=table[source];
+      float pick=random(seed+14u)*float(count);uint entry=min(uint(pick),count-1u);
+      uint e=source+8u+12u*entry;
+      if(random(seed+15u)>=uintBitsToFloat(table[e]))e=source+8u+12u*table[e+1u];
+      // Even on an outline: the entry whose span along the total length (header word 7, each
+      // entry's start in its spare word) holds the point, then the point's share of it.
+      float evenShare=-1;
+      if(even && table[source+1u]==1u) {
+        float length=uintBitsToFloat(table[source+7u]),at=evenAlong(number,length);
+        uint lo=0u,hi=count-1u;
+        while(lo<hi){uint mid=(lo+hi+1u)/2u;if(uintBitsToFloat(table[source+8u+12u*mid+11u])<=at)lo=mid;else hi=mid-1u;}
+        e=source+8u+12u*lo;
+        float start=uintBitsToFloat(table[e+11u]),end=lo+1u<count?uintBitsToFloat(table[e+23u]):length;
+        evenShare=end>start?clamp((at-start)/(end-start),0.,1.):0.;
+      }
+      vec3 a=vec3(uintBitsToFloat(table[e+2u]),uintBitsToFloat(table[e+3u]),uintBitsToFloat(table[e+4u]));
+      vec3 b=vec3(uintBitsToFloat(table[e+5u]),uintBitsToFloat(table[e+6u]),uintBitsToFloat(table[e+7u]));
+      vec3 c=vec3(uintBitsToFloat(table[e+8u]),uintBitsToFloat(table[e+9u]),uintBitsToFloat(table[e+10u]));
+      // Object 2D sources with Inherit Color carry the paint at each corner (header word 6).
+      uint paint=table[source+6u]==0u?0u:source+table[source+6u]+6u*((e-source-8u)/12u);
+      vec3 ca=vec3(0),cb=vec3(0),cc=vec3(0);
+      if(paint!=0u) {
+        ca=vec3(unpackHalf2x16(table[paint]),unpackHalf2x16(table[paint+1u]).x);
+        cb=vec3(unpackHalf2x16(table[paint+2u]),unpackHalf2x16(table[paint+3u]).x);
+        cc=vec3(unpackHalf2x16(table[paint+4u]),unpackHalf2x16(table[paint+5u]).x);
+      }
+      if(table[source+1u]==0u) {
+        float s=v,t=w;if(s+t>1){s=1-s;t=1-t;}
+        origin=a+s*(b-a)+t*(c-a);if(paint!=0u)tint=ca+s*(cb-ca)+t*(cc-ca);
+        vec3 middle=vec3(uintBitsToFloat(table[source+2u]),uintBitsToFloat(table[source+3u]),uintBitsToFloat(table[source+4u]));
+        vec3 away=origin-middle,plane=cross(b-a,c-a);away-=plane*dot(away,plane)/max(dot(plane,plane),1e-30);
+        normal=dot(away,away)>0?normalize(away):normalize(plane);
+      } else {
+        if(evenShare>=0)v=evenShare;
+        origin=mix(a,b,v);normal=c;if(paint!=0u)tint=mix(ca,cb,v);tangent=b-a;side=c;
+      }
+    }
+    if(shape==8u) {
+      // Image: an alias-table cell (Particle3DShapeSource kind 2), then a uniform point in it
+      // in the source's plane; Outward points away from the weighted centroid.
+      uint source=p.capacity.x,count=table[source];
+      float pick=random(seed+14u)*float(count);uint entry=min(uint(pick),count-1u);
+      uint e=source+10u+5u*entry;
+      if(random(seed+15u)>=uintBitsToFloat(table[e]))e=source+10u+5u*table[e+1u];
+      uint cell=table[e+2u],columns=table[source+6u];
+      vec2 at=vec2(uintBitsToFloat(table[source+2u]),uintBitsToFloat(table[source+3u]))+
+          (vec2(float(cell%columns),float(cell/columns))+vec2(v,w))*vec2(uintBitsToFloat(table[source+4u]),uintBitsToFloat(table[source+5u]));
+      vec2 away=at-vec2(uintBitsToFloat(table[source+7u]),uintBitsToFloat(table[source+8u]));
+      origin=vec3(at,0);normal=dot(away,away)>0?vec3(normalize(away),0):vec3(0,0,1);imageCell=e;
+    }
+    // Object: on the posed model (object.glsl); `deform` is the birth point's own motion.
+    vec3 deform=vec3(0);
+    if(shape==9u && table[p.capacity.x+1u]==4u)
+      splatBirth(p.capacity.x,ordinal,count+batches[b+15u],p.x,p.y,p.z,origin,normal,tint,splatTurn,splatScales,splatOpacity);
+    else if(shape==9u){objectBirth(p.capacity.x,p.capacity.y,seed,birth,origin,normal,deform,tint);tangent=objectTangent;side=normal;}
+    // Shape Particles (7.6): a record of the previous step's events in world space. Outward
+    // is the parent's travel, Emitter Axis the emitter's +Z; children start where their
+    // parent was at the event and move on to this tick's start.
+    vec3 parent=vec3(0);
+    if(shape==7u) {
+      uint record=256u+(p.ticks.z+255u)/256u+9u*(events[2u+2u*p.capacity.x]+ordinal);
+      origin=vec3(uintBitsToFloat(events[record]),uintBitsToFloat(events[record+1u]),uintBitsToFloat(events[record+2u]));
+      parent=vec3(uintBitsToFloat(events[record+3u]),uintBitsToFloat(events[record+4u]),uintBitsToFloat(events[record+5u]));
+      birth=uintBitsToFloat(events[record+6u]);
+      if(dot(parent,parent)>0)normal=normalize(parent);
+    }
+    vec3 axis=vec3(0,0,1),worldAxis=vec3(p.x.z,p.y.z,p.z.z);
+    if(shape==7u)axis=dot(worldAxis,worldAxis)>0?normalize(worldAxis):axis;
+    // Shape Particles branches leave the parent's travel; their side lies in the plane across
+    // the emitter's +Z axis.
+    if(shape==7u){tangent=parent;side=cross(axis,dot(parent,parent)>0?normalize(parent):vec3(1,0,0));}
+    direction=branches>1u?branchDirection(seed,branch,branches,tangent,side):birthDirection(seed,normal,axis);
+    float speedScale=1+uintBitsToFloat(p.slots.y)*(2*random(seed+12u)-1);
+    lifetime=max(1e-6,p.emission.z*(1+uintBitsToFloat(p.slots.z)*(2*random(seed+13u)-1)));
+    vec4 point=vec4(origin,1),speed=vec4(direction*p.emission.w*speedScale,0);
+    position=vec3(dot(p.x,point),dot(p.y,point),dot(p.z,point));
+    velocity=vec3(dot(p.x,speed),dot(p.y,speed),dot(p.z,speed));
+    // Object births inherit their deformation as part of the birth point's motion.
+    vec4 deformation=vec4(deform*uintBitsToFloat(p.slots.w),0);
+    velocity+=vec3(dot(p.x,deformation),dot(p.y,deformation),dot(p.z,deformation));
+    if(shape==7u) {
+      // Inherit Velocity is the share of the parent's velocity here.
+      velocity=speed.xyz+uintBitsToFloat(p.slots.w)*parent;
+      position=origin+velocity*max(0,p.emission.x-birth);
+    } else if(p.capacity.z!=0 && table[p.capacity.z]!=0u) {
+      // Inherit Velocity adds a fraction of the birth point's own motion.
+      mat4 rate,transform=birthTransform(birth,rate);position=(transform*point).xyz;
+      velocity=(transform*(speed+deformation)).xyz+uintBitsToFloat(p.slots.w)*(rate*point).xyz;
+    }
+  }
+  writeFloat(0,index,position.x);writeFloat(1,index,position.y);writeFloat(2,index,position.z);
+  writeFloat(3,index,velocity.x);writeFloat(4,index,velocity.y);writeFloat(5,index,velocity.z);
+  writeFloat(6,index,birth);writeFloat(7,index,lifetime);
+  after[8*p.ticks.z+index]=low;after[9*p.ticks.z+index]=high;after[10*p.ticks.z+index]=local;
+  // Form systems (ids.w from bit 24: the first Form channel): a reused slot starts without an
+  // owner, released Forms or a Form colour (form.glsl).
+  if((p.ids.w>>24)!=0u)for(uint word=0u;word<4u;++word)after[((p.ids.w>>24)+word)*p.ticks.z+index]=0u;
+  // Event systems (ids.w bit 10): inherited or Image color (bit 11 with Inherit Color); a reused slot
+  // starts without a death mark or spawn Condition results (events.comp).
+  if((p.ids.w&1024u)!=0u) {
+    uint inherited=0u,share=0u;
+    if((p.ids.w&2048u)!=0u && (p.ids.w&255u)==7u) {
+      uint record=256u+(p.ticks.z+255u)/256u+9u*(events[2u+2u*p.capacity.x]+ordinal);
+      inherited=events[record+7u];share=events[record+8u];
+    }
+    // Image cells carry their own linear colour: red and green halves with bit 31 marking
+    // a raw colour (both are non-negative), blue in the share word (appearance.glsl).
+    if((p.ids.w&2048u)!=0u && imageCell!=0u){inherited=table[imageCell+3u]|0x80000000u;share=table[imageCell+4u];}
+    else if((p.ids.w&2048u)!=0u && tint.r>=0.) {
+      vec3 color=clamp(tint,vec3(0),vec3(65504.));
+      inherited=packHalf2x16(color.rg)|0x80000000u;share=packHalf2x16(vec2(color.b,0.));
+    }
+    after[14u*p.ticks.z+index]=inherited;after[15u*p.ticks.z+index]=share;
+    after[16u*p.ticks.z+index]=0u;after[18u*p.ticks.z+index]=0u;
+  }
+  // Oriented systems (ids.w bit 9): Rotation Variation arrives in ticks.y.
+  if((p.ids.w&512u)!=0u) {
+    vec4 turn=birthOrientation(mixbits(low)^mixbits(high)^p.ids.z^0x5bd1e995u,uintBitsToFloat(p.ticks.y));
+    writeOrientation(index,quatMultiply(splatTurn,turn));
+  }
+  // Emit From Splats systems (ids.w bit 12): the inherited covariance and opacity (zero for
+  // particles of other emitters, which draw a Splat look as a Point).
+  if((p.ids.w&4096u)!=0u){after[19u*p.ticks.z+index]=splatScales;after[20u*p.ticks.z+index]=splatOpacity;}
+}

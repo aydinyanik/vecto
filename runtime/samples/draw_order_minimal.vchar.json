@@ -1,0 +1,192 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "draw_order_minimal",
+    "exporter": "hand-written",
+    "exporter_version": "0.1",
+    "source_hash": "",
+    "frame_rate": 24,
+    "bounds_x": -4,
+    "bounds_y": -4,
+    "bounds_width": 16,
+    "bounds_height": 8,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000201",
+      "name": "root",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000202",
+      "name": "arm",
+      "parent": "019a0000-0000-7000-8000-000000000201",
+      "kind": "group",
+      "translate_x": 4,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000211",
+      "name": "body",
+      "node": "019a0000-0000-7000-8000-000000000201",
+      "attachment": "019a0000-0000-7000-8000-000000000231",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000212",
+      "name": "sword",
+      "node": "019a0000-0000-7000-8000-000000000202",
+      "attachment": "019a0000-0000-7000-8000-000000000232",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000213",
+      "name": "hand",
+      "node": "019a0000-0000-7000-8000-000000000202",
+      "attachment": "019a0000-0000-7000-8000-000000000233",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "draw_order_minimal@1x_0.png",
+      "width": 16,
+      "height": 8,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000221",
+      "name": "square",
+      "page": 0,
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 8,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 8,
+      "pivot_x": 4,
+      "pivot_y": 4
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000222",
+      "name": "blade",
+      "page": 0,
+      "x": 8,
+      "y": 0,
+      "width": 8,
+      "height": 8,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 8,
+      "pivot_x": 4,
+      "pivot_y": 4
+    }
+  ],
+  "attachments": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000231",
+      "name": "body",
+      "kind": "region",
+      "region": "019a0000-0000-7000-8000-000000000221",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000232",
+      "name": "sword",
+      "kind": "region",
+      "region": "019a0000-0000-7000-8000-000000000222",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000233",
+      "name": "hand",
+      "kind": "region",
+      "region": "019a0000-0000-7000-8000-000000000221",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 0.5,
+      "scale_y": 0.5,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000251",
+      "name": "swing",
+      "frame_rate": 24,
+      "duration": 20,
+      "loop": true,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "slot": "019a0000-0000-7000-8000-000000000212",
+          "channel": "draw_order",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "step"},
+            {"frame": 10, "value": -1, "interpolation": "step"},
+            {"frame": 18, "value": 0, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000252",
+      "name": "behind",
+      "frame_rate": 24,
+      "duration": 4,
+      "loop": true,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "019a0000-0000-7000-8000-000000000202",
+          "channel": "draw_order",
+          "keys": [
+            {"frame": 0, "value": -1, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "draw_order": [
+    {"node": "019a0000-0000-7000-8000-000000000202", "offset": 0},
+    {"slot": "019a0000-0000-7000-8000-000000000212", "offset": 0}
+  ]
+}

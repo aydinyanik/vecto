@@ -1,0 +1,19 @@
+{
+  "recorder.pipeline": "Shows the active capture transport and AV1 encoder, measured video bitrate and missed timing slots. DMA-BUF with Vulkan AV1 keeps pixels on the GPU. Shared memory with libaom uses the CPU; the reason for automatic fallback appears here. Review and Save & Import work with either path.",
+  "recorder.source": "Choose Window, Monitor, or Monitor region. Record opens the desktop portal to authorize exactly one source. Region coordinates are compositor logical pixels, converted from the portal mapping and actual stream size.",
+  "recorder.cursor": "Include the cursor in the video (Embedded). Turn off to request Metadata and record an editable cursor track. Click transitions are recorded inside Vecto only; positions come from the metadata track. Other applications provide no passive Wayland button events.",
+  "recorder.fps": "Target recording rate in frames per second. Choose 15, 30 or 60. Missed capture slots are reported during recording and review.",
+  "recorder.record": "Start recording through the desktop portal. Metadata mode requires cursor metadata support. The recorder and region border hide while recording. Stop with the portal-bound shortcut shown in status, the tray icon, or the Record Screen menu command.",
+  "recorder.save": "Save the reviewed video and available raw cursor/button data in a new .vecto-take folder, then import into this document as editable video and cursor/click artwork. Existing takes are never overwritten.",
+  "recorder.discard": "Delete this unsaved temporary take and return to recording setup. Nothing is imported into the document.",
+  "recorder.again": "Discard the unsaved take and start another recording with these settings. Wayland asks you to select and authorize a source again.",
+  "recorder.review": "Scrub through the raw captured video before saving or discarding. This preview does not change the source or add cursor artwork.",
+  "recorder.stop": "Stop the active Vecto screen recording and finalize the temporary video for review. Click this tray icon; saving and importing are separate actions.",
+  "recorder.x": "Left edge of a monitor region. Wayland uses compositor logical pixels; X11 uses desktop physical pixels. The selected portal monitor must contain the entire rectangle.",
+  "recorder.y": "Top edge of a monitor region. Wayland uses compositor logical pixels; X11 uses desktop physical pixels. Negative coordinates are supported for monitors left or above the primary monitor.",
+  "recorder.width": "Width of a monitor region in logical pixels on Wayland or physical pixels on X11. For a window, this is the requested client width in encoded pixels; KDE applies it after verifying the shared target.",
+  "recorder.height": "Height of a monitor region in logical pixels on Wayland or physical pixels on X11. For a window, this is the requested client height in encoded pixels; KDE applies it after verifying the shared target.",
+  "recorder.resolution": "Use Current size to preserve the source dimensions, Custom for the area fields, or a size preset. Window sizes are client pixels; Wayland monitor regions use logical pixels and the portal scale.",
+  "recorder.title_bar": "Temporarily remove compositor decorations from the shared window and restore them after recording or failure. Wayland requires KDE KWin scripting and a unique matching application window. Client-drawn title bars cannot be removed by the compositor.",
+  "recorder.apply_size": "Apply the requested client pixel size to the target. On Wayland, Record first obtains permission and verifies the shared KWin target; these settings apply before encoding begins. Other compositors have no supported window-management adapter."
+}

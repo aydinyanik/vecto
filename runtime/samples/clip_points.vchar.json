@@ -1,0 +1,216 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "clip_points",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "0000000000000034",
+    "frame_rate": 30,
+    "bounds_x": -16,
+    "bounds_y": -16,
+    "bounds_width": 72,
+    "bounds_height": 32,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "root",
+      "name": "clip_points",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "visor",
+      "name": "Visor",
+      "parent": "root",
+      "kind": "group",
+      "translate_x": 40,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "arm",
+      "name": "Arm",
+      "parent": "root",
+      "kind": "bone",
+      "translate_x": 0,
+      "translate_y": 30,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 40,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "hand-tip",
+      "name": "Hand Tip",
+      "parent": "arm",
+      "kind": "group",
+      "translate_x": 40,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "body",
+      "name": "Body",
+      "node": "root",
+      "attachment": "body",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "node": "visor",
+      "attachment": "glass",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "clip_points@1x_0.png",
+      "width": 64,
+      "height": 32,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "body",
+      "name": "Body",
+      "page": 0,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 32,
+      "original_height": 32,
+      "pivot_x": 16,
+      "pivot_y": 16
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "page": 0,
+      "x": 32,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 32,
+      "original_height": 32,
+      "pivot_x": 16,
+      "pivot_y": 16
+    }
+  ],
+  "attachments": [
+    {
+      "id": "body",
+      "name": "Body",
+      "kind": "region",
+      "region": "body",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "kind": "region",
+      "region": "glass",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "swing",
+      "name": "swing",
+      "frame_rate": 30,
+      "duration": 10,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "arm",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 10, "value": 90, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "clips": [
+    {
+      "id": "visor-mask",
+      "name": "Visor Mask",
+      "node": "visor",
+      "fill_rule": "non_zero",
+      "slots": ["glass"],
+      "contours": [
+        [0, -16, 16, 0, 0, 16, -16, 0]
+      ]
+    }
+  ],
+  "bounds": [
+    {
+      "id": "hitbox",
+      "name": "Hitbox",
+      "node": "root",
+      "fill_rule": "non_zero",
+      "contours": [
+        [-20, -20, 20, -20, 20, 20, -20, 20]
+      ]
+    },
+    {
+      "id": "hand-box",
+      "name": "Hand Box",
+      "node": "arm",
+      "fill_rule": "even_odd",
+      "contours": [
+        [30, -5, 50, -5, 50, 5, 30, 5]
+      ]
+    }
+  ],
+  "attach_points": [
+    {"id": "hand-tip", "name": "Hand Tip", "node": "hand-tip"}
+  ]
+}

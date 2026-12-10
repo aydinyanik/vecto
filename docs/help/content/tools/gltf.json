@@ -1,0 +1,24 @@
+{
+  "title": "Imported 3D scenes",
+  "intro": "Place a linked glTF or GLB scene into a native 3D Layer, control its objects, and compose it with native cameras and artwork.",
+  "tools": [
+    {
+      "id": "gltf-reference",
+      "title": "Animated glTF reference",
+      "summary": "Import an animated 3D scene into a native 3D Layer while preserving the accepted source revision.",
+      "steps": [
+        "Use File > Place to select a .glb or .gltf file. Vecto creates or joins a 3D Layer and exposes the named source hierarchy in the Object Manager.",
+        "Use the shared Transform tab for root placement and Basic Enabled or Visibility on source objects. Source transforms stay locked to the imported rig. Choose an animation and scrub the artboard timeline.",
+        "A first 3D import creates a native output camera framed once. Add and activate your own Camera normally; unlocked navigation uses a temporary view and exports use the output camera.",
+        "Use Speed or Time Remap to retime the source. For reverse Hold playback, set Source Offset to the trim length and use a negative Speed.",
+        "Use the 3D Layer environment, native Area Lights and Shadow Catchers for lighting and ground. Imported geometry and animation channels remain source data.",
+        "Use Update or Relink to accept changed source files. Save the Vecto document to retain reference settings and animation keys."
+      ],
+      "match": [
+        "gltf.*",
+        "surface_material_tag.*",
+        "surface_material.*"
+      ]
+    }
+  ]
+}

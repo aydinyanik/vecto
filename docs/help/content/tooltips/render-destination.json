@@ -1,0 +1,7 @@
+{
+  "OutputPath": "Where this render setting saves its files: folder, file name and extension in one path, such as C:\\Renders\\{artboard}-{setting}.png. {artboard}, {setting} and {channel} are replaced by the artboard, render setting and Material channel names. Typing an extension such as .exr or .mp4 switches the format; without one the current format's extension is used. Image sequences add the frame number before the extension. An unknown extension or token turns the field red. Not keyable.",
+  "OutputExtension": "The file type this render setting writes. Choosing an extension changes the format in Output, and the path field follows; typing an extension in the path selects it here. .webm and .mp4 write AV1 video. An FFmpeg encoder adds its container at the end of the list. Not keyable.",
+  "BrowseOutputFolder": "Choose the folder for this render setting's files. The file name and extension in the path stay as they are.",
+  "OutputCollision": "What happens when a file to render already exists. Overwrite (the default) replaces it once the new file is finished, so a failed render keeps the old file; overwriting an image sequence asks first unless you chose Don't ask again for this project. Stop cancels the render. Rename adds the job ID to the new file name. Skip keeps the existing file without checking it. A delivery setting, not keyable.",
+  "OutputOverwriteDontAsk": "Overwrite existing image-sequence frames of this project without asking from now on. Saved with the project; Undo in Edit restores the question."
+}

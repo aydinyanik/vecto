@@ -1,0 +1,22 @@
+{
+  "title": "Game characters",
+  "intro": "Export rigged cutout characters with their Actions for game engines: a .vchar.json file and its atlas images.",
+  "tools": [
+    {
+      "id": "game-character-export",
+      "title": "Export Game Character",
+      "summary": "Export a defined character, check what will be exported and save it with its atlas for a game engine.",
+      "steps": [
+        "Right-click the character's Group or root Bone and choose Animation › Define Character. A defined character is what Export Game Character exports.",
+        "In Attributes › Character › Game Export, set Output Name, Deformation and Tolerance if the defaults do not fit; Atlas Scale and Padding are in the folded Atlas group.",
+        "Choose Render › Export Game Character… The window checks the character: each row shows Live, Converted, Baked, Refused or Not in output with a reason.",
+        "Change Refused rows, or clear their checkboxes to leave them out of this export (not saved), then Check Again.",
+        "Choose a Folder and Export. The window lists the written .vchar.json and atlas files."
+      ],
+      "match": [
+        "game_character.*",
+        "ExportGameCharacter", "game.active_skin"
+      ]
+    }
+  ]
+}

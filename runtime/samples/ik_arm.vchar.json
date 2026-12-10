@@ -1,0 +1,339 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "ik_arm",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "983a987d1d89142f",
+    "frame_rate": 30,
+    "bounds_x": -111.22766,
+    "bounds_y": -53.26111,
+    "bounds_width": 224,
+    "bounds_height": 106,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a2158f-f29d-77e9-b4ac-b322ea12b1d6",
+      "name": "ik_arm",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a2158f-f28d-7c8e-8af2-c804b143f8f1",
+      "name": "Upper",
+      "parent": "01a2158f-f29d-77e9-b4ac-b322ea12b1d6",
+      "kind": "bone",
+      "translate_x": -59.22766,
+      "translate_y": -41.26111,
+      "rotate": 10,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 90,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a2158f-f296-7113-937d-175d8676ae8e",
+      "name": "Lower",
+      "parent": "01a2158f-f28d-7c8e-8af2-c804b143f8f1",
+      "kind": "bone",
+      "translate_x": 90,
+      "translate_y": 0,
+      "rotate": 35,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 80,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a2158f-f297-73d2-ad7e-366ac59261fb",
+      "name": "Hand",
+      "parent": "01a2158f-f296-7113-937d-175d8676ae8e",
+      "kind": "bone",
+      "translate_x": 80,
+      "translate_y": 0,
+      "rotate": -10,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 25,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a2158f-f299-7585-8668-9ffbfbb73da0",
+      "name": "hand_ik",
+      "parent": "01a2158f-f29d-77e9-b4ac-b322ea12b1d6",
+      "kind": "group",
+      "translate_x": 330,
+      "translate_y": 230,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a2158f-f28c-7169-908a-3b14002c3587",
+      "name": "Body",
+      "node": "01a2158f-f29d-77e9-b4ac-b322ea12b1d6",
+      "attachment": "01a2158f-f28c-7169-908a-3b14002c3587",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a2158f-f295-7f5d-b4bd-41b730a96149",
+      "name": "Upper Arm",
+      "node": "01a2158f-f28d-7c8e-8af2-c804b143f8f1",
+      "attachment": "01a2158f-f295-7f5d-b4bd-41b730a96149",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a2158f-f296-7cb1-94d8-8f7d8fc1ca06",
+      "name": "Forearm",
+      "node": "01a2158f-f296-7113-937d-175d8676ae8e",
+      "attachment": "01a2158f-f296-7cb1-94d8-8f7d8fc1ca06",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a2158f-f298-7d5e-8fb2-1d225469f5e0",
+      "name": "Palm",
+      "node": "01a2158f-f297-73d2-ad7e-366ac59261fb",
+      "attachment": "01a2158f-f298-7d5e-8fb2-1d225469f5e0",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "ik_arm@1x_0.png",
+      "width": 256,
+      "height": 128,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a2158f-f28c-7169-908a-3b14002c3587",
+      "name": "Body",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 64,
+      "height": 104,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 64,
+      "original_height": 104,
+      "pivot_x": 32,
+      "pivot_y": 52
+    },
+    {
+      "id": "01a2158f-f295-7f5d-b4bd-41b730a96149",
+      "name": "Upper Arm",
+      "page": 0,
+      "x": 71,
+      "y": 3,
+      "width": 96,
+      "height": 32,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 96,
+      "original_height": 32,
+      "pivot_x": 48,
+      "pivot_y": 16
+    },
+    {
+      "id": "01a2158f-f296-7cb1-94d8-8f7d8fc1ca06",
+      "name": "Forearm",
+      "page": 0,
+      "x": 171,
+      "y": 3,
+      "width": 70,
+      "height": 70,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 70,
+      "original_height": 70,
+      "pivot_x": 35,
+      "pivot_y": 35
+    },
+    {
+      "id": "01a2158f-f298-7d5e-8fb2-1d225469f5e0",
+      "name": "Palm",
+      "page": 0,
+      "x": 71,
+      "y": 77,
+      "width": 33,
+      "height": 29,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 33,
+      "original_height": 29,
+      "pivot_x": 16.5,
+      "pivot_y": 14.5
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a2158f-f28c-7169-908a-3b14002c3587",
+      "name": "Body",
+      "kind": "region",
+      "region": "01a2158f-f28c-7169-908a-3b14002c3587",
+      "x": -79.22766,
+      "y": -1.2611102,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a2158f-f295-7f5d-b4bd-41b730a96149",
+      "name": "Upper Arm",
+      "kind": "region",
+      "region": "01a2158f-f295-7f5d-b4bd-41b730a96149",
+      "x": 44.720726,
+      "y": 0.2379422,
+      "rotate": -10,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a2158f-f296-7cb1-94d8-8f7d8fc1ca06",
+      "name": "Forearm",
+      "kind": "region",
+      "region": "01a2158f-f296-7cb1-94d8-8f7d8fc1ca06",
+      "x": 40.120506,
+      "y": 0.003084245,
+      "rotate": -45,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a2158f-f298-7d5e-8fb2-1d225469f5e0",
+      "name": "Palm",
+      "kind": "region",
+      "region": "01a2158f-f298-7d5e-8fb2-1d225469f5e0",
+      "x": 12.625149,
+      "y": 0.075241014,
+      "rotate": -35,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "01a2158f-f2ab-754c-9a97-dbdbbd28325b",
+      "name": "reach",
+      "frame_rate": 30,
+      "duration": 24,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "01a2158f-f299-7585-8668-9ffbfbb73da0",
+          "channel": "translate_x",
+          "keys": [
+            {"frame": 0, "value": 330, "interpolation": "linear"},
+            {"frame": 8, "value": 300, "interpolation": "linear"},
+            {"frame": 16, "value": 420, "interpolation": "linear"},
+            {"frame": 24, "value": 250, "interpolation": "linear"}
+          ]
+        },
+        {
+          "node": "01a2158f-f299-7585-8668-9ffbfbb73da0",
+          "channel": "translate_y",
+          "keys": [
+            {"frame": 0, "value": 230, "interpolation": "linear"},
+            {"frame": 8, "value": 120, "interpolation": "linear"},
+            {"frame": 16, "value": 190, "interpolation": "linear"},
+            {"frame": 24, "value": 210, "interpolation": "linear"}
+          ]
+        },
+        {
+          "node": "01a2158f-f299-7585-8668-9ffbfbb73da0",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 24, "value": 60, "interpolation": "linear"}
+          ]
+        },
+        {
+          "constraint": "01a2158f-f29a-75d3-af26-57a618032d90",
+          "channel": "strength",
+          "keys": [
+            {"frame": 0, "value": 0.3, "interpolation": "linear"},
+            {"frame": 12, "value": 1, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "constraints": {
+    "bone_rests": [
+      {"node": "01a2158f-f28d-7c8e-8af2-c804b143f8f1", "rest": 1.4007551e-15},
+      {"node": "01a2158f-f296-7113-937d-175d8676ae8e", "rest": 0},
+      {"node": "01a2158f-f297-73d2-ad7e-366ac59261fb", "rest": 0}
+    ],
+    "program": [
+      {
+        "id": "01a2158f-f29a-75d3-af26-57a618032d90",
+        "name": "IK Chain",
+        "kind": "ik_chain",
+        "owner": "01a2158f-f28d-7c8e-8af2-c804b143f8f1",
+        "strength": 0.3,
+        "space": "world",
+        "channels": [false, false, false, false, false],
+        "stretch": true,
+        "flip_bend": false,
+        "distance_mode": "keep",
+        "axis": "x_positive",
+        "end_bone": "01a2158f-f296-7113-937d-175d8676ae8e",
+        "end_target": "01a2158f-f299-7585-8668-9ffbfbb73da0",
+        "bend_target": null,
+        "params": [0.2, 1.4, 0.25, 1, 0.5, 35, 0, 0, 0, 0, 0, 0],
+        "targets": []
+      }
+    ]
+  }
+}

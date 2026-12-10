@@ -1,0 +1,6 @@
+{
+  "interface.theme.preset": "Preview an interface palette, then use Apply to recolor the workspace immediately and remember it for the next launch. Latte Amber uses cool light grays with amber selection and focus accents. Built-in presets are read-only; duplicate one to edit its colors. Artwork colors stay unchanged.",
+  "interface.theme.gutter": "Sets the color of the gaps between workspace panels and around rounded header corners, including in borderless themes. Use the picker, a #RRGGBB hex value, or RGB channels from 0 to 255. Apply activates a draft; edits to the active custom theme appear immediately.",
+  "interface.theme.color": "Edits the selected interface color with the picker, a #RRGGBB hex value, or RGB channels from 0 to 255. Editing a built-in preset creates a custom copy. Apply activates a draft; edits to the active custom theme appear immediately.",
+  "interface.theme.rounding": "Scales the corner rounding of panels, controls and popups. 100% keeps the standard corners; lower values make them squarer and higher values rounder, up to 200%. Built-in presets have their own rounding (Sky is 150%); editing a preset creates a custom copy. The preview updates while you drag, and the workspace updates when you release."
+}

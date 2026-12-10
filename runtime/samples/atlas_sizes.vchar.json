@@ -1,0 +1,177 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "atlas_sizes",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "0900cec393fdc698",
+    "frame_rate": 30,
+    "bounds_x": -79.5,
+    "bounds_y": -62,
+    "bounds_width": 159,
+    "bounds_height": 124,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a217b6-1ad3-7096-8007-c33d34b6f9fa",
+      "name": "hero",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a217b6-1aca-7a0a-a043-225a898d62af",
+      "name": "Arm",
+      "parent": "01a217b6-1ad3-7096-8007-c33d34b6f9fa",
+      "kind": "bone",
+      "translate_x": 2.5,
+      "translate_y": -40,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 100,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a217b6-1ac9-78e8-bfcf-c487858293d0",
+      "name": "Body",
+      "node": "01a217b6-1ad3-7096-8007-c33d34b6f9fa",
+      "attachment": "01a217b6-1ac9-78e8-bfcf-c487858293d0",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a217b6-1ad2-7368-b5f9-af70dfb1adb8",
+      "name": "Hand",
+      "node": "01a217b6-1aca-7a0a-a043-225a898d62af",
+      "attachment": "01a217b6-1ad2-7368-b5f9-af70dfb1adb8",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "atlas_sizes@1x_0.png",
+      "width": 128,
+      "height": 128,
+      "scale": 1,
+      "filter": "linear"
+    },
+    {
+      "path": "atlas_sizes@2x_0.png",
+      "width": 256,
+      "height": 256,
+      "scale": 2,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a217b6-1ac9-78e8-bfcf-c487858293d0",
+      "name": "Body",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 82,
+      "height": 122,
+      "rotated": false,
+      "offset_x": 1,
+      "offset_y": 1,
+      "original_width": 84,
+      "original_height": 124,
+      "pivot_x": 42,
+      "pivot_y": 62
+    },
+    {
+      "id": "01a217b6-1ad2-7368-b5f9-af70dfb1adb8",
+      "name": "Hand",
+      "page": 0,
+      "x": 89,
+      "y": 3,
+      "width": 32,
+      "height": 22,
+      "rotated": false,
+      "offset_x": 1,
+      "offset_y": 1,
+      "original_width": 34,
+      "original_height": 24,
+      "pivot_x": 17,
+      "pivot_y": 12
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a217b6-1ac9-78e8-bfcf-c487858293d0",
+      "name": "Body",
+      "kind": "region",
+      "region": "01a217b6-1ac9-78e8-bfcf-c487858293d0",
+      "x": -37.5,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a217b6-1ad2-7368-b5f9-af70dfb1adb8",
+      "name": "Hand",
+      "kind": "region",
+      "region": "01a217b6-1ad2-7368-b5f9-af70dfb1adb8",
+      "x": 60,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [
+    {
+      "id": "01a217b6-1add-7e39-8b37-4ed4d78cd755",
+      "name": "footstep",
+      "integer": 0,
+      "number": 1,
+      "text": "left"
+    }
+  ],
+  "actions": [
+    {
+      "id": "01a217b6-1ad8-73b1-8f84-4aa435e51d36",
+      "name": "wave",
+      "frame_rate": 30,
+      "duration": 10,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "01a217b6-1aca-7a0a-a043-225a898d62af",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "bezier", "curve": [0.33333334, 0.33333334, 0.6666667, 0.6666667]},
+            {"frame": 10, "value": 45, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": [
+        {"frame": 2, "event": "01a217b6-1add-7e39-8b37-4ed4d78cd755"},
+        {"frame": 6, "event": "01a217b6-1add-7e39-8b37-4ed4d78cd755", "integer": -3, "text": "right"}
+      ]
+    }
+  ]
+}

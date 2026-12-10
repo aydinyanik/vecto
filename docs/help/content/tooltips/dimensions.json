@@ -1,0 +1,13 @@
+{
+  "dimension.mode": "Measure the distance along the endpoints, or its horizontal or vertical projection. The measured value follows the targets and never resizes them.",
+  "dimension.unit": "Follow Artboard uses the measured artwork's artboard units and updates when they change. It is the default. Explicit units override this; physical units use 96 document pixels per inch without scaling the artwork.",
+  "dimension.offset": "Move the annotation perpendicular to the measured direction, in document pixels. Negative values place it on the other side of the start point.",
+  "dimension.text_size": "Set the measurement label size in document pixels.",
+  "dimension.font_family": "Choose the measurement label's font with the searchable font picker. Preview before accepting; Escape restores the previous font. Font changes animate with Step keys.",
+  "dimension.font_weight": "Choose a font-defined weight or scrub the value. Variable fonts smoothly change real outlines; static fonts use their available faces. Weight supports animation, Auto Key and reset.",
+  "dimension.font_style": "Choose normal, italic or oblique label text with live preview. Style changes use Step animation; Escape cancels the preview.",
+  "dimension.text_orientation": "Align the label with the dimension line while keeping it readable, or keep it horizontal. Orientation changes animate with Step keys.",
+  "dimension.arrow_size": "Set the arrowhead length in document pixels. Zero hides the arrowheads.",
+  "dimension.line_width": "Set the thickness of the dimension and extension lines in document pixels.",
+  "dimension.precision": "Choose the number of decimal places in the displayed measurement. Animated changes use Step keys."
+}

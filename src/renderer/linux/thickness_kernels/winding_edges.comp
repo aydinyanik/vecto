@@ -1,0 +1,27 @@
+#version 450
+// Exact scanline winding at pixel centres: each edge adds its direction at the
+// first column past its crossing of a row's centre line; a suffix sum per row
+// (winding_rows) gives every pixel's winding.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=64) in;
+void main() {
+  uint i=gl_GlobalInvocationID.x;
+  if (i>=edgeCount) return;
+  vec2 a=edges[i].a, b=edges[i].b;
+  float area=cross2(xStep, yStep);
+  if (area==0) return;
+  // Row coordinate v of a point: p = origin + u*xStep + v*yStep.
+  float va=cross2(xStep, a-origin)/area, vb=cross2(xStep, b-origin)/area;
+  int j0=max(int(floor(min(va, vb)-.5))-1, 0), j1=min(int(ceil(max(va, vb)-.5))+1, int(size.y)-1);
+  float scale=dot(xStep, xStep);
+  for (int j=j0; j<=j1; ++j) {
+    vec2 base=origin+(float(j)+.5)*yStep;
+    float da=cross2(xStep, a-base), db=cross2(xStep, b-base);
+    if ((da>=0)==(db>=0)) continue;
+    vec2 hit=a+(da/(da-db))*(b-a);
+    float s=dot(hit-base, xStep)/scale;
+    int k=int(clamp(ceil(s-.5), 0., float(size.x)));
+    atomicAdd(winding[uint(j)*(size.x+1u)+uint(k)], db>da ? 1 : -1);
+  }
+}

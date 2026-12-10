@@ -1,0 +1,21 @@
+{
+  "timeline.tween.menu": "Create or remove shape tweens for the selected cels. With multiple cels selected, the actions apply to the selection.",
+  "timeline.tween.gap": "Right-click to create, remove, copy, paste or link a tween. Drag empty space to marquee-select cels. In Timing view, click a tween span to select it; Shift adds and Ctrl toggles selection.",
+  "timeline.tween.create": "Makes the selected cel morph live into the next cel on its Drawing Layer. Select two or more touching cels of different drawings and each tweens into the next selected one; a single cel, or the cel at the playhead, tweens into the cel after it. The in-between frames update whenever either key cel changes. Undo removes the tween.",
+  "timeline.tween.remove": "Removes the tween from the selected cels, or from the tween span at the playhead. The cels hold their own drawings again; nothing is deleted from either drawing.",
+  "timeline.tween.span": "In Timing view, blue tint identifies an existing live tween; red tint identifies a broken tween. Click a span to select it; Shift adds and Ctrl toggles. Selected spans show frame distribution and easing handles. Right-click for tween commands.",
+  "timeline.tween.bar": "Edits selected tweens in the Dope Sheet footer. Different values show Mixed; edits apply to every selected tween. Linked easing is read-only until unlinked.",
+  "timeline.tween.state": "Number of selected tween spans. Linked easing means one or more selected spans follow another tween; unlink them to edit easing directly.",
+  "timeline.tween.ease_out": "How slowly the tween leaves the first key cel, 0 to 100%. Higher values keep the in-betweens near the first drawing longer before they speed up. 0% at both ends spaces the in-betweens evenly. Applies to all selected tween spans; it is timing, not an animated value.",
+  "timeline.tween.ease_in": "How slowly the tween arrives at the next key cel, 0 to 100%. Higher values bunch the last in-betweens close to the second drawing. 0% at both ends spaces the in-betweens evenly. Applies to all selected tween spans; it is timing, not an animated value.",
+  "timeline.tween.step": "How long each in-between holds: Ones changes the drawing every frame, Twos every second frame and Threes every third, like drawn animation on twos or threes. Applies to all selected tween spans; it is timing, not an animated value.",
+  "timeline.tween.match_lines": "Shows thin lines on the canvas from points of the first key cel to the points they morph into on the next, one colour per shape pair, with ghosts of both key cels. Use them to see which parts travel where. Display only; nothing is saved.",
+  "timeline.tween.close": "Closes the Tween bar and hides its match lines and key cel ghosts. The tween itself is kept.",
+  "timeline.tween.view": "Properties shows object hierarchy and animated properties. Drawings shows drawing layers with cel previews. Timing shows compact drawing layers and tween spans without thumbnails. This changes only the Dope Sheet view.",
+  "timeline.tween.row_size": "Sets drawing row height to Small, Medium or Large. Medium and Large show cel thumbnails. Timing always uses compact rows.",
+  "timeline.tween.copy": "Copies the selected tween’s effective Ease In and Ease Out settings. Artwork, frame positions and Step are not copied.",
+  "timeline.tween.paste": "Applies copied Ease In and Ease Out to all selected tweens as independent values, replacing their easing links. Drawing contents, timing and Step stay unchanged.",
+  "timeline.tween.link": "Starts a source picker. Click another tween to make the selected tweens follow its Ease In and Ease Out. Escape cancels. Timing, Step and artwork stay independent.",
+  "timeline.tween.unlink": "Removes the easing source link from the selected tweens, preserving their current effective Ease In and Ease Out values.",
+  "timeline.tween.pick": "Pick the source tween for the selected targets. Click a tween span; press Escape to cancel."
+}

@@ -1,0 +1,12 @@
+{
+  "effect.item.flood_fill.islands": "What makes one island. Mask uses the pixels whose Source Channel is above Threshold; shapes touching only at a corner stay separate. Color joins touching pixels of similar color, so flat-colored artwork works without a mask. Transparent pixels never belong to an island. Steps when animated.",
+  "effect.item.flood_fill.source": "The channel of the input that Threshold reads in Mask mode: Luma (default) uses brightness, Alpha uses coverage, and the other entries use that color channel or property. Transparent pixels read zero. Steps when animated.",
+  "effect.item.flood_fill.threshold": "In Mask mode, pixels whose Source Channel is above this value form islands; the rest output black. Supports spatial Fields.",
+  "effect.item.flood_fill.color_tolerance": "In Color mode, the largest perceptual (OKLab) color difference between touching pixels of one island. Raise it to keep gradients or textured shapes together; lower it to split similar colors.",
+  "effect.item.flood_fill.minimum_area": "Islands smaller than this area, in local square units, join the black background. Use it to remove antialiasing crumbs and specks. Zero keeps every island.",
+  "effect.item.flood_fill.output": "The value each island gets. Random Gray: one gray per island (follow with Gradient Map for palette colors). Random Color: three random channels. Gradient: a 0 to 1 ramp across each island along Angle. Size: the square root of the island's area, the largest reading white. Center: the island's center as UV in red and green. Steps when animated.",
+  "effect.item.flood_fill.angle": "The direction of each island's Gradient ramp, in degrees. Each ramp spans its own island from black to white. Supports spatial Fields, read at each island's center.",
+  "effect.item.flood_fill.angle_variation": "Turns each island's Gradient by its own random angle up to plus or minus this many degrees. Supports spatial Fields, read at each island's center.",
+  "effect.item.flood_fill.seed": "Picks a different set of random values. An island keeps its value while its center stays put, at every zoom and export resolution and when other islands change. Steps when animated.",
+  "AddFloodFill": "Give every separate shape of the input its own value: a random gray or color, a ramp, its size or its center. Use it to vary each brick, plank or stone. Works on any object or earlier FX result and stays seamless inside Patterns."
+}

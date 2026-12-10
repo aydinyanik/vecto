@@ -1,0 +1,5 @@
+cgltf 1.15, unmodified header from approved Filament v1.71.5
+Filament commit b0f2090cccf3c11f524ed8053746aba3de6be199
+https://github.com/jkuhlmann/cgltf
+MIT license is included at the end of cgltf.h.
+SHA256 cgltf.h: e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec

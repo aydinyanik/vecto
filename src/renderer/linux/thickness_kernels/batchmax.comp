@@ -1,0 +1,25 @@
+#version 450
+// Exact early-out bound for the gather: max radius of each 256-piece batch of
+// the sorted list (stored in the free unsorted-piece buffer), then a suffix max.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=256) in;
+layout(constant_id=0) const uint SUFFIX=0u;
+shared float partial[256];
+void main() {
+  uint count=min(counters[1], pieceCapacity), batches=(count+255u)/256u;
+  if (SUFFIX!=0u) {
+    if (gl_LocalInvocationIndex!=0u) return;
+    float m=0;
+    for (int b=int(batches)-1; b>=0; --b) { m=max(m, uintBitsToFloat(pieces[b].x)); pieces[b].y=floatBitsToUint(m); }
+    return;
+  }
+  uint i=gl_WorkGroupID.x*256u+gl_LocalInvocationIndex;
+  partial[gl_LocalInvocationIndex]=i<count ? bounds[2u*i+1u].y : 0.;
+  barrier();
+  for (uint s=128u; s>0u; s>>=1u) {
+    if (gl_LocalInvocationIndex<s) partial[gl_LocalInvocationIndex]=max(partial[gl_LocalInvocationIndex], partial[gl_LocalInvocationIndex+s]);
+    barrier();
+  }
+  if (gl_LocalInvocationIndex==0u) pieces[gl_WorkGroupID.x].x=floatBitsToUint(partial[0]);
+}

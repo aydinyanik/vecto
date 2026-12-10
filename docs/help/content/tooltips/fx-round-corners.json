@@ -1,0 +1,6 @@
+{
+  "effect.item.round_corners.convex_radius": "Radius that rounds convex corners (tips) of the silhouette, in local units. Parts thinner than twice the radius vanish unless Keep Thin Parts is on. Zero leaves tips sharp. Supports spatial Fields.",
+  "effect.item.round_corners.concave_radius": "Radius that rounds concave corners (valleys) of the silhouette, in local units. Gaps narrower than twice the radius fill unless Keep Thin Parts is on. Zero leaves valleys sharp. Supports spatial Fields.",
+  "effect.item.round_corners.keep_thin_parts": "Keeps parts thinner than the radius: strokes and serifs stay instead of vanishing, and gaps at least half Concave Radius wide stay open, while their ends still round. Spikes and wedge-shaped valleys still round. Off rounds with the full radius everywhere. Steps when animated.",
+  "AddRoundCorners": "Round the sharp corners of the input's silhouette, like the Rounding modifier does for paths. Works on shapes, text, images with transparency and earlier FX results."
+}

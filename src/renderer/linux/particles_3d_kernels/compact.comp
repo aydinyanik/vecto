@@ -1,0 +1,52 @@
+#version 450
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer State {uint channels[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+// DrawIndirectCommand, one offset per block, then stable source indices.
+layout(set=0,binding=4,std430) buffer Live {uint live[];};
+// Trail histories: row 0 holds when a dead particle's trail has shrunk away (trails.comp).
+layout(set=0,binding=9,std430) readonly buffer Trails {uint trails[];};
+layout(push_constant) uniform Push {
+  vec4 x,y,w,depth,emission;
+  uvec4 ids; // capacity, source count, pass, reserved
+  vec4 clip,look; // look.x: also list dead slots whose trails remain.
+} p;
+shared uint prefix[256];
+uint scan(uint value) {
+  uint lane=gl_LocalInvocationID.x;
+  prefix[lane]=value;barrier();
+  for(uint stride=1;stride<256;stride*=2) {
+    uint add=lane>=stride?prefix[lane-stride]:0;
+    barrier();prefix[lane]+=add;barrier();
+  }
+  return prefix[lane]-value;
+}
+uint previewHash(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+void main() {
+  uint lane=gl_LocalInvocationID.x,block=gl_WorkGroupID.x;
+  uint blocks=(batches[0]+255u)/256u;
+  if(p.ids.z==1u) {
+    // Each lane owns a contiguous segment of block totals. At 10M there
+    // are at most 153 totals per lane; no serial million-particle scan.
+    uint span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0;
+    for(uint b=begin;b<end;++b)sum+=live[4u+b];
+    uint offset=scan(sum);
+    if(lane==255u) {live[0]=6;live[1]=offset+sum;live[2]=0;live[3]=0;}
+    for(uint b=begin;b<end;++b) {uint count=live[4u+b];live[4u+b]=offset;offset+=count;}
+    return;
+  }
+  uint i=block*256u+lane,alive=0;
+  if(i<batches[0]) {
+    float age=p.emission.x-uintBitsToFloat(channels[6u*p.ids.x+i]);
+    float life=uintBitsToFloat(channels[7u*p.ids.x+i]);
+    bool living=(channels[10u*p.ids.x+i]&2u)!=0u && age>=0 && age<life;
+    // Drawing lists dead particles whose trails remain; their bodies are skipped (tiles.comp).
+    bool trailing=p.look.x!=0 && !living && i<p.ids.y && age>=0 && p.emission.x<uintBitsToFloat(trails[i]);
+    alive=uint((living || trailing) &&
+        ((previewHash(channels[8u*p.ids.x+i])^previewHash(channels[9u*p.ids.x+i]))>>8)<p.ids.w);
+  }
+  uint offset=scan(alive);
+  if(p.ids.z==0u) {
+    if(lane==255u)live[4u+block]=offset+alive;
+  } else if(alive!=0u)live[4u+blocks+live[4u+block]+offset]=i;
+}

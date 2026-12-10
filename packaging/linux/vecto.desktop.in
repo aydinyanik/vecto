@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vecto
+Comment=Vector design and motion
+Exec=Vecto %U
+Icon=vecto
+Terminal=false
+Categories=Graphics;2DGraphics;VectorGraphics;
+StartupWMClass=Vecto

@@ -1,0 +1,7 @@
+// PROFILE_FIELD(address, member, minimum, maximum)
+PROFILE_FIELD("position", position, 0.0, 1.0)
+PROFILE_FIELD("value", value, minimum, maximum)
+PROFILE_FIELD("in.x", in_handle.x, -1.0, 0.0)
+PROFILE_FIELD("in.y", in_handle.y, -handle_extent, handle_extent)
+PROFILE_FIELD("out.x", out_handle.x, 0.0, 1.0)
+PROFILE_FIELD("out.y", out_handle.y, -handle_extent, handle_extent)

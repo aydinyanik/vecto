@@ -1,0 +1,11 @@
+// Member, label, minimum, maximum, default, integral.
+VECTO_CIRCLE_NUMBER(count, "Maximum Circles", 1, 2000, 200, true)
+VECTO_CIRCLE_NUMBER(nesting_depth, "Nesting Depth", 0, 6, 1, true)
+VECTO_CIRCLE_NUMBER(maximum_radius, "Maximum Radius", .01, 100000, 30, false)
+VECTO_CIRCLE_NUMBER(minimum_radius, "Minimum Radius", .01, 100000, 5, false)
+VECTO_CIRCLE_NUMBER(size_bias, "Size Bias", -1, 1, 0, false)
+VECTO_CIRCLE_NUMBER(gap, "Circle Gap", 0, 100000, 0, false)
+VECTO_CIRCLE_NUMBER(margin, "Boundary Margin", 0, 100000, 0, false)
+VECTO_CIRCLE_NUMBER(seed, "Layout Seed", 0, 2147483647, 1, true)
+VECTO_CIRCLE_NUMBER(boundary_bias, "Boundary Bias", -1, 1, 0, false)
+VECTO_CIRCLE_NUMBER(source_seed, "Source Seed", 0, 2147483647, 1, true)

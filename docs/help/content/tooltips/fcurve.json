@@ -1,0 +1,14 @@
+{
+  "timeline.fcurve.zero_length": "Collapse both tangent handles of selected keys to zero length (L). Key times and values stay unchanged.",
+  "timeline.fcurve.zero_angle": "Flatten both tangents of selected keys to horizontal by setting their slopes to zero (0). Key times and values stay unchanged.",
+  "timeline.fcurve.frame_selected": "Fit the F-curve view to the selected keys, or to the selected tracks when no key is selected (S). This changes the view without editing the animation.",
+  "timeline.fcurve.frame_all": "Fit the F-curve view to all displayed curves (H). This changes the view without editing the animation.",
+  "timeline.fcurve.speed": "Show absolute rate of change behind the curves in units per second, using a separate automatic scale. Instantaneous jumps are omitted. Toggle off to hide the speed graph.",
+  "timeline.fcurve.motion": "Open the Motion panel to choose or edit procedural motion on the selected key side. The icon is highlighted when that side of the selected keys contains motion.",
+  "timeline.fcurve.remove_motion": "Remove procedural motion from the selected key side, retaining the other side, keyframes and original tangents. Available only when that side contains motion.",
+  "timeline.fcurve.motion_side": "Choose the intervals affected by Motion and Remove Motion: Incoming runs from the previous key to the selected key; Outgoing runs to the next key; Both targets both neighboring intervals.",
+  "timeline.fcurve.bake_motion": "Preview conversion of motion in the chosen key-side intervals to editable subframe keys. Review accuracy, both endpoint profiles and connected tails before applying. Undo restores the procedural motion.",
+  "timeline.fcurve.break_handles": "Make the selected numeric keys\u2019 incoming and outgoing tangent handles independent. Subsequent dragging can change either direction separately. Key times and values stay unchanged.",
+  "timeline.fcurve.link_handles": "Align the selected numeric keys\u2019 incoming and outgoing tangent directions using the outgoing slope, while retaining their independent handle lengths. Key times and values stay unchanged.",
+  "timeline.fcurve.symmetrize_handles": "Make the selected numeric keys\u2019 handles equal and opposite in frame/value space. This links their direction and balances their lengths, including across unequal neighboring frame spans."
+}

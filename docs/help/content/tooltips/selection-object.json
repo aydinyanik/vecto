@@ -1,0 +1,11 @@
+{
+  "selection.include": "Each row includes objects matching its hierarchy path. Use / between levels, * for characters, ? for one character, and ** for descendant levels. For example MyGroup/*rectangle. Add Rule creates another editable row. Valid edits update the list and generators while typing; Enter or focus leave commits one undo step, and Escape cancels.",
+  "selection.exclude": "Each row removes matching paths from the member list using / between hierarchy levels. Add Rule adds an exclusion; Remove deletes only that row. A matched ancestor still supplies its complete hierarchy, so excluding a descendant does not prune it. Valid rules preview while typing; Enter commits and Escape cancels.",
+  "selection.members": "Live matched object paths. Hierarchy roots are independent sources; descendants already included by a matched ancestor are not cloned again. Collections themselves are omitted. Select rows to choose which members Select Members will select.",
+  "selection.select_members": "Select the highlighted result rows in the document, or all resolved members when no rows are highlighted. This does not change the rules.",
+  "CreateSelectionObject": "Create a non-rendering object collection using hierarchy paths and wildcards. Shift creates a child, Alt a parent and Ctrl a sibling. Put the collection under a Cloner to supply sources without moving the matched artwork.",
+  "selection.effective_sources": "Source hierarchies after expanding Selection Object children. Matched descendants are included through their ancestor once. Duplicate roots and cyclic references are omitted; ordinary source children still participate.",
+  "selection.add_rule": "Add a new rule row to this Include or Exclude list and focus its path editor. The blank row is a draft until you enter a rule; up to 128 rules are allowed per list.",
+  "selection.remove_rule": "Remove this rule from its Include or Exclude list in one undoable edit. Other rules remain unchanged and resolved members update immediately.",
+  "CreateSelectionObjectFromSelection": "Create a non-rendering Selection Object with path rules for the selected hierarchy roots. Leaves source artwork in place and selects the new collection. Undo removes the collection in one step. Rules remain name-based, so identical paths can match more than one object."
+}

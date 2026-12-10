@@ -1,0 +1,17 @@
+[package]
+name = "vecto-svg-bridge"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+resvg = "=0.45.1"
+
+# The font directories fontdb reads from fontconfig, for the import font cache's change check.
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))'.dependencies]
+fontconfig-parser = "=0.5.8"

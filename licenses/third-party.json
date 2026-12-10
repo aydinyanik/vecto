@@ -1,0 +1,1577 @@
+[
+  {
+    "id": "adler2",
+    "name": "adler2",
+    "version": "2.0.1",
+    "license": "0BSD OR MIT OR Apache-2.0",
+    "homepage": "https://github.com/oyvindln/adler2",
+    "files": [
+      "third-party/adler2/LICENSE-0BSD",
+      "third-party/adler2/LICENSE-APACHE",
+      "third-party/adler2/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "alembic",
+    "name": "Alembic",
+    "version": "1.8.9",
+    "license": "BSD-3-Clause",
+    "homepage": "https://www.alembic.io",
+    "files": [
+      "third-party/alembic/LICENSE.txt"
+    ]
+  },
+  {
+    "id": "arrayref",
+    "name": "arrayref",
+    "version": "0.3.9",
+    "license": "BSD-2-Clause",
+    "homepage": "https://github.com/droundy/arrayref",
+    "files": [
+      "third-party/arrayref/LICENSE"
+    ]
+  },
+  {
+    "id": "arrayvec",
+    "name": "arrayvec",
+    "version": "0.7.8",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/bluss/arrayvec",
+    "files": [
+      "third-party/arrayvec/LICENSE-APACHE",
+      "third-party/arrayvec/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "base64",
+    "name": "base64",
+    "version": "0.22.1",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/marshallpierce/rust-base64",
+    "files": [
+      "third-party/base64/LICENSE-APACHE",
+      "third-party/base64/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "bitflags-1.3.2",
+    "name": "bitflags",
+    "version": "1.3.2",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/bitflags/bitflags",
+    "files": [
+      "third-party/bitflags-1.3.2/LICENSE-APACHE",
+      "third-party/bitflags-1.3.2/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "bitflags-2.13.1",
+    "name": "bitflags",
+    "version": "2.13.1",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/bitflags/bitflags",
+    "files": [
+      "third-party/bitflags-2.13.1/LICENSE-APACHE",
+      "third-party/bitflags-2.13.1/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "box2d",
+    "name": "Box2D",
+    "version": "3.1.1",
+    "license": "MIT",
+    "homepage": "https://box2d.org",
+    "files": [
+      "Box2D-MIT.txt"
+    ]
+  },
+  {
+    "id": "bytemuck",
+    "name": "bytemuck",
+    "version": "1.25.2",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "homepage": "https://github.com/Lokathor/bytemuck",
+    "files": [
+      "third-party/bytemuck/LICENSE-APACHE",
+      "third-party/bytemuck/LICENSE-MIT",
+      "third-party/bytemuck/LICENSE-ZLIB"
+    ]
+  },
+  {
+    "id": "byteorder-lite",
+    "name": "byteorder-lite",
+    "version": "0.1.0",
+    "license": "Unlicense OR MIT",
+    "homepage": "https://github.com/image-rs/byteorder-lite",
+    "files": [
+      "third-party/byteorder-lite/LICENSE-MIT",
+      "third-party/byteorder-lite/UNLICENSE"
+    ]
+  },
+  {
+    "id": "cfg-if",
+    "name": "cfg-if",
+    "version": "1.0.4",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/rust-lang/cfg-if",
+    "files": [
+      "third-party/cfg-if/LICENSE-APACHE",
+      "third-party/cfg-if/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "color_quant",
+    "name": "color_quant",
+    "version": "1.1.0",
+    "license": "MIT",
+    "homepage": "https://github.com/image-rs/color_quant.git",
+    "files": [
+      "third-party/color_quant/LICENSE"
+    ]
+  },
+  {
+    "id": "core_maths",
+    "name": "core_maths",
+    "version": "0.1.1",
+    "license": "MIT",
+    "homepage": "https://github.com/robertbastian/core_maths",
+    "files": [
+      "third-party/core_maths/LICENSE"
+    ]
+  },
+  {
+    "id": "crc32fast",
+    "name": "crc32fast",
+    "version": "1.5.2",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/srijs/rust-crc32fast",
+    "files": [
+      "third-party/crc32fast/LICENSE-APACHE",
+      "third-party/crc32fast/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "cycles-sampling",
+    "name": "Cycles Sobol-Burley sampling",
+    "version": "unspecified",
+    "license": "Apache-2.0",
+    "homepage": "https://www.cycles-renderer.org",
+    "files": [
+      "Cycles-Sampling-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "data-url",
+    "name": "data-url",
+    "version": "0.3.2",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/servo/rust-url",
+    "files": [
+      "third-party/data-url/LICENSE-APACHE",
+      "third-party/data-url/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "dlib",
+    "name": "dlib",
+    "version": "0.5.3",
+    "license": "MIT",
+    "homepage": "https://github.com/elinorbgr/dlib",
+    "files": [
+      "third-party/dlib/LICENSE.txt"
+    ]
+  },
+  {
+    "id": "expat",
+    "name": "Expat",
+    "version": "2.7.2",
+    "license": "MIT",
+    "homepage": "https://libexpat.github.io",
+    "files": [
+      "third-party/expat/COPYING"
+    ]
+  },
+  {
+    "id": "fdeflate",
+    "name": "fdeflate",
+    "version": "0.3.7",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/image-rs/fdeflate",
+    "files": [
+      "third-party/fdeflate/LICENSE-APACHE",
+      "third-party/fdeflate/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "ffmpeg",
+    "name": "FFmpeg",
+    "version": "9.0.2",
+    "license": "LGPL-2.1-or-later",
+    "homepage": "https://ffmpeg.org",
+    "files": [
+      "third-party/ffmpeg/LICENSE.md",
+      "third-party/ffmpeg/COPYING.LGPLv2.1"
+    ]
+  },
+  {
+    "id": "flate2",
+    "name": "flate2",
+    "version": "1.1.10",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/rust-lang/flate2-rs",
+    "files": [
+      "third-party/flate2/LICENSE-APACHE",
+      "third-party/flate2/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "float-cmp",
+    "name": "float-cmp",
+    "version": "0.9.0",
+    "license": "MIT",
+    "homepage": "https://github.com/mikedilger/float-cmp",
+    "files": [
+      "third-party/float-cmp/LICENSE"
+    ]
+  },
+  {
+    "id": "fmt",
+    "name": "fmt",
+    "version": "12.1.0",
+    "license": "MIT",
+    "homepage": "https://fmt.dev",
+    "files": [
+      "third-party/fmt/LICENSE"
+    ]
+  },
+  {
+    "id": "foldhash",
+    "name": "foldhash",
+    "version": "0.2.0",
+    "license": "Zlib",
+    "homepage": "https://github.com/orlp/foldhash",
+    "files": [
+      "third-party/foldhash/LICENSE"
+    ]
+  },
+  {
+    "id": "font-types",
+    "name": "font-types",
+    "version": "0.12.4",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/googlefonts/fontations",
+    "files": [
+      "third-party/font-types/LICENSE-APACHE",
+      "third-party/font-types/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "fontconfig-parser",
+    "name": "fontconfig-parser",
+    "version": "0.5.8",
+    "license": "MIT",
+    "homepage": "https://github.com/Riey/fontconfig-parser",
+    "files": [
+      "third-party/fontconfig-parser/LICENSE"
+    ]
+  },
+  {
+    "id": "fontdb",
+    "name": "fontdb",
+    "version": "0.23.0",
+    "license": "MIT",
+    "homepage": "https://github.com/RazrFalcon/fontdb",
+    "files": [
+      "third-party/fontdb/LICENSE"
+    ]
+  },
+  {
+    "id": "fontique",
+    "name": "fontique",
+    "version": "0.11.1",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/parley",
+    "files": [
+      "third-party/fontique/LICENSE-APACHE",
+      "third-party/fontique/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "gif",
+    "name": "gif",
+    "version": "0.13.3",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/image-rs/image-gif",
+    "files": [
+      "third-party/gif/LICENSE-APACHE",
+      "third-party/gif/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "harfrust",
+    "name": "harfrust",
+    "version": "0.12.0",
+    "license": "MIT",
+    "homepage": "https://github.com/harfbuzz/harfrust",
+    "files": [
+      "third-party/harfrust/LICENSE"
+    ]
+  },
+  {
+    "id": "hashbrown",
+    "name": "hashbrown",
+    "version": "0.17.1",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/rust-lang/hashbrown",
+    "files": [
+      "third-party/hashbrown/LICENSE-APACHE",
+      "third-party/hashbrown/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "hatviz",
+    "name": "hatviz (hat tiling substitution)",
+    "version": "unspecified",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/isohedral/hatviz",
+    "files": [
+      "hatviz-BSD-3-Clause.txt"
+    ]
+  },
+  {
+    "id": "icu_collections",
+    "name": "icu_collections",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_collections/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_locale_core",
+    "name": "icu_locale_core",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_locale_core/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_locale_fallback",
+    "name": "icu_locale_fallback",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_locale_fallback/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_locale_fallback_data",
+    "name": "icu_locale_fallback_data",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_locale_fallback_data/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_normalizer",
+    "name": "icu_normalizer",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_normalizer/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_normalizer_data",
+    "name": "icu_normalizer_data",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_normalizer_data/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_properties",
+    "name": "icu_properties",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_properties/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_properties_data",
+    "name": "icu_properties_data",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_properties_data/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_provider",
+    "name": "icu_provider",
+    "version": "2.3.1",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_provider/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_segmenter",
+    "name": "icu_segmenter",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_segmenter/LICENSE"
+    ]
+  },
+  {
+    "id": "icu_segmenter_data",
+    "name": "icu_segmenter_data",
+    "version": "2.3.0",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/icu_segmenter_data/LICENSE"
+    ]
+  },
+  {
+    "id": "image-webp",
+    "name": "image-webp",
+    "version": "0.2.4",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/image-rs/image-webp",
+    "files": [
+      "third-party/image-webp/LICENSE-APACHE",
+      "third-party/image-webp/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "imagesize",
+    "name": "imagesize",
+    "version": "0.13.0",
+    "license": "MIT",
+    "homepage": "https://github.com/Roughsketch/imagesize",
+    "files": [
+      "third-party/imagesize/LICENSE"
+    ]
+  },
+  {
+    "id": "imath",
+    "name": "Imath",
+    "version": "3.2.1",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/AcademySoftwareFoundation/Imath",
+    "files": [
+      "third-party/imath/LICENSE.md"
+    ]
+  },
+  {
+    "id": "embree",
+    "name": "Intel Embree",
+    "version": "4.4.1",
+    "license": "Apache-2.0",
+    "homepage": "https://www.embree.org",
+    "files": [
+      "third-party/embree/LICENSE.txt",
+      "third-party/embree/third-party-programs.txt"
+    ]
+  },
+  {
+    "id": "oidn",
+    "name": "Intel Open Image Denoise",
+    "version": "2.5.1",
+    "license": "Apache-2.0",
+    "homepage": "https://www.openimagedenoise.org",
+    "files": [
+      "third-party/oidn/LICENSE.txt",
+      "third-party/oidn/third-party-programs.txt"
+    ]
+  },
+  {
+    "id": "kurbo",
+    "name": "kurbo",
+    "version": "0.11.3",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/kurbo",
+    "files": [
+      "third-party/kurbo/LICENSE-APACHE",
+      "third-party/kurbo/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "libaom",
+    "name": "libaom (AV1 Codec Library)",
+    "version": "3.12.1",
+    "license": "BSD-2-Clause AND LicenseRef-AOM-Patent-License-1.0",
+    "homepage": "https://aomedia.googlesource.com/aom",
+    "files": [
+      "third-party/libaom/LICENSE",
+      "third-party/libaom/PATENTS"
+    ]
+  },
+  {
+    "id": "libc",
+    "name": "libc",
+    "version": "0.2.189",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/rust-lang/libc",
+    "files": [
+      "third-party/libc/LICENSE-APACHE",
+      "third-party/libc/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "libdeflate",
+    "name": "libdeflate",
+    "version": "1.25",
+    "license": "MIT",
+    "homepage": "https://github.com/ebiggers/libdeflate",
+    "files": [
+      "third-party/libdeflate/COPYING"
+    ]
+  },
+  {
+    "id": "libjpeg-turbo",
+    "name": "libjpeg-turbo",
+    "version": "3.1.4.1",
+    "license": "IJG AND BSD-3-Clause AND Zlib",
+    "homepage": "https://libjpeg-turbo.org",
+    "files": [
+      "third-party/libjpeg-turbo/LICENSE.md",
+      "third-party/libjpeg-turbo/README.ijg"
+    ]
+  },
+  {
+    "id": "libloading",
+    "name": "libloading",
+    "version": "0.8.9",
+    "license": "ISC",
+    "homepage": "https://github.com/nagisa/rust_libloading/",
+    "files": [
+      "third-party/libloading/LICENSE"
+    ]
+  },
+  {
+    "id": "libm",
+    "name": "libm",
+    "version": "0.2.16",
+    "license": "MIT",
+    "homepage": "https://github.com/rust-lang/compiler-builtins",
+    "files": [
+      "third-party/libm/LICENSE.txt"
+    ]
+  },
+  {
+    "id": "libpng",
+    "name": "libpng",
+    "version": "1.6.58",
+    "license": "libpng-2.0",
+    "homepage": "https://www.libpng.org/pub/png/libpng.html",
+    "files": [
+      "third-party/libpng/LICENSE"
+    ]
+  },
+  {
+    "id": "libtiff",
+    "name": "LibTIFF",
+    "version": "4.7.1",
+    "license": "libtiff",
+    "homepage": "https://libtiff.gitlab.io/libtiff/",
+    "files": [
+      "third-party/libtiff/LICENSE.md"
+    ]
+  },
+  {
+    "id": "libwebp",
+    "name": "libwebp",
+    "version": "1.6.0",
+    "license": "BSD-3-Clause",
+    "homepage": "https://chromium.googlesource.com/webm/libwebp",
+    "files": [
+      "third-party/libwebp/COPYING",
+      "third-party/libwebp/PATENTS"
+    ]
+  },
+  {
+    "id": "linebender_resource_handle",
+    "name": "linebender_resource_handle",
+    "version": "0.1.1",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/raw_resource_handle",
+    "files": [
+      "third-party/linebender_resource_handle/LICENSE-APACHE",
+      "third-party/linebender_resource_handle/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "litemap",
+    "name": "litemap",
+    "version": "0.8.3",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/litemap/LICENSE"
+    ]
+  },
+  {
+    "id": "little-cms",
+    "name": "Little CMS",
+    "version": "2.19.1",
+    "license": "MIT",
+    "homepage": "https://www.littlecms.com",
+    "files": [
+      "third-party/little-cms/LICENSE"
+    ]
+  },
+  {
+    "id": "log",
+    "name": "log",
+    "version": "0.4.34",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/rust-lang/log",
+    "files": [
+      "third-party/log/LICENSE-APACHE",
+      "third-party/log/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "lottie-web",
+    "name": "lottie-web",
+    "version": "5.13.0",
+    "license": "MIT",
+    "homepage": "https://github.com/airbnb/lottie-web",
+    "files": [
+      "lottie-web-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "lucide",
+    "name": "Lucide icons",
+    "version": "1.35.0",
+    "license": "ISC",
+    "homepage": "https://lucide.dev",
+    "files": [
+      "third-party/lucide/LICENSE.txt"
+    ]
+  },
+  {
+    "id": "mapbox-earcut",
+    "name": "Mapbox earcut",
+    "version": "Qt 6.8.4 qtdoc copy",
+    "license": "ISC",
+    "homepage": "https://github.com/mapbox/earcut.hpp",
+    "files": [
+      "Mapbox-earcut-ISC.txt"
+    ]
+  },
+  {
+    "id": "memmap2",
+    "name": "memmap2",
+    "version": "0.9.11",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/RazrFalcon/memmap2-rs",
+    "files": [
+      "third-party/memmap2/LICENSE-APACHE",
+      "third-party/memmap2/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "miniz_oxide-0.8.9",
+    "name": "miniz_oxide",
+    "version": "0.8.9",
+    "license": "MIT OR Zlib OR Apache-2.0",
+    "homepage": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+    "files": [
+      "third-party/miniz_oxide-0.8.9/LICENSE",
+      "third-party/miniz_oxide-0.8.9/LICENSE-APACHE.md",
+      "third-party/miniz_oxide-0.8.9/LICENSE-MIT.md",
+      "third-party/miniz_oxide-0.8.9/LICENSE-ZLIB.md"
+    ]
+  },
+  {
+    "id": "miniz_oxide-0.9.1",
+    "name": "miniz_oxide",
+    "version": "0.9.1",
+    "license": "MIT OR Zlib OR Apache-2.0",
+    "homepage": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+    "files": [
+      "third-party/miniz_oxide-0.9.1/LICENSE",
+      "third-party/miniz_oxide-0.9.1/LICENSE-APACHE.md",
+      "third-party/miniz_oxide-0.9.1/LICENSE-MIT.md",
+      "third-party/miniz_oxide-0.9.1/LICENSE-ZLIB.md"
+    ]
+  },
+  {
+    "id": "minizip-ng",
+    "name": "minizip-ng",
+    "version": "4.0.10",
+    "license": "Zlib",
+    "homepage": "https://github.com/zlib-ng/minizip-ng",
+    "files": [
+      "third-party/minizip-ng/LICENSE"
+    ]
+  },
+  {
+    "id": "noto-sans",
+    "name": "Noto Sans and Noto Sans Arabic fonts",
+    "version": "2.008 / 2.009",
+    "license": "OFL-1.1",
+    "homepage": "https://notofonts.github.io",
+    "files": [
+      "third-party/noto-sans/OFL.txt"
+    ]
+  },
+  {
+    "id": "cuda",
+    "name": "NVIDIA CUDA Toolkit (headers and compiled device code)",
+    "version": "13.0",
+    "license": "LicenseRef-NVIDIA-CUDA-EULA",
+    "homepage": "https://developer.nvidia.com/cuda-toolkit",
+    "files": [
+      "third-party/cuda/LICENSE"
+    ]
+  },
+  {
+    "id": "optix",
+    "name": "NVIDIA OptiX SDK headers",
+    "version": "9.0.0 (optix-dev fff65c2a)",
+    "license": "LicenseRef-NVIDIA-OptiX-SDK",
+    "homepage": "https://developer.nvidia.com/rtx/ray-tracing/optix",
+    "files": [
+      "third-party/optix/LICENSE.txt",
+      "third-party/optix/license_info.txt"
+    ]
+  },
+  {
+    "id": "once_cell",
+    "name": "once_cell",
+    "version": "1.21.4",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/matklad/once_cell",
+    "files": [
+      "third-party/once_cell/LICENSE-APACHE",
+      "third-party/once_cell/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "onetbb",
+    "name": "oneAPI Threading Building Blocks (oneTBB)",
+    "version": "2022.3.0 / libtbb.so.12.17",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/uxlfoundation/oneTBB",
+    "files": [
+      "third-party/onetbb/third-party-programs-oneTBB.txt",
+      "third-party/onetbb/third-party-programs-TBB.txt"
+    ]
+  },
+  {
+    "id": "onnxruntime-headers",
+    "name": "ONNX Runtime (C API headers)",
+    "version": "1.23.2",
+    "license": "MIT",
+    "homepage": "https://onnxruntime.ai",
+    "files": [
+      "third-party/onnxruntime-headers/LICENSE"
+    ]
+  },
+  {
+    "id": "opencolorio",
+    "name": "OpenColorIO",
+    "version": "2.5.2",
+    "license": "BSD-3-Clause",
+    "homepage": "https://opencolorio.org",
+    "files": [
+      "third-party/opencolorio/LICENSE"
+    ]
+  },
+  {
+    "id": "opencv",
+    "name": "OpenCV",
+    "version": "4.12.0",
+    "license": "Apache-2.0 AND BSD-3-Clause",
+    "homepage": "https://opencv.org",
+    "files": [
+      "third-party/opencv/LICENSE",
+      "third-party/opencv/SoftFloat-COPYING.txt",
+      "third-party/opencv/mscr-chi_table_LICENSE.txt",
+      "third-party/opencv/flann-general.h",
+      "third-party/opencv/source-attributions.txt"
+    ]
+  },
+  {
+    "id": "openexr",
+    "name": "OpenEXR",
+    "version": "3.4.13",
+    "license": "BSD-3-Clause",
+    "homepage": "https://openexr.com",
+    "files": [
+      "third-party/openexr/LICENSE.md",
+      "third-party/openexr/PATENTS"
+    ]
+  },
+  {
+    "id": "glm",
+    "name": "OpenGL Mathematics (GLM)",
+    "version": "1.0.1",
+    "license": "MIT",
+    "homepage": "https://github.com/g-truc/glm",
+    "files": [
+      "third-party/glm/copying.txt"
+    ]
+  },
+  {
+    "id": "openimageio",
+    "name": "OpenImageIO",
+    "version": "3.1.17.0",
+    "license": "Apache-2.0",
+    "homepage": "https://openimageio.org",
+    "files": [
+      "third-party/openimageio/LICENSE.md",
+      "third-party/openimageio/THIRD-PARTY.md"
+    ]
+  },
+  {
+    "id": "openjpeg",
+    "name": "OpenJPEG",
+    "version": "2.5.4",
+    "license": "BSD-2-Clause",
+    "homepage": "https://www.openjpeg.org",
+    "files": [
+      "third-party/openjpeg/LICENSE"
+    ]
+  },
+  {
+    "id": "openjph",
+    "name": "OpenJPH",
+    "version": "0.26.3",
+    "license": "BSD-2-Clause",
+    "homepage": "https://github.com/aous72/OpenJPH",
+    "files": [
+      "third-party/openjph/LICENSE"
+    ]
+  },
+  {
+    "id": "openpbr-bsdf",
+    "name": "OpenPBR BSDF",
+    "version": "c91aad1d",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/adobe/openpbr-bsdf",
+    "files": [
+      "third-party/openpbr-bsdf/LICENSE"
+    ]
+  },
+  {
+    "id": "opentimelineio",
+    "name": "OpenTimelineIO",
+    "version": "0.18.1",
+    "license": "Apache-2.0",
+    "homepage": "https://opentimeline.io",
+    "files": [
+      "third-party/opentimelineio/LICENSE.txt",
+      "third-party/opentimelineio/NOTICE.txt"
+    ]
+  },
+  {
+    "id": "opus",
+    "name": "Opus",
+    "version": "1.6.1",
+    "license": "BSD-3-Clause",
+    "homepage": "https://opus-codec.org",
+    "files": [
+      "third-party/opus/COPYING"
+    ]
+  },
+  {
+    "id": "parlance",
+    "name": "parlance",
+    "version": "0.1.0",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/parley",
+    "files": [
+      "third-party/parlance/LICENSE-APACHE",
+      "third-party/parlance/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "parley",
+    "name": "parley",
+    "version": "0.11.1",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/parley",
+    "files": [
+      "third-party/parley/LICENSE-APACHE",
+      "third-party/parley/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "parley_data",
+    "name": "parley_data",
+    "version": "0.11.1",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/parley",
+    "files": [
+      "third-party/parley_data/LICENSE-APACHE",
+      "third-party/parley_data/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "phacelle-noise",
+    "name": "Phacelle Noise",
+    "version": "unspecified",
+    "license": "MPL-2.0",
+    "homepage": "https://www.shadertoy.com/view/t3KczR",
+    "files": [
+      "third-party/phacelle-noise/NOTICE.txt",
+      "third-party/phacelle-noise/MPL-2.0.txt"
+    ]
+  },
+  {
+    "id": "pico-args",
+    "name": "pico-args",
+    "version": "0.5.0",
+    "license": "MIT",
+    "homepage": "https://github.com/RazrFalcon/pico-args",
+    "files": [
+      "third-party/pico-args/LICENSE"
+    ]
+  },
+  {
+    "id": "png",
+    "name": "png",
+    "version": "0.17.16",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/image-rs/image-png",
+    "files": [
+      "third-party/png/LICENSE-APACHE",
+      "third-party/png/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "potential_utf",
+    "name": "potential_utf",
+    "version": "0.1.6",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/potential_utf/LICENSE"
+    ]
+  },
+  {
+    "id": "pystring",
+    "name": "pystring",
+    "version": "1.1.4",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/imageworks/pystring",
+    "files": [
+      "third-party/pystring/LICENSE"
+    ]
+  },
+  {
+    "id": "qr-code-generator",
+    "name": "QR Code generator library (Nayuki)",
+    "version": "1.8.0",
+    "license": "MIT",
+    "homepage": "https://www.nayuki.io/page/qr-code-generator-library",
+    "files": [
+      "Nayuki-QR-Code-MIT.txt"
+    ]
+  },
+  {
+    "id": "qt",
+    "name": "Qt",
+    "version": "6.8.4",
+    "license": "LGPL-3.0-only",
+    "homepage": "https://www.qt.io",
+    "files": [
+      "third-party/qt/LGPL-3.0-only.txt",
+      "third-party/qt/GPL-3.0-only.txt"
+    ]
+  },
+  {
+    "id": "quick-error",
+    "name": "quick-error",
+    "version": "2.0.1",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/tailhook/quick-error",
+    "files": [
+      "third-party/quick-error/LICENSE-APACHE",
+      "third-party/quick-error/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "rapidjson",
+    "name": "RapidJSON",
+    "version": "24b5e7a8",
+    "license": "MIT",
+    "homepage": "https://rapidjson.org",
+    "files": [
+      "third-party/rapidjson/license.txt"
+    ]
+  },
+  {
+    "id": "read-fonts",
+    "name": "read-fonts",
+    "version": "0.41.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/googlefonts/fontations",
+    "files": [
+      "third-party/read-fonts/LICENSE-APACHE",
+      "third-party/read-fonts/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "resvg",
+    "name": "resvg",
+    "version": "0.45.1",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/resvg",
+    "files": [
+      "third-party/resvg/LICENSE-APACHE",
+      "resvg-MIT.txt"
+    ]
+  },
+  {
+    "id": "rgb",
+    "name": "rgb",
+    "version": "0.8.53",
+    "license": "MIT",
+    "homepage": "https://github.com/kornelski/rust-rgb",
+    "files": [
+      "third-party/rgb/LICENSE"
+    ]
+  },
+  {
+    "id": "robin-map",
+    "name": "robin-map",
+    "version": "1.4.0",
+    "license": "MIT",
+    "homepage": "https://github.com/Tessil/robin-map",
+    "files": [
+      "third-party/robin-map/LICENSE"
+    ]
+  },
+  {
+    "id": "roxmltree",
+    "name": "roxmltree",
+    "version": "0.20.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/RazrFalcon/roxmltree",
+    "files": [
+      "third-party/roxmltree/LICENSE-APACHE",
+      "third-party/roxmltree/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "rust-std",
+    "name": "Rust standard library",
+    "version": "1.88.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://www.rust-lang.org",
+    "files": [
+      "third-party/rust-std/MIT.txt",
+      "third-party/rust-std/Apache-2.0.txt",
+      "third-party/rust-std/COPYRIGHT-library.html"
+    ]
+  },
+  {
+    "id": "rustybuzz",
+    "name": "rustybuzz",
+    "version": "0.20.1",
+    "license": "MIT",
+    "homepage": "https://github.com/harfbuzz/rustybuzz",
+    "files": [
+      "third-party/rustybuzz/LICENSE"
+    ]
+  },
+  {
+    "id": "siglip2",
+    "name": "SigLIP 2 (bundled tag embeddings)",
+    "version": "siglip2-base-patch16-224",
+    "license": "Apache-2.0",
+    "homepage": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX",
+    "files": [
+      "third-party/siglip2/MODEL-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "simd-adler32",
+    "name": "simd-adler32",
+    "version": "0.3.10",
+    "license": "MIT",
+    "homepage": "https://github.com/mcountryman/simd-adler32",
+    "files": [
+      "third-party/simd-adler32/LICENSE.md"
+    ]
+  },
+  {
+    "id": "simplecss",
+    "name": "simplecss",
+    "version": "0.2.2",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/simplecss",
+    "files": [
+      "third-party/simplecss/LICENSE-APACHE",
+      "third-party/simplecss/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "siphasher",
+    "name": "siphasher",
+    "version": "1.0.3",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/jedisct1/rust-siphash",
+    "files": [
+      "third-party/siphasher/COPYING"
+    ]
+  },
+  {
+    "id": "skia",
+    "name": "Skia",
+    "version": "m152 (b6d10629)",
+    "license": "BSD-3-Clause",
+    "homepage": "https://skia.org",
+    "files": [
+      "third-party/skia/LICENSE"
+    ]
+  },
+  {
+    "id": "skrifa",
+    "name": "skrifa",
+    "version": "0.44.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/googlefonts/fontations",
+    "files": [
+      "third-party/skrifa/LICENSE-APACHE",
+      "third-party/skrifa/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "slotmap",
+    "name": "slotmap",
+    "version": "1.1.1",
+    "license": "Zlib",
+    "homepage": "https://github.com/orlp/slotmap",
+    "files": [
+      "third-party/slotmap/LICENSE"
+    ]
+  },
+  {
+    "id": "smaa",
+    "name": "SMAA (lookup tables)",
+    "version": "71c806a8",
+    "license": "MIT",
+    "homepage": "https://github.com/iryoku/smaa",
+    "files": [
+      "third-party/smaa/LICENSE.txt"
+    ]
+  },
+  {
+    "id": "smallvec",
+    "name": "smallvec",
+    "version": "1.15.2",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/servo/rust-smallvec",
+    "files": [
+      "third-party/smallvec/LICENSE-APACHE",
+      "third-party/smallvec/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "spectral-js",
+    "name": "Spectral.js (reflectance data)",
+    "version": "b5356024",
+    "license": "MIT",
+    "homepage": "https://github.com/rvanwijnen/spectral.js",
+    "files": [
+      "spectral.js-MIT.txt"
+    ]
+  },
+  {
+    "id": "stable_deref_trait",
+    "name": "stable_deref_trait",
+    "version": "1.2.1",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/storyyeller/stable_deref_trait",
+    "files": [
+      "third-party/stable_deref_trait/LICENSE-APACHE",
+      "third-party/stable_deref_trait/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "strict-num",
+    "name": "strict-num",
+    "version": "0.1.1",
+    "license": "MIT",
+    "homepage": "https://github.com/RazrFalcon/strict-num",
+    "files": [
+      "third-party/strict-num/LICENSE"
+    ]
+  },
+  {
+    "id": "svgtypes",
+    "name": "svgtypes",
+    "version": "0.15.3",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/svgtypes",
+    "files": [
+      "third-party/svgtypes/LICENSE-APACHE",
+      "third-party/svgtypes/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "tailwindcss-palette",
+    "name": "Tailwind CSS (color palette values)",
+    "version": "unspecified",
+    "license": "MIT",
+    "homepage": "https://tailwindcss.com",
+    "files": [
+      "tailwindcss-MIT.txt"
+    ]
+  },
+  {
+    "id": "tiny-skia",
+    "name": "tiny-skia",
+    "version": "0.11.4",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/RazrFalcon/tiny-skia",
+    "files": [
+      "third-party/tiny-skia/LICENSE"
+    ]
+  },
+  {
+    "id": "tiny-skia-path",
+    "name": "tiny-skia-path",
+    "version": "0.11.4",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/RazrFalcon/tiny-skia/tree/master/path",
+    "files": [
+      "third-party/tiny-skia-path/LICENSE"
+    ]
+  },
+  {
+    "id": "tinystr",
+    "name": "tinystr",
+    "version": "0.8.4",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/tinystr/LICENSE"
+    ]
+  },
+  {
+    "id": "tinyvec",
+    "name": "tinyvec",
+    "version": "1.13.3",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "homepage": "https://github.com/Lokathor/tinyvec",
+    "files": [
+      "third-party/tinyvec/LICENSE-APACHE.md",
+      "third-party/tinyvec/LICENSE-MIT.md",
+      "third-party/tinyvec/LICENSE-ZLIB.md"
+    ]
+  },
+  {
+    "id": "ttf-parser",
+    "name": "ttf-parser",
+    "version": "0.25.1",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/harfbuzz/ttf-parser",
+    "files": [
+      "third-party/ttf-parser/LICENSE-APACHE",
+      "third-party/ttf-parser/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "uigradients",
+    "name": "uiGradients (gradient presets)",
+    "version": "unspecified",
+    "license": "MIT",
+    "homepage": "https://github.com/Ghosh/uiGradients",
+    "files": [
+      "uiGradients-MIT.txt"
+    ]
+  },
+  {
+    "id": "unicode-bidi",
+    "name": "unicode-bidi",
+    "version": "0.3.18",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/servo/unicode-bidi",
+    "files": [
+      "third-party/unicode-bidi/COPYRIGHT",
+      "third-party/unicode-bidi/LICENSE-APACHE",
+      "third-party/unicode-bidi/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "unicode-bidi-mirroring",
+    "name": "unicode-bidi-mirroring",
+    "version": "0.4.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/RazrFalcon/unicode-bidi-mirroring",
+    "files": [
+      "third-party/unicode-bidi-mirroring/LICENSE-APACHE",
+      "third-party/unicode-bidi-mirroring/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "unicode-ccc",
+    "name": "unicode-ccc",
+    "version": "0.4.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/RazrFalcon/unicode-ccc",
+    "files": [
+      "third-party/unicode-ccc/LICENSE-APACHE",
+      "third-party/unicode-ccc/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "unicode-properties",
+    "name": "unicode-properties",
+    "version": "0.1.4",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/unicode-rs/unicode-properties",
+    "files": [
+      "third-party/unicode-properties/COPYRIGHT",
+      "third-party/unicode-properties/LICENSE-APACHE",
+      "third-party/unicode-properties/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "unicode-script",
+    "name": "unicode-script",
+    "version": "0.5.8",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/unicode-rs/unicode-script",
+    "files": [
+      "third-party/unicode-script/LICENSE-APACHE",
+      "third-party/unicode-script/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "unicode-segmentation",
+    "name": "unicode-segmentation",
+    "version": "1.13.3",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/unicode-rs/unicode-segmentation",
+    "files": [
+      "third-party/unicode-segmentation/COPYRIGHT",
+      "third-party/unicode-segmentation/LICENSE-APACHE",
+      "third-party/unicode-segmentation/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "unicode-vo",
+    "name": "unicode-vo",
+    "version": "0.1.0",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/RazrFalcon/unicode-vo",
+    "files": [
+      "third-party/unicode-vo/LICENSE-APACHE",
+      "third-party/unicode-vo/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "usvg",
+    "name": "usvg",
+    "version": "0.45.1",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/linebender/resvg",
+    "files": [
+      "third-party/usvg/LICENSE-APACHE",
+      "third-party/usvg/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "utf8_iter",
+    "name": "utf8_iter",
+    "version": "1.0.4",
+    "license": "Apache-2.0 OR MIT",
+    "homepage": "https://github.com/hsivonen/utf8_iter",
+    "files": [
+      "third-party/utf8_iter/COPYRIGHT",
+      "third-party/utf8_iter/LICENSE-APACHE",
+      "third-party/utf8_iter/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "vulkan-headers",
+    "name": "Vulkan Headers",
+    "version": "1.4.347",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/KhronosGroup/Vulkan-Headers",
+    "files": [
+      "third-party/vulkan-headers/NOTICE-vulkan_core.h.txt",
+      "third-party/vulkan-headers/Apache-2.0.txt"
+    ]
+  },
+  {
+    "id": "vulkan-memory-allocator",
+    "name": "Vulkan Memory Allocator",
+    "version": "3.4.0 (eb744ea7)",
+    "license": "MIT",
+    "homepage": "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator",
+    "files": [
+      "third-party/vulkan-memory-allocator/LICENSE.txt"
+    ]
+  },
+  {
+    "id": "weezl",
+    "name": "weezl",
+    "version": "0.1.12",
+    "license": "MIT OR Apache-2.0",
+    "homepage": "https://github.com/image-rs/weezl",
+    "files": [
+      "third-party/weezl/LICENSE-APACHE",
+      "third-party/weezl/LICENSE-MIT"
+    ]
+  },
+  {
+    "id": "writeable",
+    "name": "writeable",
+    "version": "0.6.4",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/writeable/LICENSE"
+    ]
+  },
+  {
+    "id": "xmlwriter",
+    "name": "xmlwriter",
+    "version": "0.1.0",
+    "license": "MIT",
+    "homepage": "https://github.com/RazrFalcon/xmlwriter",
+    "files": [
+      "third-party/xmlwriter/LICENSE"
+    ]
+  },
+  {
+    "id": "yaml-cpp",
+    "name": "yaml-cpp",
+    "version": "0.8.0",
+    "license": "MIT",
+    "homepage": "https://github.com/jbeder/yaml-cpp",
+    "files": [
+      "third-party/yaml-cpp/LICENSE"
+    ]
+  },
+  {
+    "id": "yeslogic-fontconfig-sys",
+    "name": "yeslogic-fontconfig-sys",
+    "version": "6.0.1",
+    "license": "MIT",
+    "homepage": "https://github.com/yeslogic/fontconfig-rs",
+    "files": [
+      "third-party/yeslogic-fontconfig-sys/LICENSE"
+    ]
+  },
+  {
+    "id": "yoke",
+    "name": "yoke",
+    "version": "0.8.3",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/yoke/LICENSE"
+    ]
+  },
+  {
+    "id": "zerofrom",
+    "name": "zerofrom",
+    "version": "0.1.8",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/zerofrom/LICENSE"
+    ]
+  },
+  {
+    "id": "zerotrie",
+    "name": "zerotrie",
+    "version": "0.2.5",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/zerotrie/LICENSE"
+    ]
+  },
+  {
+    "id": "zerovec",
+    "name": "zerovec",
+    "version": "0.11.8",
+    "license": "Unicode-3.0",
+    "homepage": "https://github.com/unicode-org/icu4x",
+    "files": [
+      "third-party/zerovec/LICENSE"
+    ]
+  },
+  {
+    "id": "zint",
+    "name": "Zint barcode library",
+    "version": "2.16.0",
+    "license": "BSD-3-Clause",
+    "homepage": "https://zint.org.uk",
+    "files": [
+      "third-party/zint/LICENSE",
+      "third-party/zint/NOTICES.txt"
+    ]
+  },
+  {
+    "id": "zlib",
+    "name": "zlib",
+    "version": "1.3.1",
+    "license": "Zlib",
+    "homepage": "https://zlib.net",
+    "files": [
+      "third-party/zlib/LICENSE"
+    ]
+  },
+  {
+    "id": "zstd",
+    "name": "Zstandard",
+    "version": "1.5.6",
+    "license": "BSD-3-Clause OR GPL-2.0-only",
+    "homepage": "https://facebook.github.io/zstd/",
+    "files": [
+      "third-party/zstd/LICENSE",
+      "third-party/zstd/COPYING"
+    ]
+  },
+  {
+    "id": "zune-core",
+    "name": "zune-core",
+    "version": "0.4.12",
+    "license": "MIT OR Apache-2.0 OR Zlib",
+    "homepage": "https://crates.io/crates/zune-core",
+    "files": [
+      "third-party/zune-core/LICENSE.md",
+      "third-party/zune-core/LICENSE-ZLIB"
+    ]
+  },
+  {
+    "id": "zune-jpeg",
+    "name": "zune-jpeg",
+    "version": "0.4.21",
+    "license": "MIT OR Apache-2.0 OR Zlib",
+    "homepage": "https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg",
+    "files": [
+      "third-party/zune-jpeg/LICENSE.md",
+      "third-party/zune-jpeg/LICENSE-ZLIB"
+    ]
+  }
+]

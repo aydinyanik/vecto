@@ -1,0 +1,44 @@
+; Vecto Character runtime for Godot 4.
+; Built against the Godot 4.4 extension API (decision D4); loads in Godot 4.4 and newer.
+
+[configuration]
+
+entry_symbol = "vecto_character_library_init"
+compatibility_minimum = "4.4"
+reloadable = false
+
+[icons]
+
+VectoCharacter = "res://addons/vecto_character/icons/vecto_character.svg"
+
+[libraries]
+
+windows.debug.x86_64 = "res://addons/vecto_character/bin/libvecto_character.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/vecto_character/bin/libvecto_character.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://addons/vecto_character/bin/libvecto_character.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/vecto_character/bin/libvecto_character.linux.template_release.x86_64.so"
+linux.debug.arm64 = "res://addons/vecto_character/bin/libvecto_character.linux.template_debug.arm64.so"
+linux.release.arm64 = "res://addons/vecto_character/bin/libvecto_character.linux.template_release.arm64.so"
+macos.debug = "res://addons/vecto_character/bin/libvecto_character.macos.template_debug.universal.dylib"
+macos.release = "res://addons/vecto_character/bin/libvecto_character.macos.template_release.universal.dylib"
+android.debug.arm64 = "res://addons/vecto_character/bin/libvecto_character.android.template_debug.arm64.so"
+android.release.arm64 = "res://addons/vecto_character/bin/libvecto_character.android.template_release.arm64.so"
+android.debug.x86_64 = "res://addons/vecto_character/bin/libvecto_character.android.template_debug.x86_64.so"
+android.release.x86_64 = "res://addons/vecto_character/bin/libvecto_character.android.template_release.x86_64.so"
+ios.debug = "res://addons/vecto_character/bin/libvecto_character.ios.template_debug.xcframework"
+ios.release = "res://addons/vecto_character/bin/libvecto_character.ios.template_release.xcframework"
+web.debug.threads.wasm32 = "res://addons/vecto_character/bin/libvecto_character.web.template_debug.wasm32.wasm"
+web.release.threads.wasm32 = "res://addons/vecto_character/bin/libvecto_character.web.template_release.wasm32.wasm"
+web.debug.wasm32 = "res://addons/vecto_character/bin/libvecto_character.web.template_debug.wasm32.nothreads.wasm"
+web.release.wasm32 = "res://addons/vecto_character/bin/libvecto_character.web.template_release.wasm32.nothreads.wasm"
+
+[dependencies]
+
+; iOS links statically: godot-cpp ships beside the extension as its own xcframework,
+; named for this addon so it cannot collide with another addon's copy.
+ios.debug = {
+"res://addons/vecto_character/bin/libvecto_character_godot-cpp.ios.template_debug.xcframework": ""
+}
+ios.release = {
+"res://addons/vecto_character/bin/libvecto_character_godot-cpp.ios.template_release.xcframework": ""
+}

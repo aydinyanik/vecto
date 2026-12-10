@@ -1,0 +1,79 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+// Repel and Flock operators (particles-3d.md 7.4): every particle visits the grid cells
+// around it (grid.comp) and reads its neighbours' step-start state, then adds its
+// acceleration to the forces' sum (binding 3 lanes 24-26, artboard units) before
+// integration. Threads follow the sorted list and read the sorted bodies, so neighbouring
+// threads read the same adjacent memory.
+layout(set=0,binding=1,std430) readonly buffer State {uint state[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=3,std430) buffer Scratch {float samples[];};
+layout(set=0,binding=3,std430) buffer ScratchBits {uint sampleBits[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=10,std430) readonly buffer Grid {uint grid[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "space.glsl"
+#include "grid_layout.glsl"
+#include "condition.glsl"
+const uint kFastSamples=16u; // Fast mode: particles visited per cell at most.
+float tf(uint o){return uintBitsToFloat(table[o]);}
+// Sorted bodies (grid_layout.glsl): artboard position, population and velocity.
+vec3 bodyPosition(uint k){uint b=gridBodies()+8u*k;return vec3(uintBitsToFloat(grid[b]),uintBitsToFloat(grid[b+1u]),uintBitsToFloat(grid[b+2u]));}
+vec3 bodyVelocity(uint k){uint b=gridBodies()+8u*k;return vec3(uintBitsToFloat(grid[b+4u]),uintBitsToFloat(grid[b+5u]),uintBitsToFloat(grid[b+6u]));}
+bool counted(uint o,uint population){
+  uint count=table[o+8];
+  return count==0u || (population<count && tf(o+9u+population)!=0);
+}
+void main(){
+  uint k=gl_GlobalInvocationID.x;if(k>=batches[0])return;
+  uint i=grid[gridSorted()+k];
+  if(grid[gridKeys()+i]>=gridSentinel())return; // Dead, not yet simulated or outside the preview.
+  uint tick=p.ticks.x,flags=state[10u*p.ticks.z+i],population=(flags>>2)&0x1fffffu;
+  const uint kStuck=0x80000000u;if((flags&kStuck)!=0u)return; // Stuck particles do not move.
+  float birth=uintBitsToFloat(state[6u*p.ticks.z+i]),start=tickValue(tick,0);
+  float dt=birth<=start?tickValue(tick,2):max(0,tickValue(tick,1)-birth);
+  vec3 position=bodyPosition(k),velocity=bodyVelocity(k),acceleration=vec3(0);
+  if((p.ids.w&4u)!=0u)conditionFields=sampleBits[28u*p.slots.z+i]; // Field Conditions (forces.comp).
+  conditionStart(position,velocity,max(0,start-birth),uintBitsToFloat(state[7u*p.ticks.z+i]),state[8u*p.ticks.z+i],state[9u*p.ticks.z+i],flags);
+  conditionAvoided=((p.ids.w>>8)&255u)!=0u && birth<start && (state[((p.ids.w>>8)&255u)*p.ticks.z+i]&1u)!=0u; // Avoid state (avoid.glsl).
+  float size=gridCellSize(tick);ivec3 home=gridCell(position,size);
+  // A fixed per-particle phase spreads Fast samples over each crowded cell.
+  uint phase=state[8u*p.ticks.z+i]*0x9e3779b9u^state[9u*p.ticks.z+i];
+  for(uint o=table[tickMeta(tick)+33];o<table[tickMeta(tick)+34];o+=table[o]){
+    if(!counted(o,population) || !gate(o))continue;
+    bool flock=table[o+1]==1u,fast=table[o+2]==1u,scoped=table[o+3]==0u;
+    float radius=tf(o+4);
+    vec3 push=vec3(0),velocities=vec3(0),positions=vec3(0);float pushWeight=0,mates=0;
+    uint visited[27];uint seen=0u;
+    for(int dz=-1;dz<=1;++dz)for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx){
+      uint bucket=gridBucket(home+ivec3(dx,dy,dz));
+      // Hash collisions can map two cells to one bucket; visit each bucket once.
+      bool repeat=false;for(uint v=0u;v<seen;++v)repeat=repeat || visited[v]==bucket;
+      if(repeat)continue;visited[seen++]=bucket;
+      uint first=grid[gridStarts()+bucket],end=grid[gridEnds()+bucket],n=end-first;
+      uint visits=fast?min(n,kFastSamples):n;
+      float weight=float(n)/float(max(visits,1u)),offset=float(phase%997u)/997.;
+      for(uint s=0u;s<visits;++s){
+        uint j=first+(visits==n?s:min(n-1u,uint((float(s)+offset)*weight)));
+        if(j==k)continue;
+        if(scoped && !counted(o,grid[gridBodies()+8u*j+3u]))continue;
+        vec3 other=bodyPosition(j),delta=position-other;
+        float distance2=dot(delta,delta);
+        if(distance2>=radius*radius || distance2==0)continue;
+        float distance=sqrt(distance2),falloff=(1-distance/radius)*(1-distance/radius);
+        push+=weight*falloff*delta/distance;pushWeight+=weight*falloff;
+        if(flock){velocities+=weight*bodyVelocity(j);positions+=weight*other;mates+=weight;}
+      }
+    }
+    // Pushes add up to at most the strength: one touching neighbour pushes fully, a crowd no harder.
+    acceleration+=tf(o+5)*push/max(1,pushWeight);
+    if(flock && mates>0){
+      float align=tf(o+6);
+      if(dt>0 && align>0)acceleration+=(velocities/mates-velocity)*(align>=1?1:1-pow(1-align,dt))/dt;
+      acceleration+=tf(o+7)*(positions/mates-position)/radius;
+    }
+  }
+  uint sum=24u*p.slots.z+i;
+  samples[sum]+=acceleration.x;samples[sum+p.slots.z]+=acceleration.y;samples[sum+2u*p.slots.z]+=acceleration.z;
+}

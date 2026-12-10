@@ -1,0 +1,16 @@
+evaluated.blur_radius = effect.blur_radius;
+evaluated.lens = effect.lens;
+evaluated.lens_source = effect.lens_source;
+evaluated.directional_distance = effect.directional_distance;
+evaluated.directional_angle = effect.directional_angle;
+evaluated.radial_blur_mode = effect.radial_blur_mode;
+evaluated.radial_blur_sharp = effect.radial_blur_sharp;
+evaluated.blur_color_space = effect.blur_color_space;
+evaluated.blur_protect_alpha = effect.blur_protect_alpha;
+evaluated.radial_blur_distance = effect.radial_blur_distance;
+evaluated.radial_blur_center_x = effect.radial_blur_center_x;
+evaluated.radial_blur_center_y = effect.radial_blur_center_y;
+evaluated.path_blur_source = effect.path_blur_source;
+evaluated.path_blur_distance = effect.path_blur_distance;
+evaluated.path_blur_radius = effect.path_blur_radius;
+evaluated.path_blur_strength = effect.path_blur_strength;

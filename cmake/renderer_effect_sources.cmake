@@ -1,0 +1,184 @@
+target_include_directories(vecto_skia_renderer PRIVATE "${CMAKE_SOURCE_DIR}/vendor")
+target_sources(vecto_skia_renderer PRIVATE
+  src/renderer/skia_effect_draw.cpp
+  src/renderer/skia_fx_graph_schedule.cpp
+  src/renderer/skia_fx_graph_merge.cpp
+  src/renderer/skia_effect_cache_key.cpp
+  src/renderer/skia_depth_of_field.cpp
+  src/renderer/skia_fill_pacing.cpp
+  src/renderer/skia_lens_aperture.cpp
+  src/renderer/skia_corner_pin.cpp
+  src/renderer/skia_resampling.cpp
+  src/renderer/skia_effect_demand.cpp
+  src/renderer/skia_effect_render_budget.cpp
+  src/renderer/skia_refinement_yield.cpp
+  src/renderer/skia_navigation_stand_in.cpp
+  src/renderer/skia_effect_wrap.cpp
+  src/renderer/skia_seamless_artboard.cpp
+  src/renderer/skia_material_texture.cpp
+  src/renderer/skia_lens_distortion.cpp
+  src/renderer/skia_lens_optics.cpp
+  src/renderer/skia_camera_lens.cpp
+  src/renderer/skia_swirl.cpp
+  src/renderer/skia_light_wrap.cpp
+  src/renderer/skia_spectral_refraction.cpp
+  src/renderer/skia_spectral_boundary.cpp
+  src/renderer/skia_spectral_scope.cpp
+  src/renderer/skia_tone.cpp
+  src/renderer/skia_speed_lines.cpp
+  src/renderer/skia_rain_drops.cpp
+  src/renderer/skia_lens_flare.cpp
+  src/renderer/lens_flare_kinds_shader.cpp
+  src/renderer/lens_flare_batches.cpp
+  src/renderer/lens_flare_features_shader.cpp
+  src/renderer/skia_lens_flare_dirt.cpp
+  src/renderer/skia_lens_flare_textures.cpp
+  src/renderer/skia_lens_flare_moon.cpp
+  src/renderer/skia_lens_flare_image_ghost.cpp
+  src/renderer/skia_lens_flare_occlusion.cpp
+  src/renderer/skia_lens_flare_spots.cpp
+  src/renderer/lens_flare_spots_shader.cpp
+  src/renderer/lens_flare_preview.cpp
+  src/renderer/skia_profile_lut.cpp
+  src/renderer/skia_morphology_brightness.cpp
+  src/renderer/skia_light_spread.cpp
+  src/renderer/skia_glow_convolution.cpp
+  src/renderer/skia_light_caster.cpp
+  src/renderer/skia_morphology_light.cpp
+  src/renderer/skia_histogram.cpp
+  src/renderer/skia_pixel_selection_coverage.cpp
+  src/renderer/skia_histogram_reduce.cpp
+  src/renderer/skia_hsv_curves.cpp
+  src/renderer/skia_color_analysis.cpp
+  src/renderer/skia_film_grain.cpp
+  src/renderer/skia_noise_deform.cpp
+  src/renderer/skia_noise_texture.cpp
+  src/renderer/skia_transition.cpp
+  src/renderer/skia_slice.cpp
+  src/renderer/skia_coordinate_space.cpp
+  src/renderer/skia_recursive_repeat.cpp
+  src/renderer/skia_stylize_effects.cpp
+  src/renderer/skia_neighborhood_filter.cpp
+  src/renderer/skia_dither.cpp
+  src/renderer/skia_dither_shared.cpp
+  src/renderer/skia_dither_diffusion.cpp
+  src/renderer/skia_posterize.cpp
+  src/renderer/skia_threshold.cpp
+  src/renderer/skia_invert_colors.cpp
+  src/renderer/skia_ocio_effect.cpp
+  src/renderer/skia_color_adjustments.cpp
+  src/renderer/skia_shadows_highlights.cpp
+  src/renderer/skia_keying.cpp
+  src/renderer/skia_delta_keyer.cpp
+  src/renderer/skia_keyer_finish.cpp
+  src/renderer/skia_refine_matte.cpp
+  src/renderer/skia_matte_solver.cpp
+  src/renderer/skia_auto_gain.cpp
+  src/renderer/skia_kuwahara.cpp
+  src/renderer/skia_sharpen.cpp
+  src/renderer/skia_round_corners.cpp
+  src/renderer/skia_stroke_fx.cpp
+  src/renderer/skia_distance_fx.cpp
+  src/renderer/skia_combine_channels.cpp
+  src/renderer/skia_ambient_occlusion_fx.cpp
+  src/renderer/skia_curvature_fx.cpp
+  src/renderer/skia_height_gradient.cpp
+  src/renderer/skia_compression_cleanup.cpp
+  src/renderer/skia_ink_lines.cpp
+  src/renderer/skia_deflicker.cpp
+  src/renderer/skia_motion_exposure.cpp
+  src/renderer/skia_nan_cleanup.cpp
+  src/renderer/skia_flow_cache.cpp
+  src/renderer/skia_temporal_raster_cache.cpp
+  src/renderer/skia_video_denoise.cpp
+  src/renderer/skia_fx_bake.cpp
+  src/renderer/skia_flow_analysis.cpp
+  src/renderer/skia_fx_reference.cpp
+  src/renderer/skia_graph_image_source.cpp
+  src/renderer/skia_fx_branch_cache.cpp
+  src/renderer/skia_data_image.cpp
+  src/renderer/skia_fx_stage_preview.cpp
+  src/renderer/skia_st_map.cpp
+  src/renderer/skia_procedural_texture.cpp
+  src/renderer/skia_focus_blur.cpp
+  src/renderer/focus_blur_compute.cpp
+  src/renderer/focus_blur_aperture.cpp
+  src/renderer/skia_reaction_diffusion.cpp
+  src/renderer/skia_reaction_diffusion_live.cpp
+  src/renderer/skia_lenia.cpp
+  src/renderer/skia_lenia_crowding.cpp
+  src/renderer/skia_simulation_flow.cpp
+  src/renderer/skia_flow_blur.cpp
+  src/renderer/skia_crosshatch.cpp
+  src/renderer/skia_display_effect.cpp
+  src/renderer/skia_seamless_blend.cpp
+  src/renderer/skia_sdf_blend.cpp
+  src/renderer/skia_vignette.cpp
+  src/renderer/vignette_overlay.cpp
+  src/renderer/skia_sdf_blend_color.cpp
+  src/renderer/skia_pigment_sksl.cpp
+  src/renderer/skia_paint_mix_coverage.cpp
+  src/renderer/skia_paint_mix_programs.cpp
+  src/renderer/skia_paint_liquify.cpp
+  src/renderer/skia_paint_mix_display.cpp
+  src/renderer/skia_color_simplify.cpp
+  src/renderer/skia_cellular_noise.cpp
+  src/renderer/skia_mosaic.cpp
+  src/renderer/skia_halftone_fx.cpp
+  src/renderer/skia_edge_smoothing.cpp
+  src/renderer/skia_coherence_diffusion.cpp
+  src/renderer/skia_smaa.cpp
+  src/renderer/color_simplify_compute.cpp
+  src/renderer/remove_small_details_compute.cpp
+  src/renderer/skia_remove_small_details.cpp
+  src/renderer/flood_fill_compute.cpp
+  src/renderer/skia_flood_fill.cpp
+  src/renderer/skia_effect_parameter.cpp
+  src/renderer/skia_field_pass_shader.cpp
+  src/renderer/skia_object_field_shader.cpp
+  src/renderer/skia_path_field_parameter.cpp
+  src/renderer/skia_optical_flow_shader.cpp
+  src/renderer/skia_noise_field_parameter.cpp
+  src/renderer/skia_effect_opacity.cpp
+  src/renderer/skia_effect_input_snapshot.cpp
+  src/renderer/skia_color_range_shader.cpp)
+# The Vulkan GPU kernels run on Linux and Windows alike (Ganesh on Vulkan).
+target_sources(vecto_skia_renderer PRIVATE
+  src/renderer/linux/linux_buffer_compute.cpp
+  src/renderer/linux/vulkan_gpu_image_cost.cpp
+  src/renderer/linux/linux_spectral_refraction.cpp
+  src/renderer/linux/spectral_vulkan_resources.cpp
+  src/renderer/linux/spectral_kernels_spirv.cpp)
+
+# 3D particles share the path tracer's texel and surface code (cmake/solid.cmake, included
+# later; its option defaults ON).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (WIN32 AND (NOT DEFINED VECTO_ENABLE_SOLID_RENDER OR VECTO_ENABLE_SOLID_RENDER)))
+  target_sources(vecto_skia_renderer PRIVATE src/renderer/linux/particles_3d_draw.cpp
+    src/renderer/linux/particles_3d_vulkan.cpp src/renderer/linux/particles_3d_kernels_spirv.cpp
+    src/renderer/linux/particles_3d_state.cpp src/renderer/linux/particles_3d_simulate.cpp
+    src/renderer/linux/particles_3d_compact.cpp src/renderer/linux/particles_3d_sort.cpp
+    src/renderer/linux/particles_3d_layers.cpp src/renderer/linux/particles_3d_tiles.cpp
+    src/renderer/linux/particles_3d_aperture.cpp
+    src/renderer/linux/particles_3d_dof_lut.cpp src/renderer/linux/particles_3d_sprites.cpp
+    src/renderer/linux/particles_3d_texels.cpp
+    src/renderer/linux/particles_3d_surfaces.cpp
+    src/renderer/linux/particles_3d_surface_bake.cpp
+    src/renderer/linux/particles_3d_splats.cpp
+    src/renderer/linux/particles_3d_shadows.cpp
+    src/renderer/linux/particles_3d_shadow_pass.cpp
+    src/renderer/linux/particles_3d_solid_shadows.cpp
+    src/renderer/linux/particles_3d_lighting.cpp
+    src/renderer/linux/particles_3d_materials.cpp
+    src/renderer/linux/particles_3d_material_pipeline.cpp
+    src/renderer/linux/particles_3d_trails.cpp
+    src/renderer/linux/particles_3d_kaleidoscope.cpp
+    src/renderer/linux/particles_3d_replay.cpp
+    src/renderer/linux/particles_3d_bake.cpp
+    src/renderer/linux/particles_3d_export.cpp
+    src/renderer/linux/particles_3d_objects.cpp
+    src/renderer/linux/particles_3d_object_exports.cpp)
+  # The texel pool decodes Object-mode Inherit Color textures (particles_3d_texels.cpp).
+  target_link_libraries(vecto_skia_renderer PRIVATE vecto_solid_render vecto_image_io)
+else()
+  target_sources(vecto_skia_renderer PRIVATE src/renderer/particles_3d_draw_unavailable.cpp)
+endif()

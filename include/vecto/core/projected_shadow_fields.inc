@@ -1,0 +1,17 @@
+// PROJECTED_FIELD(type, member/address, creation default, minimum, maximum)
+// Light coordinates are offsets from the input center in the unrotated plane.
+// Anchor coordinates are fractions of those bounds; angles are full angles.
+PROJECTED_FIELD(ProjectedShadowEdge, projected_edge, ProjectedShadowEdge::bottom, 0, 0)
+PROJECTED_FIELD(double, projected_light_x, -120.0, -100000, 100000)
+PROJECTED_FIELD(double, projected_light_y, -180.0, -100000, 100000)
+PROJECTED_FIELD(double, projected_anchor_x, 0.5, -10, 10)
+PROJECTED_FIELD(double, projected_anchor_y, 1.0, -10, 10)
+PROJECTED_FIELD(double, projected_length, 200.0, 0, 10000)
+PROJECTED_FIELD(double, projected_rotation, 0.0, -360000, 360000)
+PROJECTED_FIELD(double, projected_spread_angle, 12.0, 0, 90)
+PROJECTED_FIELD(double, projected_separation, 0.0, 0, 10000)
+PROJECTED_FIELD(double, projected_fade, 0.0, 0, 1)
+PROJECTED_FIELD(bool, projected_flip_x, false, 0, 1)
+PROJECTED_FIELD(bool, projected_flip_y, false, 0, 1)
+PROJECTED_FIELD(bool, projected_perspective, false, 0, 1)
+PROJECTED_FIELD(bool, projected_silhouette, false, 0, 1)

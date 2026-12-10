@@ -1,0 +1,11 @@
+{
+  "FxStagePreviewBadge": "Click to preview this FX stage, including upstream effects, as A. Select exactly two FX rows and click one badge to compare them. With A active, Ctrl-click another badge to add or replace B. A plain click on another badge clears B; click A again or press Escape to exit. Preview does not change the document or export.",
+  "FxStagePreviewA": "Show stage A alone without leaving comparison. Its output updates live while you edit effects. Press the Flip A/B hotkey (X by default) to switch between A and B.",
+  "FxStagePreviewDifference": "Show how the two stages differ, with auto gain that scales the largest difference on the canvas to full strength so subtle changes become visible (limited to 256× so rounding noise is not amplified). Difference shows |A − B|: identical pixels are black. Click again for Signed, which shows A − B around mid-grey: brighter where A is higher, darker where B is higher. Click once more to return to Difference.",
+  "FxStagePreviewB": "Show stage B alone without leaving comparison. Its output updates live while you edit effects. Press the Flip A/B hotkey (X by default) to switch between A and B.",
+  "FxStagePreviewWipe": "Compare A on the left and B on the right of the white wipe line, in the same document coordinates. Drag the line to move it across the canvas; drag either orange handle to rotate it. Returning to Wipe preserves the line's position and angle.",
+  "FxStagePreviewWipeRotate": "Drag to rotate the wipe line around the other orange handle, which stays fixed as the pivot. The A side turns with the line. Drag the line between the handles to move it instead.",
+  "FxStagePreviewCompareInput": "Compare this stage with what it receives: the same branch with this FX (or FX group) left out, so you see exactly what it changes. Its input becomes B, labelled Input, and Wipe, Difference, Signed and Flip A/B all work as for two stages. Swap moves Input to A. Exit with × or Escape.",
+  "FxStagePreviewSwap": "Exchange stages A and B, including their Object Manager badges and wipe sides.",
+  "FxStagePreviewExit": "Exit stage preview and restore the normal document view. No visibility, artwork or export settings are changed."
+}

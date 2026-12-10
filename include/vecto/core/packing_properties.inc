@@ -1,0 +1,11 @@
+// ID suffix, member, label, minimum, maximum, default, integral
+VECTO_PACK_NUMBER("width", width, "Width", 1, 100000, 800, false)
+VECTO_PACK_NUMBER("height", height, "Height", 1, 100000, 600, false)
+VECTO_PACK_NUMBER("count", count, "Count", 0, 2000, 150, true)
+VECTO_PACK_NUMBER("seed", seed, "Seed", 0, 2147483647, 0, true)
+VECTO_PACK_NUMBER("minimum_scale", minimum_scale, "Minimum Scale", 0.001, 100, 0.2, false)
+VECTO_PACK_NUMBER("maximum_scale", maximum_scale, "Maximum Scale", 0.001, 100, 1, false)
+VECTO_PACK_NUMBER("padding", padding, "Spacing", 0, 1000, 2, false)
+VECTO_PACK_NUMBER("rotation_min", rotation_min, "Rotation From", -360, 360, -90, false)
+VECTO_PACK_NUMBER("rotation_max", rotation_max, "Rotation To", -360, 360, 90, false)
+VECTO_PACK_NUMBER("rotation_step", rotation_step, "Rotation Step (0 = Free)", 0, 360, 30, false)

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="VectoCharacterData" inherits="Resource" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		A Vecto character exported from Vecto: its validated data and atlas pages.
+	</brief_description>
+	<description>
+		The resource Godot makes when it imports a [code].vchar[/code] file exported by Vecto (the binary form), or loads a [code].vchar.json[/code] file (the debugging form, on Windows and Linux editors). It holds the file's bytes, validated once by the Vecto runtime, and the atlas pages as textures. Assign it to [member VectoCharacter.character] to draw and play the character; several [VectoCharacter] nodes can share one resource.
+		Re-exporting from Vecto replaces the file; the editor reimports it and every [VectoCharacter] that uses the resource follows. The resource emits [signal Resource.changed] when its data or pages change.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_action_names" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's Actions, in file order. These are the names [member VectoCharacter.action], [method VectoCharacter.play] and [method VectoCharacter.queue] accept.
+			</description>
+		</method>
+		<method name="get_animation_library">
+			<return type="AnimationLibrary" />
+			<description>
+				Returns an [AnimationLibrary] with one [Animation] per Action. Each Animation keys the Action's [code]actions/&lt;key&gt;/time[/code] and [code]actions/&lt;key&gt;/weight[/code] properties on a [VectoCharacter], so an [AnimationPlayer] or [AnimationTree] can play, scrub and blend the Actions, and calls the node's events through a method track.
+			</description>
+		</method>
+		<method name="get_character_name" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the character's name as Vecto exported it.
+			</description>
+		</method>
+		<method name="get_load_error" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns why the data did not load (for example an unsupported format version or a damaged file), or an empty string when it is valid.
+			</description>
+		</method>
+		<method name="get_node_names" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's nodes (Bones, groups and targets), in node order.
+			</description>
+		</method>
+		<method name="get_rest_bounds" qualifiers="const">
+			<return type="Rect2" />
+			<description>
+				Returns the character's bounds as the exporter wrote them, in character space (X right, Y down, document units). [method VectoCharacter.get_rest_bounds] gives them in a node's space.
+			</description>
+		</method>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the data loaded and passed the runtime's validation.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="data" type="PackedByteArray" setter="set_data" getter="get_data" default="PackedByteArray()">
+			The character file's bytes in the binary [code].vchar[/code] form. They are stored with the resource and validated when set; they change by re-exporting from Vecto, not by hand.
+		</member>
+		<member name="pages" type="Texture2D[]" setter="set_pages" getter="get_pages" default="[]">
+			The atlas pages, in page order. The importer imports each PNG with the alpha settings the file asks for.
+		</member>
+	</members>
+</class>

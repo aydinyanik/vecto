@@ -1,0 +1,213 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "lever",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "09f99d7c7f3815c3",
+    "frame_rate": 30,
+    "bounds_x": -62.56281,
+    "bounds_y": -13,
+    "bounds_width": 125,
+    "bounds_height": 26,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a216ab-ccc1-7838-a4d9-7b34bb172b85",
+      "name": "lever",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-ccb6-7fbd-96c8-547e7a452ec4",
+      "name": "Rig",
+      "parent": "01a216ab-ccc1-7838-a4d9-7b34bb172b85",
+      "kind": "group",
+      "translate_x": -49.56281,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-ccb5-7551-ab7b-66de720ae2aa",
+      "name": "Lid",
+      "parent": "01a216ab-ccb6-7fbd-96c8-547e7a452ec4",
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-ccb5-7c41-803f-4c482dafcab0",
+      "name": "Lever",
+      "parent": "01a216ab-ccc1-7838-a4d9-7b34bb172b85",
+      "kind": "group",
+      "translate_x": 50.43719,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a216ab-ccb4-7efb-8db9-074d8c3edc59",
+      "name": "Lid Art",
+      "node": "01a216ab-ccb5-7551-ab7b-66de720ae2aa",
+      "attachment": "01a216ab-ccb4-7efb-8db9-074d8c3edc59",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a216ab-ccb5-7392-818e-f27a13db03de",
+      "name": "Lever Art",
+      "node": "01a216ab-ccb5-7c41-803f-4c482dafcab0",
+      "attachment": "01a216ab-ccb5-7392-818e-f27a13db03de",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "lever@1x_0.png",
+      "width": 64,
+      "height": 32,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a216ab-ccb4-7efb-8db9-074d8c3edc59",
+      "name": "Lid Art",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 26,
+      "height": 26,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 26,
+      "original_height": 26,
+      "pivot_x": 13,
+      "pivot_y": 13
+    },
+    {
+      "id": "01a216ab-ccb5-7392-818e-f27a13db03de",
+      "name": "Lever Art",
+      "page": 0,
+      "x": 33,
+      "y": 3,
+      "width": 24,
+      "height": 14,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 24,
+      "original_height": 14,
+      "pivot_x": 12,
+      "pivot_y": 7
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a216ab-ccb4-7efb-8db9-074d8c3edc59",
+      "name": "Lid Art",
+      "kind": "region",
+      "region": "01a216ab-ccb4-7efb-8db9-074d8c3edc59",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a216ab-ccb5-7392-818e-f27a13db03de",
+      "name": "Lever Art",
+      "kind": "region",
+      "region": "01a216ab-ccb5-7392-818e-f27a13db03de",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "01a216ab-ccc4-78d2-82ff-4387f8743b96",
+      "name": "pull",
+      "frame_rate": 30,
+      "duration": 10,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "01a216ab-ccb5-7c41-803f-4c482dafcab0",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 10, "value": 1, "interpolation": "linear"}
+          ]
+        },
+        {
+          "pose": "01a216ab-ccb7-7e85-b062-2ba68a8591a3",
+          "channel": "weight",
+          "keys": [
+            {"frame": 0, "value": 1, "interpolation": "linear"},
+            {"frame": 1, "value": 1, "interpolation": "linear"},
+            {"frame": 2, "value": 1, "interpolation": "linear"},
+            {"frame": 3, "value": 1, "interpolation": "linear"},
+            {"frame": 4, "value": 1, "interpolation": "linear"},
+            {"frame": 5, "value": 1, "interpolation": "linear"},
+            {"frame": 6, "value": 1, "interpolation": "linear"},
+            {"frame": 7, "value": 1, "interpolation": "linear"},
+            {"frame": 8, "value": 1, "interpolation": "linear"},
+            {"frame": 9, "value": 1, "interpolation": "linear"},
+            {"frame": 10, "value": 1, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "controls": {
+    "controls": [],
+    "pose_sets": [
+      {
+      "id": "01a216ab-ccb7-7e2b-af70-4df0bc48b8ee",
+      "name": "Poses",
+      "strength": 1,
+      "targets": [
+        {"node": "01a216ab-ccb5-7551-ab7b-66de720ae2aa", "channel": "rotate", "blend": "add", "neutral": 0}
+      ],
+      "poses": [
+        {
+          "id": "01a216ab-ccb7-7e85-b062-2ba68a8591a3",
+          "name": "tilt",
+          "weight": 1,
+          "drive": null,
+          "values": [
+            [0, 40]
+          ]
+        }
+      ]
+    }
+    ],
+    "path_follows": []
+  }
+}

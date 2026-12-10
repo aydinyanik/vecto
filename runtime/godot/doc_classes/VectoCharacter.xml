@@ -1,0 +1,742 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="VectoCharacter" inherits="Node2D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Draws and plays a character exported from Vecto.
+	</brief_description>
+	<description>
+		A node that poses a [VectoCharacterData] with the Vecto runtime and draws it: Actions, the mixer, constraints, secondary motion, Live Mesh, corrections and skinning are evaluated by the runtime, and the node draws the resulting meshes with one draw per atlas page and blend mode.
+		[b]Spaces.[/b] The runtime poses in [i]character space[/i] (X right, Y down, document units). [i]Node space[/i] is this node's local space: character space mirrored by [member flip_h] and [member flip_v] about the node's origin, equal to character space when the node is not flipped. Queries take a [enum Space]; they default to node space. Targets ([method set_target]) and hit tests take node space.
+		[b]Playing.[/b] Set [member action] and call [method play], or use the mixer: [code]play("run", 0, 0.2)[/code] crossfades on track 0, [method queue] plays an Action after the current one, and higher tracks blend over lower ones by [method set_track_weight]. An [AnimationPlayer] or [AnimationTree] can drive the Actions instead through the library from [method VectoCharacterData.get_animation_library]: every Action has the properties [code]actions/&lt;key&gt;/time[/code] and [code]actions/&lt;key&gt;/weight[/code]; writing either hands the pose to them until [member action], [member time], [method play] or a mixer call takes it back.
+		[b]Editor.[/b] The scene saves what the game starts with: [member action], [member skin], [member playing] and [member time]. The Preview group (editor only, never saved) shows another Action, Skin and moment in the viewport and plays it with Preview Playing, without changing that starting state. The Mixing group sets crossfade times without code: [member default_mix_time] and the Mix Times rows ([member mix_count]). [member animation_player] gives an AnimationPlayer or AnimationTree the Actions without a script line. The Debug group draws Bones, Bounds, meshes, Clips and attach points in the editor and in debug runs.
+		[b]Game code.[/b] [method set_target] moves IK and other constraint targets, [method set_bone] overrides a Bone's local position, rotation and scale, and [method get_bone_transform], [method get_bone_tip] and [method hit_test] read the pose.
+		[b]Level of detail.[/b] [member deformation] chooses Live Mesh, corrections or plain skinning; [member update_interval] and [member update_rate] pose less often; [member pause_when_off_screen] stops posing while the character cannot be seen. Time and events always advance.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_skin">
+			<return type="bool" />
+			<param index="0" name="skin_name" type="String" />
+			<description>
+				shows the skin [param skin_name] over the skins shown now, building a combined skin at runtime: where two skins name the same slot, the one added last wins. Returns [code]false[/code] and warns for an unknown skin. It survives character reloads.
+			</description>
+		</method>
+		<method name="advance">
+			<return type="void" />
+			<param index="0" name="seconds" type="float" />
+			<description>
+				Moves playback forward by [param seconds] (not scaled by [member speed]), as a process frame would, also while stopped: single-action playback or every mixer track, with their queues, crossfades and events.
+			</description>
+		</method>
+		<method name="advance_secondary_motion">
+			<return type="void" />
+			<param index="0" name="seconds" type="float" />
+			<description>
+				Steps the character's Spring, Delay and Spring Chain constraints by [param seconds] at the node's current global transform, and redraws. The node does this itself every process frame; call it to step without a frame, for example in a test or a replay.
+			</description>
+		</method>
+		<method name="character_to_node" qualifiers="const">
+			<return type="Vector2" />
+			<param index="0" name="point" type="Vector2" />
+			<description>
+				Converts a point from character space to node space (applies the flip). See also [method node_to_character].
+			</description>
+		</method>
+		<method name="clear_attachment">
+			<return type="bool" />
+			<param index="0" name="slot_name" type="String" />
+			<description>
+				removes the drawing [method set_attachment] put in [param slot_name]; the skins and the Actions decide again.
+			</description>
+		</method>
+		<method name="clear_bone">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<description>
+				Removes every override [method set_bone] set on [param node] (a name or an index). Returns [code]false[/code] if the node had none.
+			</description>
+		</method>
+		<method name="clear_bones">
+			<return type="void" />
+			<description>
+				Removes every override [method set_bone] set.
+			</description>
+		</method>
+		<method name="clear_control">
+			<return type="bool" />
+			<param index="0" name="control_name" type="String" />
+			<description>
+				Removes the value [method set_control] or [method set_control_vector] gave the control [param control_name]; the control follows its Actions again. Returns [code]false[/code] if nothing was set.
+			</description>
+		</method>
+		<method name="clear_controls">
+			<return type="void" />
+			<description>
+				Removes every control value game code set.
+			</description>
+		</method>
+		<method name="clear_skins">
+			<return type="void" />
+			<description>
+				shows no skin: every slot shows what its Actions key, or its rest drawing. An Action that keys Active Skin still decides while it plays.
+			</description>
+		</method>
+		<method name="clear_slot_color">
+			<return type="bool" />
+			<param index="0" name="slot_name" type="String" />
+			<description>
+				removes the tint [method set_slot_color] gave [param slot_name].
+			</description>
+		</method>
+		<method name="clear_target">
+			<return type="bool" />
+			<param index="0" name="node_name" type="String" />
+			<description>
+				Removes the position and rotation [method set_target] and [method set_target_rotation] gave [param node_name]; the target follows its Actions again. Returns [code]false[/code] if nothing was set.
+			</description>
+		</method>
+		<method name="clear_targets">
+			<return type="void" />
+			<description>
+				Removes every target position and rotation game code set.
+			</description>
+		</method>
+		<method name="clear_track">
+			<return type="void" />
+			<param index="0" name="track" type="int" />
+			<param index="1" name="mix" type="float" default="0.0" />
+			<description>
+				Empties the queue of mixer [param track] and fades the track out over [param mix] seconds (0: at once).
+			</description>
+		</method>
+		<method name="get_atlas_sizes" qualifiers="const">
+			<return type="PackedFloat64Array" />
+			<description>
+				Returns each atlas Size of the character as its ratio to the main pages, the main Size (1.0) first. A character exported with one Size returns [code][1.0][/code]. See [member atlas_size].
+			</description>
+		</method>
+		<method name="get_bone_length">
+			<return type="float" />
+			<param index="0" name="node" type="Variant" />
+			<description>
+				Returns the rest length of the Bone [param node] (a name or an index) as authored, without stretch; 0 for groups and targets.
+			</description>
+		</method>
+		<method name="get_bone_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's Bones, in node order.
+			</description>
+		</method>
+		<method name="get_bone_tip">
+			<return type="Vector2" />
+			<param index="0" name="node" type="Variant" />
+			<param index="1" name="space" type="int" default="2" />
+			<description>
+				Returns the tip of the Bone [param node] (a name or an index) in the last pose: its joint plus its length times its current stretch along its X axis, in [param space]. With [constant SPACE_LOCAL] the tip is given in the frame the Bone's parent gives it.
+			</description>
+		</method>
+		<method name="get_bone_transform">
+			<return type="Transform2D" />
+			<param index="0" name="node" type="Variant" />
+			<param index="1" name="space" type="int" default="2" />
+			<description>
+				Returns the transform of [param node] (a name or an index; any node, not only Bones) in the last pose, in [param space]. For a Bone it is the joint frame: the origin at its joint and the X axis along it. [constant SPACE_LOCAL] gives it relative to the frame its parent gives it, so that the parent's frame times this transform is its transform in character space. Returns the identity and warns for an unknown node. In character space it equals the output of [code]vchar pose[/code].
+			</description>
+		</method>
+		<method name="get_character_node_count">
+			<return type="int" />
+			<description>
+				Returns how many nodes (Bones, groups and targets) the character has; node indices run from 0 to this count minus 1.
+			</description>
+		</method>
+		<method name="get_character_node_index">
+			<return type="int" />
+			<param index="0" name="node_name" type="String" />
+			<description>
+				Returns the index of the character node named [param node_name], or -1. Queries accept the index in place of the name.
+			</description>
+		</method>
+		<method name="get_character_node_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of all character nodes, in node order (the order of indices).
+			</description>
+		</method>
+		<method name="get_character_node_parent">
+			<return type="int" />
+			<param index="0" name="node" type="Variant" />
+			<description>
+				Returns the index of the parent of [param node] (a name or an index), or -1 for a root node or an unknown node.
+			</description>
+		</method>
+		<method name="get_character_node_transform">
+			<return type="Transform2D" />
+			<param index="0" name="node_name" type="String" />
+			<description>
+				Returns the transform of the character node [param node_name] in the current pose, in character space; the identity when there is no such node. The same as [code]get_bone_transform(node_name, SPACE_CHARACTER)[/code].
+			</description>
+		</method>
+		<method name="get_character_to_node_transform" qualifiers="const">
+			<return type="Transform2D" />
+			<description>
+				Returns the transform from character space to node space: the identity, or a mirror when [member flip_h] or [member flip_v] is on. It is its own inverse.
+			</description>
+		</method>
+		<method name="get_control">
+			<return type="float" />
+			<param index="0" name="control_name" type="String" />
+			<description>
+				Returns the value of the slider control [param control_name] in the current pose: the value game code set, or else the one its Actions give (the X value of a region control).
+			</description>
+		</method>
+		<method name="get_control_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's controls (sliders and 2D regions that drive its poses), in file order.
+			</description>
+		</method>
+		<method name="get_control_range">
+			<return type="Dictionary" />
+			<param index="0" name="control_name" type="String" />
+			<description>
+				Returns the control's kind and range as a [Dictionary]: [code]kind[/code] ([code]"slider"[/code] or [code]"region"[/code]), [code]min[/code] and [code]max[/code] ([Vector2]; a slider uses X), [code]neutral[/code] ([Vector2]) and [code]step[/code] (0: continuous). Empty for an unknown control.
+			</description>
+		</method>
+		<method name="get_control_vector">
+			<return type="Vector2" />
+			<param index="0" name="control_name" type="String" />
+			<description>
+				Returns the value of the region control [param control_name] in the current pose (X and Y); for a slider, Y is 0.
+			</description>
+		</method>
+		<method name="get_culling_rect">
+			<return type="Rect2" />
+			<param index="0" name="space" type="int" default="2" />
+			<description>
+				Returns the rectangle the renderer culls the character by, in [param space]: the bounds every authored pose reaches, grown by every target position game code set and by every pose the node has drawn, plus a margin. It is bounded and never smaller than a drawn pose. [member pause_when_off_screen] tests this rectangle.
+			</description>
+		</method>
+		<method name="get_debug_pose_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns how many poses the runtime has computed for this node since it was created. For tests and profiling of [member update_interval], [member update_rate] and [member pause_when_off_screen].
+			</description>
+		</method>
+		<method name="get_debug_work" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the runtime's work counters for this node's current character instance: [code]poses[/code] (poses computed), [code]outputs[/code] (poses that wrote new vertices; a pose in which nothing changed writes none), [code]mesh_solves[/code] (Live Mesh solves), [code]meshes[/code] (mesh attachments deformed), and [code]uploads[/code] (vertex buffer uploads of new output by this node). For tests and profiling: a paused character whose springs have settled costs no solve and no upload.
+			</description>
+		</method>
+		<method name="get_drawn_atlas_size" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the index into [method get_atlas_sizes] of the atlas Size the node draws now (0: the main Size).
+			</description>
+		</method>
+		<method name="get_deformation_in_effect">
+			<return type="int" />
+			<description>
+				Returns the data set the character's Mesh-bound parts use under [member deformation]: [constant DEFORMATION_LIVE_MESH], [constant DEFORMATION_CORRECTIONS] or [constant DEFORMATION_SKINNING], or [constant DEFORMATION_AUTOMATIC] when the character has no part any mode changes. When the file lacks the requested data, each mesh falls back to the data it has: a Corrections file asked for Live Mesh reports Corrections, a Weighted file reports Skinning in every mode.
+			</description>
+		</method>
+		<method name="get_event_threshold" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the weight an Action on the mixer needs for its events to fire. See [method set_event_threshold].
+			</description>
+		</method>
+		<method name="get_mesh_draw_indices">
+			<return type="PackedInt32Array" />
+			<param index="0" name="slot_name" type="String" />
+			<description>
+				Returns the index buffer the slot's mesh item draws with now, read back from the [RenderingServer]; empty without a mesh item. For checks and debugging: it changes when a keyed In Front re-stacks a Live Mesh attachment.
+			</description>
+		</method>
+		<method name="get_pose_bounds">
+			<return type="Rect2" />
+			<param index="0" name="space" type="int" default="2" />
+			<description>
+				Returns the bounds of everything the current pose draws, in [param space].
+			</description>
+		</method>
+		<method name="get_rest_bounds">
+			<return type="Rect2" />
+			<param index="0" name="space" type="int" default="2" />
+			<description>
+				Returns the character's bounds as the exporter wrote them (see [method VectoCharacterData.get_rest_bounds]), in [param space].
+			</description>
+		</method>
+		<method name="get_skin_names">
+			<return type="PackedStringArray" />
+			<description>
+				the names of the character's skins, in the order the author made them.
+			</description>
+		</method>
+		<method name="get_skins">
+			<return type="PackedStringArray" />
+			<description>
+				the skins game code shows now, in order (the setup skin until [method set_skin], [method add_skin] or [method clear_skins]).
+			</description>
+		</method>
+		<method name="get_slot_draw_order">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the slot names back to front, in the order the slots' canvas items draw now. A keyed Draw Order (a sword that passes behind the body mid-swing) changes it; without Draw Order it is the file's slot order.
+			</description>
+		</method>
+		<method name="get_target_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the nodes the character's constraints follow: its external targets and every constraint target. These are the names [method set_target] is meant for.
+			</description>
+		</method>
+		<method name="get_track_action" qualifiers="const">
+			<return type="String" />
+			<param index="0" name="track" type="int" />
+			<description>
+				Returns the Action mixer [param track] plays now, or an empty string when the track is empty.
+			</description>
+		</method>
+		<method name="get_track_time" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="track" type="int" />
+			<description>
+				Returns the play time in seconds of the Action on mixer [param track].
+			</description>
+		</method>
+		<method name="get_track_time_scale" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="track" type="int" />
+			<description>
+				Returns the playback rate of mixer [param track], on top of [member speed] (default 1).
+			</description>
+		</method>
+		<method name="get_track_weight" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="track" type="int" />
+			<description>
+				Returns how much of mixer [param track] shows over the tracks below it, 0 to 1 (default 1).
+			</description>
+		</method>
+		<method name="has_secondary_motion" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the character has Spring, Delay or Spring Chain constraints. The node then processes every frame, also while no Action plays.
+			</description>
+		</method>
+		<method name="hit_test">
+			<return type="Dictionary" />
+			<param index="0" name="point" type="Vector2" />
+			<param index="1" name="space" type="int" default="2" />
+			<description>
+				Tests [param point] (in [param space], node space by default) against the quads and mesh triangles the current pose draws, and returns the topmost hit as a [Dictionary] with [code]slot[/code] (name), [code]slot_index[/code], [code]attachment[/code] (name), [code]attachment_index[/code] and [code]kind[/code] ([code]"drawn"[/code]); an empty [Dictionary] when nothing is hit. Edges count as inside; texture transparency is not read, but a triangle whose corners are all fully transparent does not hit. A clipped slot is hit only inside its clip. When nothing drawn is hit, the result is the first bounds hit of [method hit_test_all] (kind [code]"bounds"[/code]), if any.
+				[codeblock]
+				func _input(event):
+				    if event is InputEventMouseButton and event.pressed:
+				        var hit = $Hero.hit_test($Hero.to_local(event.position))
+				        if hit:
+				            print("clicked ", hit.slot)
+				[/codeblock]
+			</description>
+		</method>
+		<method name="hit_test_all">
+			<return type="Array" />
+			<param index="0" name="point" type="Vector2" />
+			<param index="1" name="space" type="int" default="2" />
+			<description>
+				Like [method hit_test], but returns every slot hit at [param point], topmost first, one [Dictionary] per slot. After the drawn hits it lists every bounds shape that contains the point, in file order, as [code]{bounds, bounds_index, kind: "bounds"}[/code] (see [method hit_test_bounds]). A clipped slot is hit only inside its clip.
+			</description>
+		</method>
+		<method name="hit_test_bounds">
+			<return type="String" />
+			<param index="0" name="point" type="Vector2" />
+			<param index="1" name="space" type="int" default="2" />
+			<description>
+				Returns the name of the first bounds shape, in file order, that contains [param point] (in [param space], node space by default) in the drawn pose, or an empty string. A bounds shape is a closed path with the Guide role in Vecto: it follows its Bone or node and is never drawn, so it makes a hitbox or a hurtbox.
+				[codeblock]
+				var part = $Hero.hit_test_bounds(get_global_mouse_position(), VectoCharacter.SPACE_GLOBAL)
+				if part == "Head":
+				    print("headshot")
+				[/codeblock]
+			</description>
+		</method>
+		<method name="is_point_in_bounds">
+			<return type="bool" />
+			<param index="0" name="bounds" type="String" />
+			<param index="1" name="point" type="Vector2" />
+			<param index="2" name="space" type="int" default="2" />
+			<description>
+				Returns [code]true[/code] when [param point] (in [param space], node space by default) is inside the bounds shape named [param bounds] in the drawn pose. Warns and returns [code]false[/code] for an unknown name.
+			</description>
+		</method>
+		<method name="get_bounds_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's bounds shapes, in file order.
+			</description>
+		</method>
+		<method name="get_clip_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's clips (objects with Clip children in Vecto whose content moves on its own). The node draws the slots a clip clips only inside it.
+			</description>
+		</method>
+		<method name="get_attach_point_names">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the names of the character's attach points (every Null in Vecto, Groups included). A [VectoBoneFollower] follows one by name.
+			</description>
+		</method>
+		<method name="get_attach_point_transform">
+			<return type="Transform2D" />
+			<param index="0" name="point" type="String" />
+			<param index="1" name="space" type="int" default="2" />
+			<description>
+				Returns the attach point's frame in the drawn pose, in [param space] (node space by default; [constant SPACE_LOCAL] is the frame its parent gives, as in [method get_bone_transform]). Warns and returns the identity for an unknown name.
+			</description>
+		</method>
+		<method name="is_bone">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<description>
+				Returns [code]true[/code] when [param node] (a name or an index) is a Bone.
+			</description>
+		</method>
+		<method name="is_bone_overridden">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<description>
+				Returns [code]true[/code] when [method set_bone] or one of its variants overrides [param node].
+			</description>
+		</method>
+		<method name="is_on_screen" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the culling rectangle ([method get_culling_rect]) lies in the node's viewport, or the renderer reports it visible in any viewport. [member pause_when_off_screen] uses this.
+			</description>
+		</method>
+		<method name="is_track_additive" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="track" type="int" />
+			<description>
+				Returns [code]true[/code] when mixer [param track] adds to the tracks below instead of replacing them.
+			</description>
+		</method>
+		<method name="node_to_character" qualifiers="const">
+			<return type="Vector2" />
+			<param index="0" name="point" type="Vector2" />
+			<description>
+				Converts a point from node space to character space (undoes the flip). See also [method character_to_node].
+			</description>
+		</method>
+		<method name="play">
+			<return type="void" />
+			<param index="0" name="action" type="String" default="&quot;&quot;" />
+			<param index="1" name="track" type="int" default="0" />
+			<param index="2" name="mix" type="float" default="-1.0" />
+			<description>
+				Starts playing [param action] (the current [member action] when empty). Another Action starts from its beginning; the Action already playing continues. With a [param track] other than 0, a [param mix] of 0 or more, while the mixer is in use, or whenever the Mixing group holds a Mix Times row or a [member default_mix_time] above 0, it plays through the mixer: the track crossfades from what it showed over [param mix] seconds (-1: the time Mix Times or [method set_mix_time] set for the pair, else [member default_mix_time]). The first mixer call carries the Action and time already showing into track 0.
+			</description>
+		</method>
+		<method name="queue">
+			<return type="bool" />
+			<param index="0" name="action" type="String" />
+			<param index="1" name="track" type="int" default="0" />
+			<param index="2" name="mix" type="float" default="-1.0" />
+			<description>
+				Queues [param action] on mixer [param track]: it starts when the current Action ends (a looping Action at the end of its cycle), at once on an empty track, crossfading over [param mix] seconds. Returns [code]false[/code] for an unknown Action.
+			</description>
+		</method>
+		<method name="reset_secondary_motion">
+			<return type="void" />
+			<description>
+				Starts the Spring, Delay and Spring Chain constraints at rest on the current pose, after their pre-roll, where the node stands now: use it after moving the character by a jump. See also [member teleport_distance].
+			</description>
+		</method>
+		<method name="reset_skins">
+			<return type="void" />
+			<description>
+				shows the character's setup skin again (the Active Skin chosen in Vecto when it was exported), or none.
+			</description>
+		</method>
+		<method name="set_attachment">
+			<return type="bool" />
+			<param index="0" name="slot_name" type="String" />
+			<param index="1" name="drawing_name" type="String" />
+			<description>
+				shows the drawing [param drawing_name] in the slot [param slot_name] over the skins and the Actions until [method clear_attachment], for example a crown that is in no skin: [code]set_attachment("Hat", "Crown")[/code]. An empty [param drawing_name] shows nothing there. Returns [code]false[/code] and warns when the slot has no drawing of that name.
+			</description>
+		</method>
+		<method name="set_bone">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<param index="1" name="position" type="Vector2" />
+			<param index="2" name="degrees" type="float" />
+			<param index="3" name="scale" type="Vector2" />
+			<param index="4" name="weight" type="float" default="1.0" />
+			<description>
+				Overrides the local position, rotation (degrees) and scale of [param node] (a name or an index; a Bone or a group, not an external target), as its own channels in its parent's frame. Each pose blends them into the values the Actions or the mixer sampled, [code]value = (1 - weight) * sampled + weight * override[/code], with [param weight] clamped to 0..1, after the Actions and the mixer and before the constraints: an IK chain can still bend the Bone, and secondary motion follows the result. Weight 1 replaces the sampled values; weight 0 has no effect. The override stays, also across character reloads, until [method clear_bone] or [method clear_bones]. Flips do not change the values (they are local). Returns [code]false[/code] and warns for an unknown node, an external target or a value that is not finite, and then changes nothing.
+				[codeblock]
+				# Tilt the head to 20 degrees in its parent's frame, half blended with the Action.
+				$Hero.set_bone_rotation("head", 20.0, 0.5)
+				# Later: give the head back to the Action.
+				$Hero.clear_bone("head")
+				[/codeblock]
+			</description>
+		</method>
+		<method name="set_bone_position">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<param index="1" name="position" type="Vector2" />
+			<param index="2" name="weight" type="float" default="1.0" />
+			<description>
+				Overrides only the local position of [param node], with its own weight; see [method set_bone].
+			</description>
+		</method>
+		<method name="set_bone_rotation">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<param index="1" name="degrees" type="float" />
+			<param index="2" name="weight" type="float" default="1.0" />
+			<description>
+				Overrides only the local rotation of [param node] in degrees, with its own weight; see [method set_bone]. Rotation blends linearly in degrees, as the mixer blends.
+			</description>
+		</method>
+		<method name="set_bone_scale">
+			<return type="bool" />
+			<param index="0" name="node" type="Variant" />
+			<param index="1" name="scale" type="Vector2" />
+			<param index="2" name="weight" type="float" default="1.0" />
+			<description>
+				Overrides only the local scale of [param node], with its own weight; see [method set_bone].
+			</description>
+		</method>
+		<method name="set_control">
+			<return type="bool" />
+			<param index="0" name="control_name" type="String" />
+			<param index="1" name="value" type="float" />
+			<description>
+				Sets the slider control [param control_name], for example a blink or a mouth-open slider: [code]set_control("blink", 1.0)[/code]. The value replaces what the Actions key for it, clamped to the control's range, until [method clear_control]; the poses it drives follow. It survives character reloads. A flip does not change it. Returns [code]false[/code] and warns for an unknown control.
+			</description>
+		</method>
+		<method name="set_control_vector">
+			<return type="bool" />
+			<param index="0" name="control_name" type="String" />
+			<param index="1" name="value" type="Vector2" />
+			<description>
+				Sets a 2D region control [param control_name] to [param value] (X and Y, each clamped to the control's range), as [method set_control] does for a slider.
+			</description>
+		</method>
+		<method name="set_event_threshold">
+			<return type="void" />
+			<param index="0" name="threshold" type="float" />
+			<description>
+				Sets the weight, 0 to 1 (default 0.5), an Action on the mixer needs for its events to fire: its track weight times its share of a crossfade. At 0.5 the side that shows at least half fires; 0 fires both sides of a crossfade.
+			</description>
+		</method>
+		<method name="set_mix_time">
+			<return type="void" />
+			<param index="0" name="from" type="String" />
+			<param index="1" name="to" type="String" />
+			<param index="2" name="seconds" type="float" />
+			<description>
+				Sets the crossfade time from Action [param from] to Action [param to] ([code]""[/code] is the empty track). A negative time removes the pair, which then uses [member default_mix_time]. It lasts until the character loads again (assigning or reimporting it); rows in Mix Times are given to the mixer again after every load.
+			</description>
+		</method>
+		<method name="set_skin">
+			<return type="bool" />
+			<param index="0" name="skin_name" type="String" />
+			<description>
+				shows exactly the skin [param skin_name], for example [code]set_skin("knight")[/code]; an empty name shows no skin. Each slot the skin lists shows the skin's drawing; other slots are not affected. While an Action that keys Active Skin plays, its key decides instead. Returns [code]false[/code] and warns for an unknown skin. It survives character reloads.
+			</description>
+		</method>
+		<method name="set_slot_color">
+			<return type="bool" />
+			<param index="0" name="slot_name" type="String" />
+			<param index="1" name="color" type="Color" />
+			<description>
+				tints the slot [param slot_name]: its colour, opacity included, is multiplied by [param color] until [method clear_slot_color]. Returns [code]false[/code] and warns for an unknown slot.
+			</description>
+		</method>
+		<method name="set_target">
+			<return type="bool" />
+			<param index="0" name="node_name" type="String" />
+			<param index="1" name="position" type="Vector2" />
+			<description>
+				Places the node [param node_name], for example an IK target or an external target, at [param position] in node space until [method clear_target]; constraints that follow it use that position. A flipped character takes it in its flipped space, so its arm reaches the same point. It survives character reloads. Returns [code]false[/code] and warns for an unknown node.
+			</description>
+		</method>
+		<method name="set_target_rotation">
+			<return type="bool" />
+			<param index="0" name="node_name" type="String" />
+			<param index="1" name="degrees" type="float" />
+			<description>
+				Gives the node [param node_name] a world rotation in degrees, in node space, until [method clear_target]. Returns [code]false[/code] and warns for an unknown node.
+			</description>
+		</method>
+		<method name="set_track_additive">
+			<return type="void" />
+			<param index="0" name="track" type="int" />
+			<param index="1" name="additive" type="bool" />
+			<description>
+				Makes mixer [param track] add its Actions' movement (offset from their first key for translate and rotate, ratio to it for scale and stretch) to the tracks below instead of replacing them.
+			</description>
+		</method>
+		<method name="set_track_loop">
+			<return type="void" />
+			<param index="0" name="track" type="int" />
+			<param index="1" name="loop" type="bool" />
+			<description>
+				Sets whether the current Action of mixer [param track] loops; each Action starts with its own Loop setting.
+			</description>
+		</method>
+		<method name="set_track_time_scale">
+			<return type="void" />
+			<param index="0" name="track" type="int" />
+			<param index="1" name="scale" type="float" />
+			<description>
+				Sets the playback rate of mixer [param track], on top of [member speed].
+			</description>
+		</method>
+		<method name="set_track_weight">
+			<return type="void" />
+			<param index="0" name="track" type="int" />
+			<param index="1" name="weight" type="float" />
+			<description>
+				Sets how much of mixer [param track] (0 to 63) shows over the tracks below it, 0 to 1.
+			</description>
+		</method>
+		<method name="stop">
+			<return type="void" />
+			<description>
+				Stops single-action playback and rewinds to the start of the Action.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="action" type="String" setter="set_action" getter="get_action" default="&quot;&quot;">
+			The Action the character starts with when the game runs; empty starts in the setup pose. The editor shows it at [member time] unless the Preview group shows another. Changing it rewinds to 0. While the mixer is in use it reports track 0's Action, and setting it returns to single-action playback.
+		</member>
+		<member name="animation_player" type="NodePath" setter="set_animation_player" getter="get_animation_player" default="NodePath(&quot;&quot;)">
+			An [AnimationPlayer] or [AnimationTree] that gets this character's Actions as its global animation library, so it can play, scrub and blend them. The library is built when the scene loads and is never saved into the scene.
+		</member>
+		<member name="atlas_size" type="float" setter="set_atlas_size" getter="get_atlas_size" default="1.0">
+			The atlas Size to draw, as texels per texel of the file's main pages (1.0: the main Size, the 1× pages whenever Vecto wrote 1×; 0.5 and 2.0: the 0.5× and 2× pages). The node draws the Size nearest to it by factors of two (a tie takes the larger); a Size whose pages did not all import is passed over. Every Size has the same layout, so the pose and draw order do not change, only the textures. See [method get_atlas_sizes] and [method get_drawn_atlas_size].
+		</member>
+		<member name="character" type="VectoCharacterData" setter="set_character" getter="get_character">
+			The character to draw and play. Assigning or reimporting it resets the mixer; targets, Bone overrides and the settings of this node are kept.
+		</member>
+		<member name="debug_bones" type="bool" setter="set_debug_bones" getter="get_debug_bones" default="false">
+			If on, draws the character's Bones as Godot draws [Bone2D]. Drawn in the editor and in debug runs, never in release exports.
+		</member>
+		<member name="debug_bounds" type="bool" setter="set_debug_bounds" getter="get_debug_bounds" default="false">
+			If on, draws the character's Bounds shapes in the collision-shape debug colour. Drawn in the editor and in debug runs, never in release exports.
+		</member>
+		<member name="debug_clips" type="bool" setter="set_debug_clips" getter="get_debug_clips" default="false">
+			If on, outlines the character's Clip shapes. Drawn in the editor and in debug runs, never in release exports.
+		</member>
+		<member name="debug_meshes" type="bool" setter="set_debug_meshes" getter="get_debug_meshes" default="false">
+			If on, draws the triangle edges of the mesh-bound parts as they deform. Drawn in the editor and in debug runs, never in release exports.
+		</member>
+		<member name="debug_points" type="bool" setter="set_debug_points" getter="get_debug_points" default="false">
+			If on, draws each attach point as a cross showing its position and rotation. Drawn in the editor and in debug runs, never in release exports.
+		</member>
+		<member name="default_mix_time" type="float" setter="set_default_mix_time" getter="get_default_mix_time" default="0.0">
+			Crossfade time, in seconds, for every change of Action that has no row in Mix Times. 0 switches at once. Same as [method set_default_mix_time]; it applies when an Action starts through the mixer.
+		</member>
+		<member name="deformation" type="int" setter="set_deformation" getter="get_deformation" default="0">
+			Which data set moves the character's Mesh-bound parts: [constant DEFORMATION_AUTOMATIC] (Live Mesh where the file has it), [constant DEFORMATION_LIVE_MESH], [constant DEFORMATION_CORRECTIONS] (cheaper, with the drift the export states) or [constant DEFORMATION_SKINNING] (the cheapest: weights only, without the solve or the corrections). A part without the requested data uses the data it has; [method get_deformation_in_effect] reports the result. A level-of-detail switch can change it at any time; it applies from the next pose.
+		</member>
+		<member name="flip_h" type="bool" setter="set_flip_h" getter="get_flip_h" default="false">
+			Mirrors the whole character horizontally about the node's origin: drawing, bounds, hit tests and node-space queries. Targets are given in the flipped node space. Changing it restarts secondary motion at rest.
+		</member>
+		<member name="flip_v" type="bool" setter="set_flip_v" getter="get_flip_v" default="false">
+			Mirrors the whole character vertically about the node's origin; see [member flip_h]. Gravity of a Spring Chain mirrors with the character unless [member world_gravity] is on.
+		</member>
+		<member name="mix_count" type="int" setter="set_mix_count" getter="get_mix_count" default="0">
+			Mix Times: Crossfade times for chosen pairs of Actions, given to the mixer whenever the character loads, as [method set_mix_time] would. From: the Action being left; empty is an empty track. To: the Action being started; empty is an empty track. Time: crossfade time in seconds.
+			The rows are the properties [code]mix_0/from[/code], [code]mix_0/to[/code], [code]mix_0/time[/code], [code]mix_1/from[/code] and so on; this is their number. A later row wins on a repeated pair; a row naming an Action the file does not have keeps its text and shows a configuration warning.
+		</member>
+		<member name="pause_when_off_screen" type="bool" setter="set_pause_when_off_screen" getter="get_pause_when_off_screen" default="false">
+			When on, the node does not pose while [method is_on_screen] is [code]false[/code]. Time, the mixer and events keep advancing, so nothing is lost; secondary motion collects no time. On the first visible frame it poses at once and restarts secondary motion at rest, as after a teleport.
+		</member>
+		<member name="playing" type="bool" setter="set_playing" getter="is_playing" default="false">
+			If on, the Action plays from [member time] when the game starts, like Emitting on particles. If off, the character holds that pose until code calls [method play]. In the editor the node does not play by this; use the Preview group. Setting it off pauses where the Action is; [method stop] also rewinds.
+		</member>
+		<member name="preview_action" type="String" setter="set_preview_action" getter="get_preview_action" default="&quot;&quot;">
+			Editor only. Shows this Action in the viewport without changing what the game starts with; empty shows [member action]. Never saved and never used by the game.
+		</member>
+		<member name="preview_playing" type="bool" setter="set_preview_playing" getter="get_preview_playing" default="false">
+			Editor only. Plays the previewed Action in the viewport at Speed; off pauses at Preview Time. A one-shot Action stops at its end and turns this off. No [signal event] signals. Never saved and never used by the game.
+		</member>
+		<member name="preview_skin" type="String" setter="set_preview_skin" getter="get_preview_skin" default="&quot;&quot;">
+			Editor only. Shows this Skin in the viewport; empty shows [member skin]. Never saved and never used by the game.
+		</member>
+		<member name="preview_time" type="float" setter="set_preview_time" getter="get_preview_time" default="0.0">
+			Editor only. Scrubs the previewed Action, in seconds, 0 to its length; follows the playhead while Preview Playing is on. Fires no events. Never saved and never used by the game.
+		</member>
+		<member name="secondary_preroll" type="float" setter="set_secondary_preroll" getter="get_secondary_preroll" default="-1.0">
+			Seconds a Spring Chain hangs still on a reset or spawn, so it starts settled; -1 uses each chain's own Pre-roll.
+		</member>
+		<member name="skin" type="String" setter="_set_skin_property" getter="_get_skin_property" default="&quot;&quot;">
+			The Skin the character starts with; empty wears none, so each Slot shows its Show drawing. Skins combined from code with [method add_skin] show the first one here; picking a Skin here replaces the combination.
+		</member>
+		<member name="speed" type="float" setter="set_speed" getter="get_speed" default="1.0">
+			Playback rate; 1 is the authored speed, negative plays backwards.
+		</member>
+		<member name="teleport_distance" type="float" setter="set_teleport_distance" getter="get_teleport_distance" default="0.0">
+			A move of the node farther than this in one frame restarts secondary motion at rest instead of whipping the hair across the jump; 0 never does.
+		</member>
+		<member name="time" type="float" setter="set_time" getter="get_time" default="0.0">
+			Where [member action] starts, in seconds from its start, 0 to the Action's length. Setting it from code is a seek: it fires no events, and returns from the mixer to single-action playback.
+		</member>
+		<member name="update_interval" type="int" setter="set_update_interval" getter="get_update_interval" default="1">
+			Poses on every N-th process frame only (1: every frame); a cheap level of detail for crowds. Time, the mixer and events still advance every frame; changes made between poses are drawn by the next one, and queries read the drawn pose. Secondary motion collects the time between poses and steps it at its own fixed rate (at most 0.25 s per pose).
+		</member>
+		<member name="update_rate" type="float" setter="set_update_rate" getter="get_update_rate" default="0.0">
+			Poses this many times per second at most (0: off). Above 0 it replaces [member update_interval]. After a long frame the node poses once and keeps only the remainder.
+		</member>
+		<member name="world_gravity" type="bool" setter="set_world_gravity" getter="get_world_gravity" default="false">
+			Gravity of Spring Chains points down in the game world instead of turning with the node.
+		</member>
+	</members>
+	<signals>
+		<signal name="event">
+			<param index="0" name="name" type="String" />
+			<param index="1" name="integer" type="int" />
+			<param index="2" name="number" type="float" />
+			<param index="3" name="text" type="String" />
+			<description>
+				Emitted when playback passes an event key of a playing Action, once per pass: in single-action playback, on every mixer track, across loops and during crossfades (see [method set_event_threshold]), and from an [AnimationPlayer]'s method track. A seek (setting [member time] or [member action]) fires nothing. [member update_interval], [member update_rate] and [member pause_when_off_screen] do not delay or drop events.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="DEFORMATION_AUTOMATIC" value="0" enum="DeformationMode">
+			Live Mesh where the file has it, otherwise the data each part has. From [method get_deformation_in_effect]: the character has no part any mode changes.
+		</constant>
+		<constant name="DEFORMATION_LIVE_MESH" value="1" enum="DeformationMode">
+			Vecto's Mesh solver, as in Vecto.
+		</constant>
+		<constant name="DEFORMATION_CORRECTIONS" value="2" enum="DeformationMode">
+			Fitted weights plus correction shapes driven by the pose (export Deformation Corrections or Both).
+		</constant>
+		<constant name="DEFORMATION_SKINNING" value="3" enum="DeformationMode">
+			Weights only, without the solve or the corrections: the cheapest mode, for distant characters.
+		</constant>
+		<constant name="SPACE_LOCAL" value="0" enum="Space">
+			Relative to the frame a node's parent gives it (a Bone under a Bone: the parent's joint frame; otherwise its carried frame). Only [method get_bone_transform] and [method get_bone_tip] take it; elsewhere it means [constant SPACE_NODE].
+		</constant>
+		<constant name="SPACE_CHARACTER" value="1" enum="Space">
+			Character space, where the runtime poses: X right, Y down, document units.
+		</constant>
+		<constant name="SPACE_NODE" value="2" enum="Space">
+			This node's local space: character space mirrored by [member flip_h] and [member flip_v].
+		</constant>
+		<constant name="SPACE_GLOBAL" value="3" enum="Space">
+			The canvas (global) space: [method Node2D.get_global_transform] times node space.
+		</constant>
+	</constants>
+</class>

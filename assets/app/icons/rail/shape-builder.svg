@@ -1,0 +1,12 @@
+<!-- Vecto tool rail icon; approved B7/P6/G6 designs on the shared 24-unit grid. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Crescent cutout and cyan circle share center (17, 15). -->
+  <path d="M16.424548 7.020723A8 8 0 1 0 9.575452 17.979277A8 8 0 0 1 16.424548 7.020723Z" stroke="#F4F4F4"/>
+  <!-- Parallel 45-degree hatches, spaced 2.5 units perpendicular to their axes. -->
+  <g stroke="#F3A65A" stroke-width="1.4" stroke-linecap="butt">
+    <path d="M12.889959 15.574508L17.574508 10.889959"/>
+    <path d="M14.065507 17.934493L19.934493 12.065507"/>
+    <path d="M16.425492 19.110041L21.110041 14.425492"/>
+  </g>
+  <circle cx="17" cy="15" r="5" stroke="#4FD1E8"/>
+</svg>

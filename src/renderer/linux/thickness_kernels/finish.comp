@@ -1,0 +1,27 @@
+#version 450
+// Output pass: outside pixels touching an inside pixel take the largest such
+// neighbour (anti-aliased edges read the thickness beside them), then each
+// value / valueScale is packed as a (hi, lo * 2048) half pair for an R16G16
+// texture; the scale keeps the residual a normal half (GPUs flush subnormals).
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=16, local_size_y=16) in;
+bool insideAt(int x, int y) { return winding[uint(y)*(size.x+1u)+uint(x)]!=0; }
+void main() {
+  uvec2 index=gl_GlobalInvocationID.xy;
+  if (index.x>=size.x || index.y>=size.y) return;
+  int x=int(index.x), y=int(index.y);
+  float value=result[index.y*size.x+index.x];
+  if (!insideAt(x, y)) {
+    value=0;
+    for (int dy=-1; dy<=1; ++dy) for (int dx=-1; dx<=1; ++dx) {
+      int nx=x+dx, ny=y+dy;
+      if (nx<0 || ny<0 || nx>=int(size.x) || ny>=int(size.y) || !insideAt(nx, ny)) continue;
+      value=max(value, result[uint(ny)*size.x+uint(nx)]);
+    }
+  }
+  float normalized=value/valueScale;
+  // Round to 10 mantissa bits by hand: unpack(pack(x)) may be folded back to x.
+  float hi=uintBitsToFloat((floatBitsToUint(normalized)+0x1000u)&0xffffe000u);
+  packed[index.y*size.x+index.x]=packHalf2x16(vec2(hi, (normalized-hi)*2048.));
+}

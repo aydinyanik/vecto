@@ -1,0 +1,15 @@
+// TYPE, MEMBER, DEFAULT, MINIMUM, MAXIMUM. Ratios are displayed as percentages.
+FRAGMENT_SHIFT_FIELD(FragmentShiftMode, mode, FragmentShiftMode::shuffle, 0, 0)
+FRAGMENT_SHIFT_FIELD(double, breakup, .35, 0, 1)
+FRAGMENT_SHIFT_FIELD(double, scale, 1, .001, 1)
+// Reveal slides full-size material through its cell edge: zero hidden, one shown.
+FRAGMENT_SHIFT_FIELD(double, reveal, 1, 0, 1)
+FRAGMENT_SHIFT_FIELD(double, displacement, 1, 0, 1)
+FRAGMENT_SHIFT_FIELD(double, detail_preservation, .2, 0, 1)
+FRAGMENT_SHIFT_FIELD(double, structure_preservation, .15, 0, 1)
+FRAGMENT_SHIFT_FIELD(double, randomness, 1, 0, 1)
+FRAGMENT_SHIFT_FIELD(std::uint32_t, seed, 1, 0, 2147483647)
+FRAGMENT_SHIFT_FIELD(double, evolution, 0, -100000, 100000)
+FRAGMENT_SHIFT_FIELD(bool, directional, false, 0, 1)
+FRAGMENT_SHIFT_FIELD(double, direction, 0, -3600, 3600)
+FRAGMENT_SHIFT_FIELD(double, grouping, .35, 0, 1)

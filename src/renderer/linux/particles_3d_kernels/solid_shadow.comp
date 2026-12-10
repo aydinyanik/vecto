@@ -1,0 +1,63 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// The 3D Layer's solid shadow layer (particles-3d.md 8.6, P3D-006 C; layout in
+// particle_shadow_grid.glsl, particleSolidShadow): the layer's solids and glTF meshes as one
+// nearest depth per light-space column, which lit particles read beside the particle layer.
+// One workgroup per triangle, for every light: the triangle is clipped in front of a perspective
+// apex, projected to the light's columns, and each column whose centre it covers keeps the
+// smaller of its word and the triangle's depth along the emission axis there (the columns start
+// at +infinity; positive floats order as their bits).
+// ids.x is the triangle count and ids.z the instance count; the geometry and instances are
+// solid_raster.glsl's.
+layout(local_size_x=64) in;
+layout(set=0,binding=1,std430) readonly buffer Geometry {uint geometry[];};
+layout(set=0,binding=2,std430) readonly buffer Instances {uint instances[];};
+layout(set=0,binding=3,std430) buffer Shadows {uint shadows[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "particle_shadow_grid.glsl"
+#include "solid_raster.glsl"
+
+const float kNear=1e-3;
+uint rasterLight;  // The light whose columns solidWrite() fills.
+
+// Depths behind the light's panel shadow nothing in front of it; the rest are positive, so
+// their bits order as the floats do.
+void solidWrite(ivec2 cell,float depth,bool excluded){
+  if(!(depth>0))return;
+  atomicMin(shadows[particleShadowColumn(0u,rasterLight,uint(cell.x),uint(cell.y))],floatBitsToUint(depth));
+}
+// Light-space point `q` (x, y along the panel axes, z the depth) to a cell position and its
+// interpolated value.
+vec3 project(uint frame,vec3 q,bool orthographic){
+  vec2 xy=orthographic?q.xy:q.xy/q.z;
+  vec2 cell=(xy-vec2(particleShadowWord(frame+4u),particleShadowWord(frame+5u)))*
+      vec2(particleShadowWord(frame+6u),particleShadowWord(frame+7u));
+  return vec3(cell,orthographic?q.z:1/q.z);
+}
+void main(){
+  vec3 points[3];
+  bool excluded;
+  if(!solidTriangle(points,excluded))return;
+  int res=int(particleShadowRes(0u));
+  for(uint light=0u;light<particleShadowLights(0u);++light){
+    uint frame=particleShadowFrame(0u,light);
+    if(shadows[frame+10u]==0u)continue;
+    bool orthographic=shadows[frame+3u]!=0u;
+    vec3 apex=particleShadowWord3(frame),axis=particleShadowWord3(frame+12u);
+    vec3 u=particleShadowWord3(frame+15u),v=particleShadowWord3(frame+18u);
+    // Light space, then the polygon in front of a perspective apex (at most four corners).
+    vec3 q[3];
+    for(uint k=0u;k<3u;++k){
+      vec3 d=points[k]-apex;
+      q[k]=vec3(dot(d,u),dot(d,v),dot(d,axis));
+    }
+    vec3 polygon[4];
+    uint corners=solidClip(q,kNear,orthographic,polygon);
+    if(corners<3u)continue;
+    rasterLight=light;
+    vec3 a=project(frame,polygon[0],orthographic);
+    for(uint k=1u;k+1u<corners;++k)
+      solidRasterize(a,project(frame,polygon[k],orthographic),project(frame,polygon[k+1u],orthographic),
+                     orthographic,ivec2(res),false);
+  }
+}

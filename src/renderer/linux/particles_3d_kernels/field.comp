@@ -1,0 +1,100 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// One Field stack per dispatch (particles-3d.md 7.5), at each particle's step-start position.
+// ids.x is the program offset (word layout in particles_3d_fields.cpp). ids.w bit 4 is splat mode. With ids.y zero the
+// result goes to the Force influence lane; otherwise ids.y is a Condition record whose test sets
+// bit ids.z of the Condition lane, or with ids.w bit 3 a Kill record (kill.glsl) whose draw sets it:
+// the value times Rate is the particle's death rate per second over its time in this tick.
+// Lanes are per slot, in scratch, never in a checkpoint.
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer Current {uint state[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=3,std430) buffer Scratch {uint lanes[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "space.glsl"
+#include "condition.glsl"
+uint mixbits(uint n) {n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+#include "turbulence.glsl"
+#include "path_search.glsl"
+
+const uint kInfluenceLane=27u,kConditionLane=28u;
+
+// `q` is in the table's frame with height as Z. Closed reads 100% only on the plane inside the
+// outline and fades with distance around it, ignoring trims like the CPU's region; open and
+// ring curves are capsules around their trimmed part, shaped along by the Along remap.
+float pathSource(uint op,vec3 q,uint fieldKnots) {
+  uint path=table[op+29u];float radius=nf(op+13u);
+  if(!(radius>0))return 0;
+  uint arcs=path+table[path+4];
+  // Out of reach of the whole table: one box test, instead of a search.
+  if(boxNear(arcs+table[path]+1u,q)>radius*radius)return 0;
+  uint segment;float parameter,along=0;bool found;
+  bool closed=table[op+28u]!=0u;
+  if(closed && insideContours(path,q.xy))return clamp(1-abs(q.z)/radius,0,1);
+  float low=nf(op+14u),high=nf(op+15u);
+  bool trimmed=!closed && (low>0 || high<1);
+  if(trimmed)found=closestOnTrimmed(path,q,radius*radius,low,high,segment,parameter,along);
+  else {
+    found=closestOnPath(path,q,radius*radius,segment,parameter);
+    along=mix(nf(arcs+segment),nf(arcs+segment+1u),parameter);
+  }
+  if(!found)return 0;
+  uint segmentBase=path+8u+(table[path+3]+table[path+2])*8u;
+  float reach=clamp(1-sqrt(segmentDistance(segmentBase+segment*14u,q,parameter))/radius,0,1);
+  if(closed || reach<=0)return reach;
+  uint knots=table[op+30u];
+  float shaped=knots!=0u?splineProfile(op+32u+fieldKnots*6u,knots,clamp((along-low)/(high-low),0,1)):1;
+  return reach*clamp(shaped,0,1);
+}
+// The shared interpreter's hooks: the Forces table, turbulence.glsl noise records and the
+// path search above.
+uint fieldWord(uint o) {return table[o];}
+float fieldNoise(uint base,uint op,vec3 local) {return clamp((scalarNoise(base+table[op+31u],local)+1)*.5,0,1);}
+float fieldPath(uint op,vec3 local,uint knots) {return pathSource(op,local,knots);}
+#include "field_program.glsl"
+
+void main() {
+  uint i=gl_GlobalInvocationID.x;
+  // Gaussian Splat targets (gaussian-splats.md 8; ids.w bit 4): `state` holds the capture's
+  // static records (9 words, centre first), x/y/z map object space to origin-relative layer
+  // space, emission.x is the target's sampled value and lane ids.y of `lanes` its results.
+  if((p.ids.w&16u)!=0u) {
+    if(i>=p.slots.x)return;
+    uint b=i*9u;
+    vec4 centre=vec4(uintBitsToFloat(state[b]),uintBitsToFloat(state[b+1u]),uintBitsToFloat(state[b+2u]),1);
+    vec3 layer=vec3(dot(p.x,centre),dot(p.y,centre),dot(p.z,centre));
+    float value=fieldStack(p.ids.x,p.emission.x,layer,vec3(0),0,0,i,0x73706c74u);
+    lanes[p.ids.y*p.slots.x+i]=floatBitsToUint(value);
+    return;
+  }
+  if(i>=batches[0])return;
+  // A freed slot may hold a newborn at integration: it must not read the last owner's death.
+  bool killing=(p.ids.w&8u)!=0u;
+  if(killing)lanes[kConditionLane*p.slots.z+i]&=~(1u<<p.ids.z);
+  if((state[10u*p.ticks.z+i]&2u)==0u)return;
+  uint low=state[8u*p.ticks.z+i],high=state[9u*p.ticks.z+i];
+  if(((mixbits(low)^mixbits(high))>>8)>=p.capacity.y)return;
+  float birth=uintBitsToFloat(state[6u*p.ticks.z+i]);
+  if(birth>=tickValue(p.ticks.x,1))return;
+  uint stride=p.ticks.z;
+  vec3 position=vec3(uintBitsToFloat(state[i]),uintBitsToFloat(state[stride+i]),uintBitsToFloat(state[2u*stride+i]));
+  vec3 speed=vec3(uintBitsToFloat(state[3u*stride+i]),uintBitsToFloat(state[4u*stride+i]),uintBitsToFloat(state[5u*stride+i]));
+  vec3 world=worldPoint(p.ticks.x,position),velocity=worldVector(p.ticks.x,speed);
+  float age=max(0,tickValue(p.ticks.x,0)-birth),lifetime=uintBitsToFloat(state[7u*stride+i]);
+
+  float result=fieldStack(p.ids.x,1,world,velocity,age,lifetime,low,high);
+  uint slots=p.slots.z;
+  if(p.ids.y==0u)lanes[kInfluenceLane*slots+i]=floatBitsToUint(result);
+  else if(killing) {
+    float start=tickValue(p.ticks.x,0),span=tickValue(p.ticks.x,1)-max(start,birth);
+    float chance=1-exp(-max(0,result)*nf(p.ids.y+2u)*span);
+    // Identity, operator and tick time: one draw per step, the same on every replay.
+    uint draw=mixbits(mixbits(low^table[p.ids.y+11u]^floatBitsToUint(start))^high);
+    if(float(draw>>8)*(1.0/16777216.0)<chance)lanes[kConditionLane*slots+i]|=1u<<p.ids.z;
+  }
+  else {
+    uint bit=1u<<p.ids.z,at=kConditionLane*slots+i;
+    lanes[at]=conditionCompare(p.ids.y,result)?lanes[at]|bit:lanes[at]&~bit;
+  }
+}

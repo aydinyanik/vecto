@@ -1,0 +1,162 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "drawing_swap",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "252d056ac5cdbe24",
+    "frame_rate": 30,
+    "bounds_x": -42,
+    "bounds_y": -87.5,
+    "bounds_width": 84,
+    "bounds_height": 171,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a21594-c925-7887-b7d6-30ae21656495",
+      "name": "face",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a21594-c91a-75e8-ae2b-bbba0ffa3e32",
+      "name": "Body",
+      "node": "01a21594-c925-7887-b7d6-30ae21656495",
+      "attachment": "01a21594-c91a-75e8-ae2b-bbba0ffa3e32",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a21594-c91d-7c42-bdaa-d6ab1199e91b",
+      "name": "Mouth",
+      "node": "01a21594-c925-7887-b7d6-30ae21656495",
+      "attachment": "01a21594-c91d-7c42-bdaa-d6ab1199e91b",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "drawing_swap@1x_0.png",
+      "width": 128,
+      "height": 128,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a21594-c91a-75e8-ae2b-bbba0ffa3e32",
+      "name": "Body",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 80,
+      "height": 120,
+      "rotated": false,
+      "offset_x": 2,
+      "offset_y": 2,
+      "original_width": 84,
+      "original_height": 124,
+      "pivot_x": 42,
+      "pivot_y": 62
+    },
+    {
+      "id": "01a21594-c91d-7c42-bdaa-d6ab1199e91b/1",
+      "name": "Mouth/1",
+      "page": 0,
+      "x": 87,
+      "y": 21,
+      "width": 20,
+      "height": 6,
+      "rotated": false,
+      "offset_x": 2,
+      "offset_y": 2,
+      "original_width": 24,
+      "original_height": 10,
+      "pivot_x": 12,
+      "pivot_y": 5
+    },
+    {
+      "id": "01a21594-c91d-7c42-bdaa-d6ab1199e91b/2",
+      "name": "Mouth/2",
+      "page": 0,
+      "x": 87,
+      "y": 3,
+      "width": 20,
+      "height": 14,
+      "rotated": false,
+      "offset_x": 2,
+      "offset_y": 2,
+      "original_width": 24,
+      "original_height": 18,
+      "pivot_x": 12,
+      "pivot_y": 9
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a21594-c91a-75e8-ae2b-bbba0ffa3e32",
+      "name": "Body",
+      "kind": "region",
+      "region": "01a21594-c91a-75e8-ae2b-bbba0ffa3e32",
+      "x": 0,
+      "y": 21.5,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a21594-c91d-7c42-bdaa-d6ab1199e91b",
+      "name": "Mouth",
+      "kind": "sequence",
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1],
+      "setup_frame": null,
+      "frames": [
+        {"region": "01a21594-c91d-7c42-bdaa-d6ab1199e91b/1", "x": 0, "y": -78.5},
+        {"region": "01a21594-c91d-7c42-bdaa-d6ab1199e91b/2", "x": 0, "y": -78.5},
+        {"region": "01a21594-c91d-7c42-bdaa-d6ab1199e91b/1", "x": 0, "y": -78.5}
+      ]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "01a21594-c926-75af-9eb9-b8fa8f3f7db9",
+      "name": "face Clip",
+      "frame_rate": 30,
+      "duration": 14,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "slot": "01a21594-c91d-7c42-bdaa-d6ab1199e91b",
+          "channel": "sequence_frame",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "step"},
+            {"frame": 2, "value": 1, "interpolation": "step"},
+            {"frame": 4, "value": 2, "interpolation": "step"},
+            {"frame": 6, "value": 0, "interpolation": "step"},
+            {"frame": 8, "value": -1, "interpolation": "step"},
+            {"frame": 10, "value": 1, "interpolation": "step"},
+            {"frame": 14, "value": -1, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ]
+}

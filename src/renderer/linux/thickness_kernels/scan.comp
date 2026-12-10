@@ -1,0 +1,14 @@
+#version 450
+// Bucket offsets (descending radius) and indirect draw/dispatch arguments.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=1) in;
+void main() {
+  uint offset=0u;
+  for (uint i=0u; i<BUCKETS; ++i) { uint v=counters[HISTOGRAM+i]; counters[CURSOR+i]=offset; offset+=v; }
+  uint count=min(counters[1], pieceCapacity);
+  counters[4]=6u; counters[5]=count; counters[6]=0u; counters[7]=0u;
+  counters[DISPATCH+4u]=48u; counters[DISPATCH+5u]=count; counters[DISPATCH+6u]=0u; counters[DISPATCH+7u]=0u;
+  counters[DISPATCH+8u]=(count+255u)/256u; counters[DISPATCH+9u]=1u; counters[DISPATCH+10u]=1u;
+  counters[DISPATCH]=(count+63u)/64u; counters[DISPATCH+1u]=1u; counters[DISPATCH+2u]=1u;
+}

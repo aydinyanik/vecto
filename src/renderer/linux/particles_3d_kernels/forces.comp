@@ -1,0 +1,145 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) buffer Current {uint state[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=3,std430) buffer Scratch {float samples[];};
+layout(set=0,binding=3,std430) buffer ScratchBits {uint sampleBits[];};
+layout(set=0,binding=9,std430) readonly buffer Trails {uint trails[];};
+layout(set=0,binding=10,std430) readonly buffer Grid {uint grid[];}; // Avoid's Trail lookup (avoidgrid.comp).
+layout(set=0,binding=13,std430) readonly buffer Surfaces {uint surfaces[];}; // Avoid and Follow Surface distance grids (avoid_surface.glsl).
+layout(set=0,binding=12,std430) readonly buffer Texels {uint texels[];}; // Form targets' base colour textures (object_pose.glsl).
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "space.glsl"
+#include "condition.glsl"
+#include "collide.glsl"
+#include "speed.glsl"
+#include "kill.glsl"
+#include "change.glsl"
+#include "orient.glsl"
+#include "follow.glsl"
+#include "avoid_layout.glsl"
+#include "avoid_surface.glsl"
+#include "avoid.glsl"
+#include "surface_rig.glsl"
+#include "surface_follow.glsl"
+#include "object_pose.glsl"
+#include "form.glsl"
+#define AVOID_TRAILS
+#define GRID_STATE state
+#include "gridflow.glsl"
+float nf(uint o) {return uintBitsToFloat(table[o]);}
+vec3 read3(uint channel,uint i) {return vec3(uintBitsToFloat(state[channel*p.ticks.z+i]),
+  uintBitsToFloat(state[(channel+1)*p.ticks.z+i]),uintBitsToFloat(state[(channel+2)*p.ticks.z+i]));}
+void write3(uint channel,uint i,vec3 v) {for(uint j=0;j<3;++j)state[(channel+j)*p.ticks.z+i]=floatBitsToUint(v[j]);}
+// Oriented systems (push ids.w bit 0) keep the orientation quaternion in channels 11-13. Bit 1:
+// this Force reads its Field influence from lane 27. Bit 2: Field Conditions in lane 28. From
+// bit 8: the Avoid state channel, or zero. Integration also gets the Trail recording section
+// in ids.x and the Avoid lookup's bucket bits in ids.y, or zeros in a tick without a lookup.
+bool oriented() {return (p.ids.w&1u)!=0u;}
+float sampleAt(uint lane,uint i) {return samples[lane*p.slots.z+i];}
+float derivative(uint term,uint i) {
+  uint lane=term*4;
+  return (.5*(sampleAt(lane,i)+sampleAt(lane+1,i))-.5*(sampleAt(lane+2,i)+sampleAt(lane+3,i)))*512.;
+}
+uint previewHash(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+void main() {
+  uint i=gl_GlobalInvocationID.x;if(i>=batches[0] || (state[10u*p.ticks.z+i]&2u)==0u)return;
+    if(((previewHash(state[8u*p.ticks.z+i])^previewHash(state[9u*p.ticks.z+i]))>>8)>=p.capacity.y)return;
+  uint sumIndex=24*p.slots.z+i;
+  if((p.ids.w&4u)!=0u)conditionFields=sampleBits[28u*p.slots.z+i];
+  uint avoidAt=((p.ids.w>>8)&255u)*p.ticks.z+i; // Read only when the system has the channel.
+  if(p.capacity.w==2) {
+    samples[sumIndex]=0;samples[sumIndex+p.slots.z]=0;samples[sumIndex+2*p.slots.z]=0;return;
+  }
+  vec3 sum=vec3(samples[sumIndex],samples[sumIndex+p.slots.z],samples[sumIndex+2*p.slots.z]);
+  vec3 position=read3(0,i),velocity=read3(3,i),startVelocity=velocity;
+  float birth=uintBitsToFloat(state[6*p.ticks.z+i]);
+  if(birth>=tickValue(p.ticks.x,1))return;
+  if(p.capacity.w==3) {
+    uint local=state[10*p.ticks.z+i],frameBefore=local&1u;enterFrame(p.ticks.x,position,velocity,local);
+    if(oriented() && (local&1u)!=frameBefore)
+      write3(11,i,quatToStored(quatMultiply(frameTurn(p.ticks.x,frameBefore!=0u?4u:16u),quatFromStored(read3(11,i)))));
+    write3(0,i,position);write3(3,i,velocity);state[10*p.ticks.z+i]=local;return;
+  }
+  if(p.capacity.w==1) {
+    float start=tickValue(p.ticks.x,0);
+    float dt=birth<=start?tickValue(p.ticks.x,2):max(0,tickValue(p.ticks.x,1)-birth);
+    uint flags=state[10*p.ticks.z+i],living=flags;vec3 before=position; // Death marks keep `living` (events.comp).
+    conditionStart(worldPoint(p.ticks.x,position),worldVector(p.ticks.x,velocity),max(0,start-birth),
+        uintBitsToFloat(state[7u*p.ticks.z+i]),state[8u*p.ticks.z+i],state[9u*p.ticks.z+i],flags);
+    // A reused slot still holds the earlier particle's Avoid state during its first step.
+    avoidBits=((p.ids.w>>8)&255u)!=0u && birth<start?state[avoidAt]:0u;
+    conditionAvoided=(avoidBits&1u)!=0u;
+    avoidBits&=~1u;
+    collisionStart();
+    formHeld=false;formAlignShare=0.;
+    if((flags&kStuck)==0u) {
+      velocity+=localVector(p.ticks.x,sum)*dt;
+      followStep(p.ticks.x,position,velocity,dt,flags);before=position; // A Loop restarts the swept step.
+      if(flags!=0u) {
+        speedStep(p.ticks.x,velocity,dt,flags);
+        gridStep(p.ticks.x,i,position,velocity,dt,flags,state[8u*p.ticks.z+i],state[9u*p.ticks.z+i],birth>=start);
+        surfaceFollowStep(p.ticks.x,position,velocity,startVelocity,dt,flags,state[8u*p.ticks.z+i],state[9u*p.ticks.z+i]);
+        formStep(p.ticks.x,i,position,velocity,dt,birth,flags,state[8u*p.ticks.z+i],state[9u*p.ticks.z+i]);
+        // A particle a Form holds on its destination is left alone by Avoid and Collide.
+        if(!gridOwned && !formHeld && flags!=0u)avoidStep(p.ticks.x,i,position,velocity,dt,flags,state[8u*p.ticks.z+i],state[9u*p.ticks.z+i]);
+      }
+      // An Avoid kill leaves nothing to move or collide.
+      if(flags!=0u) {
+        position+=velocity*dt;
+        if(!formHeld)collideStep(p.ticks.x,before,position,velocity,sum*dt,dt,flags);
+      }
+      write3(0,i,position);write3(3,i,velocity);
+    }
+    if(((p.ids.w>>8)&255u)!=0u)state[avoidAt]=avoidBits;
+    flags=collisionFlags(flags);living=collisionFlags(living);
+    // Distance travelled (push ids.w bits 16-23, two channels; events.comp): at the start and
+    // the end of this step; a particle born in it starts from zero.
+    if(((p.ids.w>>16)&255u)!=0u) {
+      uint travel=(p.ids.w>>16)&255u;
+      float travelled=birth<start?uintBitsToFloat(state[(travel+1u)*p.ticks.z+i]):0.;
+      state[travel*p.ticks.z+i]=floatBitsToUint(travelled);
+      state[(travel+1u)*p.ticks.z+i]=floatBitsToUint(travelled+((flags&kStuck)!=0u?0.:length(velocity)*dt));
+    }
+    killStep(p.ticks.x,before,position,velocity,birth,flags);changeStep(p.ticks.x,flags);state[10*p.ticks.z+i]=flags;
+    // Shape Particles death mark: this step's stamp and the flags before (events.comp).
+    if(p.slots.x!=0u && flags==0u){state[16u*p.ticks.z+i]=p.slots.x;state[17u*p.ticks.z+i]=living;}
+    if(oriented() && flags!=0u && (flags&kStuck)==0u) {
+      vec4 q=quatFromStored(read3(11,i));
+      turnStep(p.ticks.x,q,velocity,dt,flags,state[8u*p.ticks.z+i],state[9u*p.ticks.z+i]);formAlignStep(q);
+      write3(11,i,quatToStored(q));
+    }
+  } else {
+    position=worldPoint(p.ticks.x,position);velocity=worldVector(p.ticks.x,velocity);
+    conditionStart(position,velocity,max(0,tickValue(p.ticks.x,0)-birth),
+        uintBitsToFloat(state[7u*p.ticks.z+i]),state[8u*p.ticks.z+i],state[9u*p.ticks.z+i],state[10u*p.ticks.z+i]);
+    conditionAvoided=((p.ids.w>>8)&255u)!=0u && birth<tickValue(p.ticks.x,0) && (state[avoidAt]&1u)!=0u;
+    uint o=p.capacity.z,kind=uint(nf(o+4));
+    vec3 load=vec3(nf(o),nf(o+1),nf(o+2));
+    if(kind==5) {
+      if(nf(o+26)!=0)load=vec3(derivative(0,i)-derivative(1,i),derivative(2,i)-derivative(3,i),derivative(4,i)-derivative(5,i));
+      else load=.5*vec3(sampleAt(0,i)+sampleAt(1,i),sampleAt(2,i)+sampleAt(3,i),sampleAt(4,i)+sampleAt(5,i));
+      load*=nf(o+13);
+    }
+    if(kind==2 || kind==3)load=(load-velocity)*nf(o+5);
+    if(kind==6 || kind==7) {
+      vec3 delta=position-vec3(nf(o+8),nf(o+9),nf(o+10));float radius=length(delta),range=nf(o+11),core=nf(o+12);
+      if(radius==0 || radius>=range)load=vec3(0);
+      else {
+        float t=radius/range,falloff=(1-t)*(1-t)*(1+2*t)/sqrt(radius*radius+core*core);
+        float radial=nf(o+(kind==6?13:14)),spin=kind==7?nf(o+13):0;
+        load=vec3(-delta.x*radial-delta.y*spin,-delta.y*radial+delta.x*spin,-delta.z*radial)*falloff;
+      }
+    }
+    if(kind==2 || kind==3 || kind==6 || kind==7) {
+      float magnitude=length(load),cap=nf(o+6);if(magnitude>cap && magnitude>0)load*=cap/magnitude;
+    }
+    // The first operator resets scratch, preserving authored summation order.
+    sum=(o==table[p.ticks.x]?vec3(0):sum)+(forceGate(o)?load*nf(o+7)*groupWeight(o,state[10*p.ticks.z+i])*((p.ids.w&2u)!=0u?samples[27u*p.slots.z+i]:1):vec3(0));
+  }
+  // Integration resets the accumulator also for a following tick with no forces.
+  if(p.capacity.w!=0)sum=vec3(0);
+  samples[sumIndex]=sum.x;samples[sumIndex+p.slots.z]=sum.y;samples[sumIndex+2*p.slots.z]=sum.z;
+}

@@ -1,0 +1,16 @@
+; Example scenes for the Vecto Character addon (runtime/docs/ is the manual).
+; Set it up with `python run_examples.py --vchar <vchar> --addon <addon> --setup-only`:
+; it copies the addon into addons/vecto_character/ and writes characters/.
+
+config_version=5
+
+[application]
+
+config/name="Vecto Character Examples"
+run/main_scene="res://getting_started/getting_started.tscn"
+config/features=PackedStringArray("4.4")
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540

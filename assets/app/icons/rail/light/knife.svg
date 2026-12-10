@@ -1,0 +1,3 @@
+<!-- Light palette variant; geometry preserved from ../knife.svg. -->
+<!-- Vecto tool rail icon. Lucide style; pen, knife and swatches geometry from lucide-static (ISC). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 7.5 18.37 3.63a2.12 2.12 0 0 1 3 3L17.5 10.5z" fill="#007D92" fill-opacity=".35"/><g stroke="#BE570D"><path d="m14.5 7.5 3 3"/></g><g stroke="#243746"><path d="M11 16.586V19a1 1 0 0 1-1 1H2L18.37 3.63a1 1 0 1 1 3 3l-9.663 9.663a1 1 0 0 1-1.414 0L8 14"/></g></svg>

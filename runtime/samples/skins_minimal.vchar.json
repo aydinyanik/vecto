@@ -1,0 +1,186 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "skins_minimal",
+    "exporter": "hand-written",
+    "exporter_version": "0.1",
+    "source_hash": "",
+    "frame_rate": 24,
+    "bounds_x": -4,
+    "bounds_y": -2,
+    "bounds_width": 8,
+    "bounds_height": 8,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000101",
+      "name": "root",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 10,
+      "translate_y": 20,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000111",
+      "name": "hat",
+      "node": "019a0000-0000-7000-8000-000000000101",
+      "attachment": "019a0000-0000-7000-8000-000000000131",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000112",
+      "name": "weapon",
+      "node": "019a0000-0000-7000-8000-000000000101",
+      "attachment": "019a0000-0000-7000-8000-000000000132",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "skins_minimal@1x_0.png",
+      "width": 32,
+      "height": 16,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000121",
+      "name": "cap",
+      "page": 0,
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 4,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 4,
+      "pivot_x": 4,
+      "pivot_y": 2
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000122",
+      "name": "helmet",
+      "page": 0,
+      "x": 8,
+      "y": 0,
+      "width": 8,
+      "height": 8,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 8,
+      "pivot_x": 4,
+      "pivot_y": 4
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000123",
+      "name": "sword",
+      "page": 0,
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 4,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 4,
+      "pivot_x": 4,
+      "pivot_y": 2
+    }
+  ],
+  "attachments": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000131",
+      "name": "hat",
+      "kind": "sequence",
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1],
+      "setup_frame": 0,
+      "frames": [
+        {"region": "019a0000-0000-7000-8000-000000000121", "x": 0, "y": 0},
+        {"region": "019a0000-0000-7000-8000-000000000122", "x": 0, "y": 2},
+        {"region": "019a0000-0000-7000-8000-000000000121", "x": 0, "y": 4}
+      ]
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000132",
+      "name": "weapon",
+      "kind": "sequence",
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1],
+      "setup_frame": null,
+      "frames": [
+        {"region": "019a0000-0000-7000-8000-000000000123", "x": 2, "y": 0},
+        {"region": "019a0000-0000-7000-8000-000000000121", "x": -2, "y": 0}
+      ]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000151",
+      "name": "change",
+      "frame_rate": 4,
+      "duration": 8,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "channel": "active_skin",
+          "keys": [
+            {"frame": 0, "value": 1, "interpolation": "step"},
+            {"frame": 4, "value": -1, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000152",
+      "name": "talk",
+      "frame_rate": 24,
+      "duration": 4,
+      "loop": true,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "slot": "019a0000-0000-7000-8000-000000000111",
+          "channel": "sequence_frame",
+          "keys": [
+            {"frame": 0, "value": 2, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "skins": {
+    "list": [
+      {"id": "019a0000-0000-7000-8000-000000000161", "name": "knight", "setup": true, "slots": [{"slot": "019a0000-0000-7000-8000-000000000111", "frame": 1}, {"slot": "019a0000-0000-7000-8000-000000000112", "frame": 0}]},
+      {"id": "019a0000-0000-7000-8000-000000000162", "name": "farmer", "setup": false, "slots": [{"slot": "019a0000-0000-7000-8000-000000000111", "frame": 0}, {"slot": "019a0000-0000-7000-8000-000000000112", "frame": 1}]}
+    ],
+    "frame_names": [
+      {"attachment": "019a0000-0000-7000-8000-000000000131", "names": ["Cap", "Helmet", "Crown"]},
+      {"attachment": "019a0000-0000-7000-8000-000000000132", "names": ["Sword", "Axe"]}
+    ]
+  }
+}

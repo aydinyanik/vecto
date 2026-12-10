@@ -1,0 +1,134 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_KHR_shader_subgroup_ballot : require
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer State {uint channels[];};
+layout(set=0,binding=2,std430) readonly buffer Frames {uint table[];};
+layout(set=0,binding=4,std430) buffer Live {uint live[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+// Header (kHeader words): dispatch XYZ at 0, key bit OR/AND at 20 (depth, identity low,
+// identity high, then the three ANDs), at 26 a flag set when the live list is not in
+// ascending identity order, per digit an indirect dispatch and its input (1: the
+// live list, 0: the ping indices) at kPlan, the bin totals at kBins. Then
+// cached depth keys, ping indices and histograms (bin-major, kRadix bins per block).
+// Four-bit digits measured faster than eight-bit ones on an RTX 4090 (2026-10-29): the
+// halved pass count does not pay for 256-bin histograms, scans and scatter.
+layout(set=0,binding=8,std430) buffer Sort {uint work[];};
+const uint kBits=4u,kRadix=1u<<kBits,kPerWord=32u/kBits,kDigits=3u*kPerWord;
+const uint kHeader=384u,kPlan=32u,kBins=128u;
+layout(push_constant) uniform Push {vec4 x,y,w,depth,emission;uvec4 ids;vec4 clip,look;} p;
+shared uint prefix[4096];
+#include "radix_rank.glsl"
+float channel(uint c,uint i){return uintBitsToFloat(channels[c*p.ids.x+i]);}
+vec4 row(uint o){return vec4(uintBitsToFloat(table[o]),uintBitsToFloat(table[o+1]),uintBitsToFloat(table[o+2]),uintBitsToFloat(table[o+3]));}
+// Kaleidoscope copies (8.10): the sorted elements are handles (kaleidoscope.glsl). The key
+// stage expands the live list into every copy of every particle; ids.y is the capacity times
+// the copies, and the plan stage publishes the expanded count in live[1].
+#include "kaleidoscope.glsl"
+bool fromLive(){return work[kPlan+4u*p.ids.z+3u]!=0u;}
+uint inputIndex(uint i,uint base){return fromLive()?live[base+i]:work[kHeader+p.ids.y+i];}
+// Digits least significant first: identity low, identity high, then depth.
+uint digit(uint i){
+  uint slot=handleSlot(i);
+  uint word=p.ids.z<kPerWord?channels[8u*p.ids.x+slot]:(p.ids.z<2u*kPerWord?channels[9u*p.ids.x+slot]:work[kHeader+i]);
+  return (word>>((p.ids.z%kPerWord)*kBits))&(kRadix-1u);
+}
+// Descending camera depth as an unsigned key: signed IEEE float total numeric order,
+// +/-0 sharing one key.
+uint depthKey(uint handle){
+  uint source=handleSlot(handle),flags=channels[10u*p.ids.x+source];
+  vec3 position=vec3(channel(0,source),channel(1,source),channel(2,source));
+  vec3 velocity=vec3(channel(3,source),channel(4,source),channel(5,source));
+  position+=velocity*max(0,p.emission.x-max(p.emission.y,channel(6,source)));
+  uint projection=table[p.ids.w]+((flags&1u)!=0u?16u:0u);
+  float depth=dot(kaleidoRow(kaleidoHandleSpace(handle,flags),row(projection+12u)),vec4(position,1));
+  uint bits=floatBitsToUint(depth==0?0:depth);
+  return ~(bits^((bits&0x80000000u)!=0u?0xffffffffu:0x80000000u));
+}
+void main(){
+  uint lane=gl_LocalInvocationID.x,block=gl_WorkGroupID.x,i=block*256u+lane;
+  uint count=live[1],blocks=(count+255u)/256u,base=4u+(batches[0]+255u)/256u;
+  uint hist=kHeader+2u*p.ids.y;
+  if(p.look.z==0){
+    // Expanded: element i is copy i / count of the particle at live position i % count.
+    uint expanded=count*kaleidoCopies(),expandedBlocks=(expanded+255u)/256u;
+    if(i==0u){work[0]=expandedBlocks;work[1]=1;work[2]=1;}
+    // Which key bits vary across the cloud: shared then global OR/AND of the three words.
+    if(lane<7u)prefix[lane]=lane<3u || lane==6u?0u:0xffffffffu;
+    barrier();
+    if(i<expanded){
+      uint source=live[base+i%count],handle=(i/count)*p.ids.x+source;
+      uint key[3]={depthKey(handle),channels[8u*p.ids.x+source],channels[9u*p.ids.x+source]};
+      work[kHeader+handle]=key[0];
+      if(i>=count)live[base+i]=handle;
+      for(uint k=0u;k<3u;++k){atomicOr(prefix[k],key[k]);atomicAnd(prefix[3u+k],key[k]);}
+      // Identities are unique; compaction keeps slot order, which is identity order until
+      // births reuse freed slots.
+      if(i>0u && i<count){
+        uint before=live[base+i-1u],high=channels[9u*p.ids.x+before];
+        if(high>key[2] || (high==key[2] && channels[8u*p.ids.x+before]>key[1]))atomicOr(prefix[6],1u);
+      }
+    }
+    barrier();
+    if(lane<3u && prefix[lane]!=0u)atomicOr(work[20u+lane],prefix[lane]);
+    if(lane>=3u && lane<6u && prefix[lane]!=0xffffffffu)atomicAnd(work[20u+lane],prefix[lane]);
+    if(lane==6u && prefix[6]!=0u)atomicOr(work[26],1u);
+    return;
+  }
+  if(p.look.z==4){
+    if(lane!=0u)return;
+    // Every later stage, the tiles and the vertex path read the expanded count.
+    live[1]=count*kaleidoCopies();
+    // Plan: a stable pass over a digit every key shares keeps the order, so it is skipped.
+    // So are the identity passes when the live list is already in identity order: together
+    // they are a stable sort by identity. Passes alternate between the live list and the
+    // ping indices; an odd count keeps one constant pass so the ranks end in the live list.
+    bool run[kDigits],constant[kDigits];uint passes=0u;bool spare=false;
+    for(uint d=0u;d<kDigits;++d){
+      uint word=d<kPerWord?1u:(d<2u*kPerWord?2u:0u),varies=work[20u+word]&~work[23u+word];
+      constant[d]=((varies>>((d%kPerWord)*kBits))&(kRadix-1u))==0u;spare=spare || constant[d];
+    }
+    // Without a constant digit an odd count could not be evened, so identity passes run.
+    bool ordered=work[26]==0u;
+    for(uint d=0u;d<kDigits;++d){run[d]=!constant[d] && !(ordered && d<2u*kPerWord);passes+=uint(run[d]);}
+    if((passes&1u)!=0u && !spare){
+      passes=0u;for(uint d=0u;d<kDigits;++d){run[d]=!constant[d];passes+=uint(run[d]);}
+    }
+    if((passes&1u)!=0u)for(uint d=0u;d<kDigits;++d)if(constant[d]){run[d]=true;break;}
+    bool inLive=true;
+    for(uint d=0u;d<kDigits;++d){
+      uint at=kPlan+4u*d;
+      work[at]=run[d]?work[0]:0u;work[at+1u]=1u;work[at+2u]=1u;work[at+3u]=uint(inLive);
+      if(run[d])inLive=!inLive;
+    }
+    return;
+  }
+  if(p.look.z==2 && work[kPlan+4u*p.ids.z]==0u)return;
+  if(p.look.z==2){
+    // One independent workgroup per bin. Contiguous spans plus a local scan;
+    // no workgroup waits for another workgroup or assumes forward progress.
+    uint span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0;
+    for(uint b=begin;b<end;++b)sum+=work[hist+block*blocks+b];
+    prefix[lane]=sum;barrier();
+    for(uint stride=1u;stride<256u;stride*=2u){uint add=lane>=stride?prefix[lane-stride]:0u;barrier();prefix[lane]+=add;barrier();}
+    uint offset=prefix[lane]-sum;
+    if(lane==255u)work[kBins+block]=prefix[lane];
+    for(uint b=begin;b<end;++b){uint value=work[hist+block*blocks+b];work[hist+block*blocks+b]=offset;offset+=value;}
+    return;
+  }
+  // Ballots order the block's elements by subgroup (radix_rank.glsl).
+  bool ballots=radixBallots(kRadix);uint at=block*256u+radixSlot(ballots);
+  uint source=at<count?inputIndex(at,base):0u,d=at<count?digit(source):kRadix;
+  if(p.look.z==1){
+    if(lane<kRadix)prefix[lane]=0;barrier();
+    if(d<kRadix)atomicAdd(prefix[d],1u);barrier();
+    if(lane<kRadix)work[hist+lane*blocks+block]=prefix[lane];
+    return;
+  }
+  uint rank=radixRank(d,kBits,ballots);
+  if(at>=count)return;
+  uint offset=work[hist+d*blocks+block]+rank;
+  for(uint bin=0u;bin<d;++bin)offset+=work[kBins+bin];
+  if(fromLive())work[kHeader+p.ids.y+offset]=source;
+  else live[base+offset]=source;
+}

@@ -1,0 +1,11 @@
+{
+  "animation.event.list": "Events of this clip's Action: named moments a game receives when playback passes them, such as a footstep. Several events can share a name. They are saved with the Action and exported with the Game Character; they are not animated.",
+  "animation.event": "An event of this clip's Action: its name, its text and the Action frame where it fires. Click to select it; Ctrl+click or Shift+click adds to the selection. The fields below edit every selected event.",
+  "animation.event.menu": "Rename or delete this event. On a selected row, Rename… and Delete act on every selected event, in one undo step; several events can share a name.",
+  "animation.event.frame": "The frame of the Action where the event fires, in the Action's own frames (as on the Timeline where the clip was made). It stays inside the Action's frames. With several events selected it moves them all to this frame.",
+  "animation.event.integer": "A whole number the game receives with this event, such as a surface ID.",
+  "animation.event.number": "A number the game receives with this event, such as a volume.",
+  "animation.event.text": "A text the game receives with this event, such as left or right. It may be empty.",
+  "animation.event.add": "Adds an event named Event at the playhead to this clip's Action and selects it; outside the clip it goes to the Action's nearest frame. Rename it from its ⋯ button.",
+  "animation.event.from_markers": "Turns the ruler markers inside this clip into events of its Action, named after the markers, at their frames. The markers stay, and a marker already turned into an event is skipped."
+}

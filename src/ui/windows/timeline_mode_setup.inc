@@ -1,0 +1,91 @@
+    mode_rail_ = new QWidget(editor_body_);
+    auto* mode_rail = mode_rail_;
+    mode_rail->setObjectName(QStringLiteral("timelineModeRail"));
+    auto* rail_layout = new QVBoxLayout(mode_rail);
+    rail_layout->setContentsMargins(0, 0, 0, 0);
+    rail_layout->setSpacing(3);
+    auto* dope_button = icon_button(u"chart-bar-stacked", QStringLiteral("Dope Sheet"), mode_rail);
+    auto* curve_button = icon_button(u"chart-spline", QStringLiteral("F-curves"), mode_rail);
+    auto* graph_button = icon_button(u"workflow", QStringLiteral("Node Graph"), mode_rail);
+    auto* clips_button = icon_button(u"film", QStringLiteral("Clips"), mode_rail);
+    auto* xsheet_button = icon_button(u"sheet", QStringLiteral("Xsheet"), mode_rail);
+    auto* storyboard_button = icon_button(u"layout-grid", QStringLiteral("Storyboard"), mode_rail);
+    storyboard_button->setObjectName(QStringLiteral("timelineStoryboardButton"));
+    xsheet_button->setObjectName(QStringLiteral("timelineXsheetButton"));
+    graph_button->setObjectName(QStringLiteral("timelineNodeGraphButton"));
+    dope_button->setObjectName(QStringLiteral("timelineDopeSheetButton"));
+    curve_button->setObjectName(QStringLiteral("timelineFCurveButton"));
+    clips_button->setObjectName(QStringLiteral("timelineClipsButton"));
+    auto* modes = new QButtonGroup(mode_rail);
+    for (auto* control : {dope_button, curve_button, graph_button, clips_button, xsheet_button, storyboard_button}) {
+      control->setCheckable(true);
+      control->setToolTip(control->accessibleName());
+      rail_layout->addWidget(control);
+    }
+    modes->addButton(dope_button, 0);
+    modes->addButton(curve_button, 1);
+    modes->addButton(graph_button, 2);
+    modes->addButton(clips_button, 3);
+    modes->addButton(xsheet_button, 4);
+    modes->addButton(storyboard_button, 5);
+    curve_button->setChecked(true);
+    rail_layout->addStretch();
+    body_row->addWidget(mode_rail);
+    // Retain the existing mode controller for keyboard and automation callers.
+    mode_ = new QComboBox(editor_body_);
+    mode_->setObjectName(QStringLiteral("timelineMode"));
+    mode_->addItems({QStringLiteral("Dope Sheet"), QStringLiteral("F-curves"), QStringLiteral("Node Graph"), QStringLiteral("Clips"), QStringLiteral("Xsheet"),
+                      QStringLiteral("Storyboard")});
+    mode_->setCurrentIndex(1);
+    mode_->hide();
+    connect(modes, &QButtonGroup::idClicked, mode_, &QComboBox::setCurrentIndex);
+    connect(mode_, qOverload<int>(&QComboBox::currentIndexChanged), modes,
+            [modes](int index) { modes->button(index)->setChecked(true); });
+    splitter_ = new QSplitter(Qt::Horizontal, dope_body);
+    splitter_->setObjectName(QStringLiteral("dopeSheet"));
+    auto* track_panel = new QWidget(splitter_);
+    track_panel->setObjectName(QStringLiteral("timelineTrackPanel"));
+    auto* track_layout = new QVBoxLayout(track_panel);
+    track_layout->setContentsMargins(0, 0, 0, 0);
+    track_layout->setSpacing(4);
+    tracks_ = new QTreeWidget(track_panel);
+    track_layout->addWidget(tracks_, 1);
+    setup_visibility_filters(track_panel, track_layout);
+    tracks_->setObjectName(QStringLiteral("timelineTrackTree"));
+    tracks_->setAccessibleName(QStringLiteral("Object and property tracks"));
+    tracks_->setHeaderLabels({QStringLiteral("Object / Property")});
+    tracks_->setMinimumWidth(210);
+    tracks_->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    tracks_->setIconSize(QSize(10, 10));
+    tracks_->setItemDelegate(new TimelineTrackDelegate(tracks_));
+    key_stack_ = new QStackedWidget(splitter_);
+    auto* dope = new QWidget(key_stack_);
+    keys_ = new TimelineVisibilityTable(editor_, [this](const auto& result) { command(result); }, dope);
+    drawing_lane_ = new TimelineDrawingLane(editor_, *keys_, [this](core::ActionResult result) { command(result); },
+                                            [this] { rebuild_tracks(); });
+    keys_->setDrawingLane(drawing_lane_);
+    key_stack_->addWidget(dope);
+    curves_ = new FCurveEditor(editor_, [this](const core::ActionResult& result) { command(result); }, key_stack_);
+    key_stack_->addWidget(curves_);
+    key_stack_->setCurrentIndex(1);
+    curves_->auditionFrameChanged = [this] { playback_command({true, {}}); };
+    curves_->canvas()->toggleMode = [this] { mode_->setCurrentIndex(0); keys_->setFocus(); };
+    curves_->canvas()->scrubFrame = [this](std::int32_t frame) { scrub_to_frame(frame, true); };
+    connect(mode_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
+      cancel_key_drag(); keys_->cancelRangeDrag(); if (clips_) clips_->cancel();
+      if (index < 2) key_stack_->setCurrentIndex(index);
+      if (index == 2) ensure_node_graph();
+      if (index == 3) ensure_clips();
+      if (index == 4) ensure_xsheet();
+      if (index == 5) ensure_storyboard();
+      splitter_->parentWidget()->setVisible(index < 2);
+      if (node_graph_) node_graph_->setVisible(index == 2);
+      if (clips_) clips_->setVisible(index == 3);
+      if (xsheet_) xsheet_->setVisible(index == 4);
+      if (storyboard_) storyboard_->setVisible(index == 5);
+      if (editor_docks_) { editor_docks_->arrange(); editor_docks_->activate(index); }
+      track_model_valid_ = false; refresh();
+      if (index == 1) curves_->canvas()->setFocus(Qt::OtherFocusReason);
+      if (index == 2) node_graph_->focusCanvas();
+      if (index == 4) xsheet_->setFocus(Qt::OtherFocusReason);
+    });

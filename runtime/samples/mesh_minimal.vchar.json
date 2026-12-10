@@ -1,0 +1,166 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "mesh_minimal",
+    "exporter": "hand-written",
+    "exporter_version": "0.1",
+    "source_hash": "",
+    "frame_rate": 24,
+    "bounds_x": 0,
+    "bounds_y": -10,
+    "bounds_width": 100,
+    "bounds_height": 20,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000101",
+      "name": "root",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000102",
+      "name": "upper",
+      "parent": "019a0000-0000-7000-8000-000000000101",
+      "kind": "bone",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 50,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000103",
+      "name": "lower",
+      "parent": "019a0000-0000-7000-8000-000000000102",
+      "kind": "bone",
+      "translate_x": 50,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 50,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    }
+  ],
+  "slots": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000111",
+      "name": "arm",
+      "node": "019a0000-0000-7000-8000-000000000101",
+      "attachment": "019a0000-0000-7000-8000-000000000131",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "mesh_minimal@1x_0.png",
+      "width": 128,
+      "height": 32,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000121",
+      "name": "arm",
+      "page": 0,
+      "x": 0,
+      "y": 0,
+      "width": 100,
+      "height": 20,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 100,
+      "original_height": 20,
+      "pivot_x": 0,
+      "pivot_y": 10
+    }
+  ],
+  "attachments": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000131",
+      "name": "arm",
+      "kind": "mesh",
+      "region": "019a0000-0000-7000-8000-000000000121",
+      "node": "019a0000-0000-7000-8000-000000000101",
+      "color": [1, 1, 1, 1],
+      "vertices": [
+        [0, -10, 0, 0],
+        [50, -10, 50, 0],
+        [100, -10, 100, 0],
+        [0, 10, 0, 20],
+        [50, 10, 50, 20],
+        [100, 10, 100, 20]
+      ],
+      "triangles": [
+        [0, 3, 4],
+        [0, 4, 1],
+        [1, 4, 5],
+        [1, 5, 2]
+      ],
+      "bones": [
+        {"node": "019a0000-0000-7000-8000-000000000102", "bind": [1, 0, 0, 1, 0, 0]},
+        {"node": "019a0000-0000-7000-8000-000000000103", "bind": [1, 0, 0, 1, -50, 0]}
+      ],
+      "weights": [
+        [0, 1],
+        [0, 0.5, 1, 0.5],
+        [1, 1],
+        [0, 1],
+        [0, 0.5, 1, 0.5],
+        [1, 1]
+      ]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000151",
+      "name": "bend",
+      "frame_rate": 24,
+      "duration": 10,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "019a0000-0000-7000-8000-000000000103",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 10, "value": 90, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ]
+}

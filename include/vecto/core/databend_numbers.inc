@@ -1,0 +1,10 @@
+// TYPE, member, default, range, UI step/scale, spatial target, label, tooltip.
+DATABEND_NUMBER(double, density, .55, 0, 1, 1, 100, true, "Damage Density", "Percentage of seeded chunks affected. Zero is an exact pass-through; Fields change the probability of damage, not its opacity.")
+DATABEND_NUMBER(double, cell_size, 1, .25, 1024, 1, 1, false, "Data Cell Size", "Virtual pixel size in owner-local document units. The grid stays fixed as you zoom; very large inputs are bounded to 2048 cells per side.")
+DATABEND_NUMBER(std::int32_t, chunk_size, 32, 1, 4096, 1, 1, true, "Chunk Size", "Consecutive virtual pixels per damage chunk, wrapping across rows. Fields sample the original row center for chunk sizing.")
+DATABEND_NUMBER(double, read_offset, 48, -65536, 65536, 1, 1, true, "Byte Offset", "Shift selected chunks through an interleaved RGB byte stream. Multiples of three move whole pixels; other offsets realign color channels. Wraps at the stream boundary.")
+DATABEND_NUMBER(double, row_stride, 3, -4096, 4096, 1, 1, true, "Row Stride", "Extra bytes skipped per source row. Creates progressive scanline shearing and channel misalignment.")
+DATABEND_NUMBER(double, channel_offset, 0, -4096, 4096, 1, 1, true, "Channel Offset", "Extra byte spacing between output red, green and blue reads. Zero preserves their normal interleaving.")
+DATABEND_NUMBER(std::int32_t, bit_mask, 32, 0, 255, 1, 1, true, "Bit Mask", "8-bit sRGB mask: 1 changes the lowest bit, 128 the highest, 255 every bit. Zero passes the original through. Flip toggles selected bits; Clear erases them.")
+DATABEND_NUMBER(std::int32_t, seed, 1, 0, 2147483647, 1, 1, false, "Seed", "Repeatable chunk pattern. Seed keys use Step interpolation.")
+DATABEND_NUMBER(double, evolution, 0, -100000, 100000, .1, 1, false, "Evolution", "Continuously advances through seeded damage patterns, with staggered chunk transitions instead of a repeating oscillation. Fractional values change the result; scrubbing back restores the same pattern.")

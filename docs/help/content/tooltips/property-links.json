@@ -1,0 +1,5 @@
+{
+  "linkProperty": "Drive this property from another object's property; pick the source next. On an X or Y field this links the whole pair, so X and Y follow the source's X and Y together, with one range and curve.",
+  "linkPropertyComponent": "Link only this component (X or Y) to one number from another object, with its own range and curve. The other component keeps its own value, keys or link.",
+  "linkPropertyReverse": "Swap the driving and driven properties. The link moves to the new destination object and keeps its mapping, mode and animation. Read-only sources and dependency cycles cannot be reversed. Undo restores the original direction."
+}

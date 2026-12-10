@@ -1,0 +1,103 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// Object particles for the path tracer (particles-3d.md 8.7): after a system simulated, one
+// 16-word record per live Object particle, appended in no particular order behind a 16-word
+// header and read back by particles_3d_objects.cpp. Header word 0 counts the Object particles
+// (it starts at zero); only the first slots.x of them have a record.
+//   0-2   position in the particle's simulation frame at the frame time
+//   3     edge length: Size x Size over Life x Size Variation
+//   4-7   orientation quaternion (identity without an orientation channel)
+//   8-10  linear sRGB colour: Color x Color over Life, Hue Variation and HDR Intensity
+//   11    opacity: Opacity x Opacity over Life x Opacity Variation
+//   12    the nested object the particle picked (Pick, Seed)
+//   13-14 identity, low and high word
+//   15    bit 0: the state is in the Local frame; from bit 8 the particle's population
+// With slots.y = 24 (a copy's Material reads its particle, shader-graph.md SG-006), each record
+// also holds 16-18 the velocity in the particle's simulation frame (per second), 19 its age and
+// 20 its lifespan (seconds); 21-23 are zero. Colour and opacity are 1 when the appearance owner
+// resolves a Material (look word 10, particle_material.glsl): the Material replaces them (5.8).
+// A Material taken from a nested object (record flag bit 2) leaves them: copies shade with it.
+// ids.x is the system's state slot count (channel stride) and ids.w the table word holding its
+// render records' offset, as its draw passes them. emission.x is the frame time and emission.y
+// the time the state was simulated to. slots.x is the record capacity. slots.z bit 0 (File >
+// Export 3D Layer, alembic.md 14) records every live particle of any look, keeping the look's
+// colour and opacity even where a Material replaces them on screen.
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer State {uint channels[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=3,std430) buffer Records {uint records[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+vec4 row(uint o){return vec4(uintBitsToFloat(table[o]),uintBitsToFloat(table[o+1]),uintBitsToFloat(table[o+2]),uintBitsToFloat(table[o+3]));}
+#include "appearance.glsl"
+
+const uint kRecordWords=16u;
+float channel(uint c,uint i){return uintBitsToFloat(channels[c*p.ids.x+i]);}
+
+// The nested object a particle of `look` shows, as spriteSlot picks a Sprite (sprite.glsl):
+// Iterate cycles them by the identity's birth counter, Random picks one from Seed.
+uint pickedObject(uint look,uint source){
+  uint pick=table[look+2070u],count=pick&0x7fffffffu;
+  if(count<=1u)return 0u;
+  if((pick>>31u)==0u)return channels[8u*p.ids.x+source]%count;
+  return min(uint(identityUnit(source,0x6a09e667u+table[look+2071u])*float(count)),count-1u);
+}
+
+void main(){
+  // Rows of 65535 workgroups (the dispatch splits larger counts).
+  uint i=gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*65535u*256u;
+  if(i>=p.ids.x)return;
+
+  uint flags=channels[10u*p.ids.x+i];
+  if((flags&2u)==0u)return;
+  float birth=channel(6,i),life=channel(7,i),age=p.emission.x-birth;
+  if(!(age>=0 && age<life))return;
+  uint look=table[p.ids.w]+40u+((flags>>2u)&0x1fffffu)*2072u;
+  bool every=(p.slots.z&1u)!=0u;
+  if(!every && (table[look+2065u]&8u)==0u)return;
+
+  vec4 settings=row(look);
+  float lifeIndex=clamp(age/max(life,1e-10),0,1)*255;
+  uint lower=min(uint(lifeIndex),254u),lifeRow=look+8u+lower*8u;
+  vec4 lifeSettings=mix(row(lifeRow),row(lifeRow+8u),lifeIndex-float(lower));
+  vec4 lifeColor=mix(row(lifeRow+4u),row(lifeRow+12u),lifeIndex-float(lower));
+  float edge=settings.x*lifeSettings.x*sizeScale(look,i);
+  float opacity=clamp(settings.z*lifeSettings.y*lifeColor.a*opacityScale(look,i),0,1);
+  if(!(edge>0) || !(opacity>0))return;
+
+  vec3 velocity=vec3(channel(3,i),channel(4,i),channel(5,i));
+  vec3 position=vec3(channel(0,i),channel(1,i),channel(2,i))+velocity*max(0,p.emission.x-max(p.emission.y,birth));
+  vec4 turn=cardOrientation(look,i);
+  vec3 color=hueShift(look,i,baseColor(look,i)*lifeColor.rgb)*settings.y;
+  // Flag bit 2: the Material came from a nested object (flat stand-ins only); copies keep the look.
+  uint material=table[look+10u];
+  if(!every && material!=0u && (table[material+7u]&4u)==0u){color=vec3(1);opacity=1;}
+
+  uint stride=max(p.slots.y,kRecordWords);
+  uint index=atomicAdd(records[0],1u);
+  if(index>=p.slots.x)return;
+  uint at=(index+1u)*stride;
+  records[at]=floatBitsToUint(position.x);
+  records[at+1u]=floatBitsToUint(position.y);
+  records[at+2u]=floatBitsToUint(position.z);
+  records[at+3u]=floatBitsToUint(edge);
+  records[at+4u]=floatBitsToUint(turn.x);
+  records[at+5u]=floatBitsToUint(turn.y);
+  records[at+6u]=floatBitsToUint(turn.z);
+  records[at+7u]=floatBitsToUint(turn.w);
+  records[at+8u]=floatBitsToUint(color.r);
+  records[at+9u]=floatBitsToUint(color.g);
+  records[at+10u]=floatBitsToUint(color.b);
+  records[at+11u]=floatBitsToUint(opacity);
+  records[at+12u]=pickedObject(look,i);
+  records[at+13u]=channels[8u*p.ids.x+i];
+  records[at+14u]=channels[9u*p.ids.x+i];
+  records[at+15u]=(flags&1u)|(((flags>>2u)&0x1fffffu)<<8u);
+  if(stride>kRecordWords){
+    records[at+16u]=floatBitsToUint(velocity.x);
+    records[at+17u]=floatBitsToUint(velocity.y);
+    records[at+18u]=floatBitsToUint(velocity.z);
+    records[at+19u]=floatBitsToUint(age);
+    records[at+20u]=floatBitsToUint(life);
+    records[at+21u]=0u;records[at+22u]=0u;records[at+23u]=0u;
+  }
+}

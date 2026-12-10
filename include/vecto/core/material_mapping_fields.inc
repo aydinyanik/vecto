@@ -1,0 +1,10 @@
+// Shared by coordinate Fill and Stroke materials.
+FIELD("mapping_transform.a", mapping_transform.a, p.mapping_transform, p.mapping_transform->a, -1000000, 1000000, false)
+FIELD("mapping_transform.b", mapping_transform.b, p.mapping_transform, p.mapping_transform->b, -1000000, 1000000, false)
+FIELD("mapping_transform.c", mapping_transform.c, p.mapping_transform, p.mapping_transform->c, -1000000, 1000000, false)
+FIELD("mapping_transform.d", mapping_transform.d, p.mapping_transform, p.mapping_transform->d, -1000000, 1000000, false)
+FIELD("mapping_transform.tx", mapping_transform.tx, p.mapping_transform, p.mapping_transform->tx, -1000000, 1000000, false)
+FIELD("mapping_transform.ty", mapping_transform.ty, p.mapping_transform, p.mapping_transform->ty, -1000000, 1000000, false)
+FIELD("extend", extend, p.extend, *p.extend, 0, 2, false)
+FIELD("interpolation", interpolation, p.interpolation, *p.interpolation, 0, 5, false)
+FIELD("longest_hue_route", longest_hue_route, p.longest_hue_route, *p.longest_hue_route, 0, 1, false)

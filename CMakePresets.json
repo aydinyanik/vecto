@@ -1,0 +1,55 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "VECTO_REQUIRE_DESKTOP": "ON"
+      }
+    },
+    {
+      "name": "windows",
+      "inherits": "base",
+      "displayName": "Windows x64 Release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "environment": {
+        "VECTO_SDK_CACHE": "${sourceParentDir}/.vecto-sdk-cache",
+        "VECTO_SKIA_BUILD": "$env{VECTO_SDK_CACHE}/build/skia/b6d106297ff9ef2ff8094033695d045e87775581/clangcl-v3"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "CMAKE_SYSTEM_VERSION": "10.0.26100.0",
+        "VECTO_QT_ROOT": "$env{VECTO_SDK_CACHE}/installed/qt/6.8.4/msvc-x64-shared-release",
+        "VECTO_SKIA_ROOT": "$env{VECTO_SDK_CACHE}/sources/skia-pdf/b6d106297ff9ef2ff8094033695d045e87775581",
+        "VECTO_SKIA_LIBRARY": "$env{VECTO_SKIA_BUILD}/skia.lib",
+        "VECTO_SKIA_ARGS_FILE": "$env{VECTO_SKIA_BUILD}/args.gn",
+        "VECTO_SKIA_SYSTEM_LIBRARIES": "Ole32.lib;OleAut32.lib;FontSub.lib;User32.lib;Usp10.lib;Gdi32.lib",
+        "VECTO_GLTF_RENDERER": "ON"
+      }
+    },
+    {
+      "name": "linux",
+      "inherits": "base",
+      "displayName": "Linux x64 Release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "environment": {
+        "VECTO_SDK_CACHE": "${sourceParentDir}/.vecto-sdk-cache-linux-x64"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows", "configurePreset": "windows", "targets": [ "Vecto" ] },
+    { "name": "linux", "configurePreset": "linux", "targets": [ "Vecto" ] }
+  ]
+}

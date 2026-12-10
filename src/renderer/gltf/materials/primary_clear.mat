@@ -1,0 +1,16 @@
+material {
+    name : PrimaryParticipantClear,
+    shadingModel : unlit,
+    blending : custom,
+    blendFunction : { srcRGB : one, srcA : one, dstRGB : zero, dstA : zero },
+    vertexDomain : device,
+    depthWrite : false,
+    depthCulling : false,
+    culling : none
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor=vec4(0.0);
+    }
+}

@@ -1,0 +1,10 @@
+// fragment-kind: table
+MERGE_FIELD(MergeOperator, operation, MergeOperator::over, 0, 7)
+MERGE_FIELD(double, subtractive_additive, 1.0, 0, 1)
+MERGE_FIELD(double, alpha_gain, 1.0, 0, 1)
+MERGE_FIELD(double, burn_in, 0.0, 0, 1)
+MERGE_FIELD(double, gain, 1.0, 0, 10)
+MERGE_FIELD(bool, red, true, 0, 1)
+MERGE_FIELD(bool, green, true, 0, 1)
+MERGE_FIELD(bool, blue, true, 0, 1)
+MERGE_FIELD(bool, alpha, true, 0, 1)

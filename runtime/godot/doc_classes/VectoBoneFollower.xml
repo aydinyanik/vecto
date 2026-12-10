@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="VectoBoneFollower" inherits="Node2D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Follows a Bone, node or attach point of the [VectoCharacter] it is placed under.
+	</brief_description>
+	<description>
+		Place it anywhere under a [VectoCharacter] and set [member target] to the name of a Bone, a node or an attach point (any Null in Vecto, a Group included). Every frame it moves onto the target in the character's drawn pose, so whatever you put under it (a sword, a particle emitter, a light) rides the hand. It takes the target's rotation unless [member follow_rotation] is off, and its scale when [member follow_scale] is on. Between level-of-detail update frames it holds still with the drawing.
+		[codeblock]
+		var follower = VectoBoneFollower.new()
+		follower.target = "Hand Tip"
+		$Hero.add_child(follower)
+		follower.add_child(preload("res://sword.tscn").instantiate())
+		[/codeblock]
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_character" qualifiers="const">
+			<return type="VectoCharacter" />
+			<description>
+				Returns the [VectoCharacter] it follows: its nearest [VectoCharacter] ancestor, or [code]null[/code].
+			</description>
+		</method>
+		<method name="update_follow">
+			<description>
+				Moves the follower onto its target now. Process frames do this on their own; call it after changing the character's pose in the same frame, before reading the follower's position.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="follow_rotation" type="bool" setter="set_follow_rotation" getter="get_follow_rotation" default="true">
+			Takes the target's rotation. Off: keeps its own global rotation.
+		</member>
+		<member name="follow_scale" type="bool" setter="set_follow_scale" getter="get_follow_scale" default="false">
+			Takes the target's scale (and a flip of the character). Off: keeps its own global scale.
+		</member>
+		<member name="target" type="String" setter="set_target" getter="get_target" default="&quot;&quot;">
+			The name of the Bone, node or attach point to follow. An unknown name warns once and leaves the follower where it is.
+		</member>
+	</members>
+</class>

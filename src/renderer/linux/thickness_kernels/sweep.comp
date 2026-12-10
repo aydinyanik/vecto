@@ -1,0 +1,257 @@
+#version 450
+// Per-site lower-envelope sweep. One subgroup per boundary site:
+//   group < N : edge s, parameter u along the edge; the disk tangent at u has
+//               radius H(u) = min over constraints (vertex parabolas, edge
+//               lines, radius limit), each a polynomial of degree <= 2 in u.
+//   group >= N: reflex vertex v, half-angle parameter tau over its normal
+//               fan; constraints are K(1+tau^2)/Q(tau) with quadratic Q.
+// Every envelope piece is an exact medial branch; breakpoints are quadratic
+// roots. No sampling, queues or spinning.
+#extension GL_GOOGLE_include_directive : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_KHR_shader_subgroup_shuffle : require
+#include "common.glsl"
+// One 32-lane workgroup per site; the host requires subgroups of at least 32.
+const uint LANES=32u;
+layout(local_size_x=32) in;
+
+const uint NONE=0xffffffffu;
+// A constraint takes over once it is RHO*h below the current one; ties within
+// TIE*h are broken by slope. TIE < RHO keeps every later takeover a root after
+// t, and the emitted radius overestimates the true envelope by at most RHO*h.
+// The switch itself happens at the exact crossing just before the takeover.
+const float RHO=2e-6, TIE=5e-7;
+struct Best { float h, dh, ddh; uint k; };
+bool better(Best a, Best b) {
+  if (a.k==NONE) return false;
+  if (b.k==NONE) return true;
+  float tol=TIE*max(a.h, b.h)+1e-12;
+  if (a.h<b.h-tol) return true;
+  if (a.h>b.h+tol) return false;
+  float dtol=1e-5*(abs(a.dh)+abs(b.dh))+1e-8;
+  if (a.dh<b.dh-dtol) return true;
+  if (a.dh>b.dh+dtol) return false;
+  if (a.ddh!=b.ddh) return a.ddh<b.ddh;
+  return a.k<b.k;
+}
+Best reduceBest(Best b) {
+  for (uint m=1u; m<LANES; m<<=1u) {
+    Best o;
+    o.h=subgroupShuffleXor(b.h, m); o.dh=subgroupShuffleXor(b.dh, m);
+    o.ddh=subgroupShuffleXor(b.ddh, m); o.k=subgroupShuffleXor(b.k, m);
+    if (better(o, b)) b=o;
+  }
+  return b;
+}
+void clipLinear(float c0, float c1, inout float lo, inout float hi) {
+  // Keep c0 + c1 t >= 0.
+  if (c1==0) { if (c0<0) hi=lo-1; return; }
+  float t=-c0/c1;
+  if (c1>0) lo=max(lo, t); else hi=min(hi, t);
+}
+// Hull of the sub-intervals of [a,b] where f(t) >= 0 and g(t) >= 0.
+vec2 quadraticDomain(vec3 f, vec3 g, float a, float b) {
+  float cuts[6]; uint n=0u; cuts[n++]=a;
+  vec2 r; uint m=roots(f, r);
+  for (uint i=0u; i<m; ++i) if (r[i]>a && r[i]<b) cuts[n++]=r[i];
+  m=roots(g, r);
+  for (uint i=0u; i<m; ++i) if (r[i]>a && r[i]<b) cuts[n++]=r[i];
+  cuts[n++]=b;
+  for (uint i=1u; i<n; ++i) for (uint j=i; j>0u && cuts[j]<cuts[j-1u]; --j) {
+    float t=cuts[j]; cuts[j]=cuts[j-1u]; cuts[j-1u]=t;
+  }
+  vec2 domain=vec2(b, a);
+  for (uint i=0u; i+1u<n; ++i) {
+    float mid=(cuts[i]+cuts[i+1u])*.5;
+    if (cuts[i+1u]>cuts[i] && poly(f, mid)>=0 && poly(g, mid)>=0)
+      domain=vec2(min(domain.x, cuts[i]), max(domain.y, cuts[i+1u]));
+  }
+  return domain;
+}
+
+// ---- Site state (uniform across the subgroup) ----
+uint site, N, total;
+vec2 sa, st, sn; float sL;      // edge site frame
+vec2 sv, e1, e2; float sT;      // vertex site fan
+
+// Candidate: h = q.x + q.y t + q.z t^2 (edge) or K(1+t^2)/Q(t) (fan).
+struct Cand { vec3 q; float K, lo, hi; bool ok; };
+Cand edgeCandidate(uint k) {
+  Cand c; c.ok=false; c.q=vec3(0); c.K=0; c.lo=0; c.hi=sL;
+  float R=radiusLimit;
+  if (k<N) {
+    if (k==site || k==edges[site].next) return c;
+    vec2 d=edges[k].a-sa; float x=dot(d, st), y=dot(d, sn);
+    if (!(y>0) || y>2*R) return c;
+    float inv=.5/y; c.q=vec3((x*x+y*y)*inv, -x/y, inv); c.ok=true; return c;
+  }
+  if (k<2u*N) {
+    uint j=k-N; if (j==site) return c;
+    vec2 A=edges[j].a, w=edges[j].b-A; float Lg=length(w); w/=Lg;
+    vec2 m=perp(w);
+    vec2 dm=m-sn; float den=.5*dot(dm, dm);   // 1-m.n without cancellation
+    if (den<1e-6) return c;
+    float alpha=dot(m, sa-A)/den, beta=dot(m, st)/den, wn=dot(w, sn);
+    float phi0=dot(w, sa-A)+alpha*wn, phi1=dot(w, st)+beta*wn;
+    // Feet a hair past the endpoints (and radii a hair below zero at shared
+    // corners) stay valid: there the line constraint is <= the endpoint's,
+    // so float error at shared corners cannot open a gap.
+    clipLinear(alpha+1e-6*(abs(alpha)+abs(beta)*sL)+1e-9, beta, c.lo, c.hi);
+    float slack=1e-5*Lg+1e-7;
+    clipLinear(phi0+slack, phi1, c.lo, c.hi);
+    clipLinear(Lg+slack-phi0, -phi1, c.lo, c.hi);
+    if (!(c.lo<c.hi)) return c;
+    if (min(alpha+beta*c.lo, alpha+beta*c.hi)>R) return c;
+    c.q=vec3(alpha, beta, 0); c.ok=true; return c;
+  }
+  c.q=vec3(R, 0, 0); c.ok=true; return c;
+}
+Cand fanCandidate(uint k) {
+  Cand c; c.ok=false; c.q=vec3(0); c.K=0; c.lo=0; c.hi=sT;
+  float R=radiusLimit;
+  if (k<N) {
+    if (k==site) return c;
+    vec2 d=edges[k].a-sv; float dd=dot(d, d);
+    if (dd==0 || dd>4*R*R) return c;
+    float A1=dot(e1, d), B1=dot(e2, d);
+    c.K=.5*dd; c.q=vec3(A1, 2*B1, -A1);
+    vec2 domain=quadraticDomain(c.q, c.q, 0, sT);
+    c.lo=domain.x; c.hi=domain.y; c.ok=c.lo<c.hi; return c;
+  }
+  if (k<2u*N) {
+    uint j=k-N; if (j==site || j==edges[site].previous) return c;
+    vec2 A=edges[j].a, w=edges[j].b-A; float Lg=length(w); w/=Lg;
+    vec2 m=perp(w);
+    c.K=dot(m, sv-A);
+    if (!(c.K>1e-12) || c.K>2*R) return c;
+    vec2 dm=m-e1; float q0=.5*dot(dm, dm);   // 1-m.e1 without cancellation
+    c.q=vec3(q0, -2*dot(m, e2), 2-q0);
+    vec3 W=vec3(dot(w, e1), 2*dot(w, e2), -dot(w, e1));
+    float P=dot(w, sv-A);
+    float slack=1e-5*Lg+1e-7;
+    vec2 domain=quadraticDomain((P+slack)*c.q+c.K*W, (Lg+slack-P)*c.q-c.K*W, 0, sT);
+    c.lo=domain.x; c.hi=domain.y; c.ok=c.lo<c.hi; return c;
+  }
+  c.K=R; c.q=vec3(1, 0, 1); c.ok=true; return c;
+}
+bool fanSite;
+Cand candidate(uint k) { return fanSite ? fanCandidate(k) : edgeCandidate(k); }
+Best value(Cand c, uint k, float t) {
+  Best b; b.k=k;
+  if (!fanSite) {
+    b.h=poly(c.q, t); b.dh=2*c.q.z*t+c.q.y; b.ddh=2*c.q.z; return b;
+  }
+  float Q=poly(c.q, t), dQ=2*c.q.z*t+c.q.y;
+  if (!(Q>0)) { b.k=NONE; b.h=1e30; b.dh=0; b.ddh=0; return b; }
+  b.h=c.K*(1+t*t)/Q; b.dh=c.K*(2*t*Q-(1+t*t)*dQ)/(Q*Q); b.ddh=0; return b;
+}
+// Coefficients of (h_k - h_c) whose roots are the envelope crossings.
+vec3 crossing(Cand k, Cand c) { return fanSite ? k.K*c.q-c.K*k.q : k.q-c.q; }
+vec3 takeover(Cand k, Cand c) { return fanSite ? k.K*c.q-(1-RHO)*c.K*k.q : k.q-(1-RHO)*c.q; }
+
+void store(vec4 A, vec4 B, vec4 C) {
+  uint index=atomicAdd(counters[0], 1u);
+  if (index>=recordCapacity) { atomicOr(counters[2], 1u); return; }
+  records[3u*index]=A; records[3u*index+1u]=B; records[3u*index+2u]=C;
+}
+float halfAngle(vec2 e1, vec2 d) {   // tan(phi/2) of d relative to e1
+  d=normalize(d); vec2 e2=vec2(e1.y, -e1.x);
+  return dot(d, e2)/(1+dot(d, e1));
+}
+void emit(uint k, float lo, float hi) {
+  if (!(hi>lo) || gl_SubgroupInvocationID!=0u) return;
+  float sites=float(site*65536u+min(k, 65535u));
+  if (!fanSite) {
+    if (k>=N && k<2u*N && k-N<site) return;   // edge-edge branch emitted by lower edge
+    Cand c=edgeCandidate(k);
+    vec2 c0=sa+lo*st+poly(c.q, lo)*sn, c1=sa+hi*st+poly(c.q, hi)*sn;
+    if (k>=N) {                                // edge or limit: straight centre path
+      float sigma=sqrt(1+c.q.y*c.q.y);
+      store(vec4(c0, (st+c.q.y*sn)/sigma), vec4(poly(c.q, lo), c.q.y/sigma, 0, 0),
+        vec4(0, (hi-lo)*sigma, float(KIND_LINE), sites));
+      return;
+    }
+    // Edge-vertex: re-express as the vertex's fan with this edge as constraint.
+    vec2 q=edges[k].a, cm=sa+.5*(lo+hi)*st+poly(c.q, .5*(lo+hi))*sn;
+    vec2 e1=normalize(cm-q), e2=vec2(e1.y, -e1.x);
+    float t0=halfAngle(e1, c0-q), t1=halfAngle(e1, c1-q);
+    // The disk through q has |c-q|=h and n.(c-q)=h-y, so 1-n.e1 = y/h exactly;
+    // the cosine form cancels catastrophically for nearly collinear vertices.
+    float y=dot(sn, q-sa), rho=y/poly(c.q, .5*(lo+hi));
+    float ne2=sign(dot(sn, e2))*sqrt(max(rho*(2-rho), 0));
+    store(vec4(q, e1), vec4(y, rho, -2*ne2, 2-rho),
+      vec4(min(t0, t1), max(t0, t1), float(KIND_FAN), sites));
+    return;
+  }
+  if (k>=N && k<2u*N) return;                  // vertex-edge branch emitted by the edge
+  if (k<N && reflex(k) && k<site) return;      // vertex-vertex branch emitted once
+  Cand c=fanCandidate(k);
+  store(vec4(sv, e1), vec4(c.K, c.q), vec4(lo, hi, float(KIND_FAN), sites));
+}
+
+void main() {
+  N=edgeCount; total=2u*N+1u;
+  uint group=gl_WorkGroupID.x;
+  fanSite=group>=N;
+  site=fanSite ? group-N : group;
+  float end;
+  if (!fanSite) {
+    sa=edges[site].a; vec2 d=edges[site].b-sa; sL=length(d); st=d/sL; sn=perp(st); end=sL;
+  } else {
+    if (!reflex(site)) return;
+    Edge e=edges[site], p=edges[e.previous];
+    sv=e.a; e1=perp(normalize(sv-p.a)); e2=vec2(e1.y, -e1.x);
+    vec2 ni=perp(normalize(e.b-sv));
+    sT=dot(e2, ni)/(1+dot(e1, ni)); end=sT;
+    if (!(sT>0)) return;
+  }
+  uint lane=gl_SubgroupInvocationID;
+  float t=0, start=0; uint current=NONE, steps=0u;
+  for (; steps<maxSteps; ++steps) {
+    // Minimum constraint valid just after t.
+    Best best; best.k=NONE; best.h=0; best.dh=0; best.ddh=0;
+    for (uint k=lane; k<total; k+=LANES) {
+      Cand c=candidate(k);
+      if (!c.ok || !(c.lo<=t && t<c.hi)) continue;
+      Best b=value(c, k, t);
+      if (better(b, best)) best=b;
+    }
+    best=reduceBest(best);
+    if (best.k==NONE) break;
+    if (best.k!=current) {
+      if (current!=NONE) emit(current, start, t);
+      current=best.k; start=t;
+    }
+    // Next event: a crossing below the current minimum, a constraint
+    // becoming valid at or below it, or the current constraint expiring.
+    Cand c=candidate(current);
+    float next=min(end, c.hi), at=next;
+    for (uint k=lane; k<total; k+=LANES) {
+      if (k==current) continue;
+      Cand o=candidate(k);
+      if (!o.ok || o.hi<=t) continue;
+      if (o.lo>t && o.lo<next) {
+        float ho=value(o, k, o.lo).h, hc=value(c, current, o.lo).h;
+        if (ho<=(1-RHO)*hc) { next=o.lo; at=o.lo; }
+      }
+      vec2 r; uint n=roots(takeover(o, c), r);
+      for (uint i=0u; i<n; ++i)
+        if (r[i]>t && r[i]<next && r[i]>=o.lo && r[i]<=o.hi) {
+          next=r[i]; at=r[i];
+          vec2 x; uint m=roots(crossing(o, c), x);
+          for (uint j=0u; j<m; ++j) if (x[j]>t && x[j]<at && x[j]>=o.lo) at=x[j];
+        }
+    }
+    float first=subgroupMin(next);
+    at=subgroupMin(next==first ? at : 3.4e38);
+    if (!(at>t)) break;
+    t=at;
+    if (t>=end) break;
+  }
+  if (current!=NONE) emit(current, start, steps>=maxSteps ? t : end);
+  if (lane==0u) {
+    if (steps>=maxSteps) atomicOr(counters[2], 2u);
+    atomicMax(counters[3], steps);
+  }
+}

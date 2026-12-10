@@ -1,0 +1,48 @@
+diff --git a/src/core/SkMipmapHQDownSampler.cpp b/src/core/SkMipmapHQDownSampler.cpp
+index 5c72ff7..27c7f51 100644
+--- a/src/core/SkMipmapHQDownSampler.cpp
++++ b/src/core/SkMipmapHQDownSampler.cpp
+@@ -83,6 +83,18 @@ struct ColorTypeFilter_RGBA_F16 {
+     }
+ };
+ 
++struct ColorTypeFilter_RGBA_F32 {
++    struct Type { float rgba[4]; };  // 4-byte aligned: mip levels are only 8-byte aligned
++    static skvx::float4 Expand(const Type& x) {
++        return skvx::float4::Load(x.rgba);
++    }
++    static Type Compact(const skvx::float4& x) {
++        Type r;
++        x.store(r.rgba);
++        return r;
++    }
++};
++
+ struct ColorTypeFilter_88 {
+     typedef uint16_t Type;
+     static uint32_t Expand(uint16_t x) {
+@@ -566,6 +578,16 @@ std::unique_ptr<SkMipmapDownSampler> SkMipmap::MakeDownSampler(const SkPixmap& r
+             proc_3_2 = downsample_3_2<ColorTypeFilter_F16F16>;
+             proc_3_3 = downsample_3_3<ColorTypeFilter_F16F16>;
+             break;
++        case kRGBA_F32_SkColorType:
++            proc_1_2 = downsample_1_2<ColorTypeFilter_RGBA_F32>;
++            proc_1_3 = downsample_1_3<ColorTypeFilter_RGBA_F32>;
++            proc_2_1 = downsample_2_1<ColorTypeFilter_RGBA_F32>;
++            proc_2_2 = downsample_2_2<ColorTypeFilter_RGBA_F32>;
++            proc_2_3 = downsample_2_3<ColorTypeFilter_RGBA_F32>;
++            proc_3_1 = downsample_3_1<ColorTypeFilter_RGBA_F32>;
++            proc_3_2 = downsample_3_2<ColorTypeFilter_RGBA_F32>;
++            proc_3_3 = downsample_3_3<ColorTypeFilter_RGBA_F32>;
++            break;
+         case kR16G16B16A16_unorm_SkColorType:
+             proc_1_2 = downsample_1_2<ColorTypeFilter_16161616>;
+             proc_1_3 = downsample_1_3<ColorTypeFilter_16161616>;
+@@ -585,7 +607,6 @@ std::unique_ptr<SkMipmapDownSampler> SkMipmap::MakeDownSampler(const SkPixmap& r
+         case kRGB_F16F16F16x_SkColorType:  // TODO: use F16?
+         case kBGRA_10101010_XR_SkColorType:
+         case kRGBA_10x6_SkColorType:
+-        case kRGBA_F32_SkColorType:
+             return nullptr;
+ 
+         case kSRGBA_8888_SkColorType:  // TODO: needs careful handling

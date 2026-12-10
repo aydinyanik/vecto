@@ -1,0 +1,8 @@
+ORGANIC_FLOW_FIELD(double, pattern_scale, 12.0, 1.0, 256.0)
+ORGANIC_FLOW_FIELD(double, growth, 1.0, 0.0, 2.0)
+ORGANIC_FLOW_FIELD(double, flow, 48.0, 0.0, 1000.0)
+ORGANIC_FLOW_FIELD(double, speed, 1.0, 0.0, 4.0)
+ORGANIC_FLOW_FIELD(double, source_influence, 0.65, 0.0, 1.0)
+ORGANIC_FLOW_FIELD(double, restore, 0.0, 0.0, 1.0)
+ORGANIC_FLOW_FIELD(ImageFieldChannel, source_channel, ImageFieldChannel::luma, 0, 0)
+ORGANIC_FLOW_FIELD(bool, source_invert, false, 0, 1)

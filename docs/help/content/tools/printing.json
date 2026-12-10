@@ -1,0 +1,20 @@
+{
+  "title": "Everyday printing",
+  "intro": "Print captured artboards on physical sheets or save an ordinary RGB PDF.",
+  "tools": [
+    {
+      "id": "print-window",
+      "title": "Print window",
+      "summary": "Preview mixed artboards on one paper size without modifying artwork.",
+      "steps": [
+        "Choose File > Print and a printer or PDF destination.",
+        "Select paper, artboards and uniform scaling. The preview refreshes automatically; inspect each sheet and its findings.",
+        "Choose Print or Save PDF. If warnings are found, correct them or confirm that you want to continue. A submitted CUPS job is not confirmed physical output."
+      ],
+      "match": [
+        "print.*",
+        "PrintWindowAction"
+      ]
+    }
+  ]
+}

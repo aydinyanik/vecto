@@ -1,0 +1,20 @@
+--- a/silk/decode_indices.c
++++ b/silk/decode_indices.c
+@@ -70,7 +70,7 @@
+     }
+ 
+     /* Remaining subframes */
+-    for( i = 1; i < psDec->nb_subfr; i++ ) {
++    for( i = 1; i < psDec->nb_subfr && i < MAX_NB_SUBFR; i++ ) {
+         psDec->indices.GainsIndices[ i ] = (opus_int8)ec_dec_icdf( psRangeDec, silk_delta_gain_iCDF, 8 );
+     }
+ 
+@@ -129,7 +129,7 @@
+         /* Decode PERIndex value */
+         psDec->indices.PERIndex = (opus_int8)ec_dec_icdf( psRangeDec, silk_LTP_per_index_iCDF, 8 );
+ 
+-        for( k = 0; k < psDec->nb_subfr; k++ ) {
++        for( k = 0; k < psDec->nb_subfr && k < MAX_NB_SUBFR; k++ ) {
+             psDec->indices.LTPIndex[ k ] = (opus_int8)ec_dec_icdf( psRangeDec, silk_LTP_gain_iCDF_ptrs[ psDec->indices.PERIndex ], 8 );
+         }
+ 

@@ -1,0 +1,175 @@
+#include "canvas_bridge.hpp"
+#include "external_import.hpp"
+#include "renderer/linux/solid_vulkan_interop.hpp"
+#include "renderer/linux/linux_vulkan_context.hpp"
+#include "include/core/SkCanvas.h"
+#include "include/core/SkColorSpace.h"
+#include <cstdlib>
+#include "include/core/SkImage.h"
+#include "include/core/SkSurface.h"
+#include "include/core/SkPaint.h"
+#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+#include <array>
+#include <algorithm>
+#include <atomic>
+#include <thread>
+#include <cstring>
+#include <cstdio>
+namespace vecto::renderer::gltf {
+using namespace bluevk;
+namespace {
+constexpr auto usage=VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+void ownership(VkCommandBuffer command, VkImage image, uint32_t from, uint32_t to, bool acquire) {
+    VkImageMemoryBarrier b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+    b.srcAccessMask=acquire ? 0 : VK_ACCESS_TRANSFER_WRITE_BIT;
+    b.dstAccessMask=acquire ? VK_ACCESS_TRANSFER_WRITE_BIT : 0;
+    b.oldLayout=b.newLayout=VK_IMAGE_LAYOUT_GENERAL;
+    b.srcQueueFamilyIndex=from; b.dstQueueFamilyIndex=to; b.image=image;
+    b.subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
+    vkCmdPipelineBarrier(command,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,0,0,nullptr,0,nullptr,1,&b);
+}
+}
+struct CanvasBridge::State {
+    std::shared_ptr<renderer::linux_platform::SharedVulkanContext> context;
+    std::unique_ptr<renderer::linux_platform::SolidPresentRing> ring;
+    struct Slot { Image image; VkSemaphore ready{}, released{}; std::atomic<bool> pending{}; bool discard{}; uint64_t epoch{}; };
+    std::array<Slot,3> slots;
+    VkDevice device{};
+    uint32_t family{};
+    std::atomic<bool> imports_destroyed{}, defer_retirement{};
+    VkExtent2D extent{};
+    uint64_t accepted{}, consumed{};
+    const std::thread::id owner=std::this_thread::get_id();
+    sk_sp<SkSurface> retained;
+    std::shared_ptr<void> retained_charge;
+};
+CanvasBridge::CanvasBridge(VkExtent2D extent,const std::function<std::shared_ptr<void>(VkDeviceSize)>& reserve)
+    : state_(std::make_unique<State>()) {
+    auto& s=*state_; s.extent=extent;
+    std::string error;
+    s.context=renderer::linux_platform::shared_canvas_context(error);
+    require(bool(s.context),error.c_str());
+    s.ring=renderer::linux_platform::SolidPresentRing::create(extent.width,extent.height,error,reserve);
+    require(bool(s.ring),error.c_str());
+    auto info=SkImageInfo::Make(int(extent.width),int(extent.height),kRGBA_F16_SkColorType,kPremul_SkAlphaType,nullptr);
+    s.retained_charge=reserve(std::size_t(extent.width)*extent.height*16); // Current and copy-on-write retained surface.
+    s.retained=SkSurfaces::RenderTarget(s.context->context.get(),skgpu::Budgeted::kYes,info);
+    require(bool(s.retained),"glTF canvas F16 surface unavailable");
+}
+CanvasBridge::~CanvasBridge() = default;
+void CanvasBridge::import(VkPhysicalDevice physical,VkDevice device,uint32_t family) {
+    auto& s=*state_; s.device=device; s.family=family;
+    require(device!=s.context->device,"External probe requires distinct logical devices");
+    VkPhysicalDeviceIDProperties id{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
+    VkPhysicalDeviceProperties2 props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2}; props.pNext=&id;
+    vkGetPhysicalDeviceProperties2(physical,&props);
+    VkPhysicalDeviceIDProperties host{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES}; props.pNext=&host;
+    vkGetPhysicalDeviceProperties2(s.context->physical,&props);
+    require(!std::memcmp(id.deviceUUID,host.deviceUUID,VK_UUID_SIZE) && !std::memcmp(id.driverUUID,host.driverUUID,VK_UUID_SIZE),"External device/driver UUID mismatch");
+    VkPhysicalDeviceExternalImageFormatInfo external{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_IMAGE_FORMAT_INFO};
+    external.handleType=external_memory_type;
+    VkPhysicalDeviceImageFormatInfo2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2};
+    query.pNext=&external; query.format=VK_FORMAT_R16G16B16A16_SFLOAT; query.type=VK_IMAGE_TYPE_2D;
+    query.tiling=VK_IMAGE_TILING_OPTIMAL; query.usage=usage;
+    VkExternalImageFormatProperties properties{VK_STRUCTURE_TYPE_EXTERNAL_IMAGE_FORMAT_PROPERTIES};
+    VkImageFormatProperties2 formats{VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2}; formats.pNext=&properties;
+    checked(vkGetPhysicalDeviceImageFormatProperties2(physical,&query,&formats),"Query external F16 compatibility");
+    const auto features=properties.externalMemoryProperties.externalMemoryFeatures;
+    require((features&(VK_EXTERNAL_MEMORY_FEATURE_EXPORTABLE_BIT|VK_EXTERNAL_MEMORY_FEATURE_IMPORTABLE_BIT))==(VK_EXTERNAL_MEMORY_FEATURE_EXPORTABLE_BIT|VK_EXTERNAL_MEMORY_FEATURE_IMPORTABLE_BIT),"External F16 not importable/exportable");
+    VkPhysicalDeviceExternalSemaphoreInfo sem_query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_SEMAPHORE_INFO};
+    sem_query.handleType=external_semaphore_type;
+    VkExternalSemaphoreProperties sem_props{VK_STRUCTURE_TYPE_EXTERNAL_SEMAPHORE_PROPERTIES};
+    vkGetPhysicalDeviceExternalSemaphoreProperties(physical,&sem_query,&sem_props);
+    require((sem_props.externalSemaphoreFeatures&3)==3,"External semaphore not importable/exportable");
+    for (unsigned n=0;n<3;++n) {
+        auto exported=s.ring->export_slot(n); require(bool(exported),"Export production ring slot");
+        // The exported handles are ours until an import takes each one over.
+        struct Handles {
+            int memory,ready,released;
+            ~Handles() {for(int handle:{memory,ready,released})close_external(handle);}
+        } handles{exported->image.memory_fd,exported->ready_fd,exported->released_fd};
+        auto& slot=s.slots[n];
+        VkExternalMemoryImageCreateInfo ext{VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO};
+        ext.handleTypes=external_memory_type;
+        VkImageCreateInfo image{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+        image.pNext=&ext; image.imageType=VK_IMAGE_TYPE_2D; image.format=query.format;
+        image.extent={s.extent.width,s.extent.height,1}; image.mipLevels=image.arrayLayers=1;
+        image.samples=VK_SAMPLE_COUNT_1_BIT; image.tiling=query.tiling; image.usage=usage;
+        checked(vkCreateImage(device,&image,nullptr,&slot.image.image),"Create imported F16 image");
+        VkMemoryRequirements requirements{}; vkGetImageMemoryRequirements(device,slot.image.image,&requirements);
+        require(requirements.size==exported->image.bytes,"External allocation size mismatch");
+        VkPhysicalDeviceMemoryProperties memory{}; vkGetPhysicalDeviceMemoryProperties(physical,&memory);
+        uint32_t type=~0u;
+        // Same UUID and exact create info: reproduce the production exporter's first local type.
+        for (uint32_t i=0;i<memory.memoryTypeCount && type==~0u;++i)
+            if ((requirements.memoryTypeBits&(1u<<i)) && (memory.memoryTypes[i].propertyFlags&VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)) type=i;
+        require(type!=~0u,"External local memory unavailable");
+        VkMemoryDedicatedAllocateInfo dedicated{VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO};
+        dedicated.image=slot.image.image;
+        VkMemoryAllocateInfo allocation{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+        allocation.pNext=&dedicated; allocation.allocationSize=requirements.size; allocation.memoryTypeIndex=type;
+        const int memory_handle=handles.memory; handles.memory=-1;
+        checked(import_external_memory(device,allocation,memory_handle,slot.image.memory),"Import production F16 memory");
+        checked(vkBindImageMemory(device,slot.image.image,slot.image.memory,0),"Bind imported F16 memory");
+        slot.image.reservation=exported->image.allocation;
+        for (auto pair:{std::pair{&slot.ready,&handles.ready},std::pair{&slot.released,&handles.released}}) {
+            VkSemaphoreCreateInfo create{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
+            checked(vkCreateSemaphore(device,&create,nullptr,pair.first),"Create imported semaphore");
+            const int semaphore_handle=*pair.second; *pair.second=-1;
+            checked(import_external_semaphore(device,*pair.first,semaphore_handle),"Import permanent binary semaphore");
+        }
+    }
+}
+void CanvasBridge::record(VkCommandBuffer command,VkImage source,unsigned n) {
+    auto& s=*state_; auto image=s.slots[n].image.image;
+    ownership(command,image,VK_QUEUE_FAMILY_EXTERNAL,s.family,true);
+    VkImageCopy copy{}; copy.srcSubresource=copy.dstSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1};
+    copy.extent={s.extent.width,s.extent.height,1};
+    vkCmdCopyImage(command,source,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,image,VK_IMAGE_LAYOUT_GENERAL,1,&copy);
+    ownership(command,image,s.family,VK_QUEUE_FAMILY_EXTERNAL,false);
+}
+VkSemaphore CanvasBridge::released(unsigned n) const { return state_->slots[n].released; }
+VkSemaphore CanvasBridge::ready(unsigned n) const { return state_->slots[n].ready; }
+void CanvasBridge::publish(unsigned n,bool discard,uint64_t epoch) {
+    auto& slot=state_->slots[n]; require(!slot.pending.load(),"External slot publication overlap");
+    slot.discard=discard; slot.epoch=epoch; slot.pending.store(true);
+}
+bool CanvasBridge::pending(unsigned n) const { return state_->slots[n].pending.load(); }
+void CanvasBridge::defer_to_retirement() { state_->defer_retirement=true; }
+void CanvasBridge::consume(uint64_t epoch) {
+    auto& s=*state_;
+    require(s.owner==std::this_thread::get_id(),"Production Ganesh consumed outside UI owner");
+    if (s.defer_retirement) return;
+    for (unsigned n=0;n<3;++n) {
+        auto& slot=s.slots[n]; if (!slot.pending) continue;
+        require(s.ring->wait_ready(n),"Wait external producer readiness");
+        if (!slot.discard && slot.epoch==epoch) {
+            SkPaint copy; copy.setBlendMode(SkBlendMode::kSrc);
+            s.retained->getCanvas()->drawImage(s.ring->image(n),0,0,SkSamplingOptions(),&copy);
+            s.accepted=epoch;
+        }
+        require(s.ring->release(n),"Release external slot after composition");
+        s.consumed=std::max(s.consumed,slot.epoch); slot.pending=false;
+    }
+}
+void CanvasBridge::destroy_imports() {
+    auto& s=*state_;
+    if(!s.device) {s.imports_destroyed=true;return;}
+    for (auto& slot:s.slots) {
+        require(!slot.pending || s.defer_retirement,"External frame not consumed before destruction");
+        vkDestroySemaphore(s.device,slot.ready,nullptr); vkDestroySemaphore(s.device,slot.released,nullptr);
+        destroy_image(s.device,slot.image);
+    }
+    s.imports_destroyed=true;
+}
+bool CanvasBridge::imports_destroyed() const { return state_->imports_destroyed; }
+void CanvasBridge::retire(bool wait) {
+    auto& s=*state_; require(s.imports_destroyed,"Retire exporter before importer completion"); s.retained.reset();
+    std::vector<unsigned> written;
+    for (unsigned n=0;n<3;++n) if (s.slots[n].pending) written.push_back(n);
+    s.ring->retire(written); s.ring.reset();
+    s.context->context->flushAndSubmit(wait ? GrSyncCpu::kYes : GrSyncCpu::kNo);
+}
+sk_sp<SkImage> CanvasBridge::image() const { return state_->accepted?state_->retained->makeImageSnapshot():nullptr; }
+uint64_t CanvasBridge::accepted_request() const { return state_->accepted; }
+}

@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://bounds_and_points/bounds_and_points.gd" id="1_script"]
+[ext_resource type="VectoCharacterData" path="res://characters/clip_points.vchar" id="2_hero"]
+
+[node name="BoundsAndPoints" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Hero" type="VectoCharacter" parent="."]
+position = Vector2(400, 220)
+scale = Vector2(4, 4)
+character = ExtResource("2_hero")
+
+[node name="Probe" type="Marker2D" parent="."]
+position = Vector2(400, 500)

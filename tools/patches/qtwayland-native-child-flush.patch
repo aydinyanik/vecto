@@ -1,0 +1,44 @@
+Flush native child widgets from their offset in the top-level backing store.
+
+QWaylandShmBackingStore::flush() copied a native child window's pixels from
+QWindow::position(), which is relative to the child's native parent, and
+ignored the native `offset` that QBackingStore passes for exactly this case.
+A raster bar on a native canvas (itself a subsurface) therefore showed the
+main window's top-left corner instead of its own widgets. The child buffer
+also used the device-independent size as its pixel size. The source scale is
+read from the image, because QWaylandShmBuffer::scale() truncates a
+fractional scale such as 1.5.
+
+--- a/src/client/qwaylandshmbackingstore.cpp
++++ b/src/client/qwaylandshmbackingstore.cpp
+@@ -212,7 +212,6 @@
+ 
+ void QWaylandShmBackingStore::flush(QWindow *window, const QRegion &region, const QPoint &offset)
+ {
+-    Q_UNUSED(offset)
+     // Invoked when the window is of type RasterSurface or when the window is
+     // RasterGLSurface and there are no child widgets requiring OpenGL composition.
+ 
+@@ -220,12 +219,19 @@
+     // called instead. The default implementation from QPlatformBackingStore is sufficient
+     // however so no need to reimplement that.
+     if (window != this->window()) {
++        // A native child is painted into the top-level store at `offset` (native
++        // coordinates); its own position is relative to its native parent.
+         auto waylandWindow = static_cast<QWaylandWindow *>(window->handle());
+-        auto newBuffer = new QWaylandShmBuffer(mDisplay, window->size(), mBackBuffer->image()->format(), mBackBuffer->scale());
++        const QSize size = waylandWindow->geometry().size();
++        const qreal scale = waylandWindow->scale();
++        auto newBuffer = new QWaylandShmBuffer(mDisplay, size * scale, mBackBuffer->image()->format(), scale);
+         newBuffer->setDeleteOnRelease(true);
+-        QRect sourceRect(window->position(), window->size());
++        // QWaylandShmBuffer::scale() truncates a fractional scale.
++        const qreal sourceScale = mBackBuffer->image()->devicePixelRatio();
++        const QRectF sourceRect(QPointF(offset) * sourceScale, QSizeF(size) * sourceScale);
+         QPainter painter(newBuffer->image());
+-        painter.drawImage(QPoint(0, 0), *mBackBuffer->image(), sourceRect);
++        painter.setCompositionMode(QPainter::CompositionMode_Source);
++        painter.drawImage(QRectF(QPointF(0, 0), QSizeF(size)), *contentSurface(), sourceRect);
+         waylandWindow->safeCommit(newBuffer, region);
+         return;
+     }

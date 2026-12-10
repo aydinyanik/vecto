@@ -1,0 +1,142 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "sequence_minimal",
+    "exporter": "hand-written",
+    "exporter_version": "0.1",
+    "source_hash": "",
+    "frame_rate": 24,
+    "bounds_x": -4,
+    "bounds_y": -2,
+    "bounds_width": 8,
+    "bounds_height": 8,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000101",
+      "name": "root",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 10,
+      "translate_y": 20,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000111",
+      "name": "mouth",
+      "node": "019a0000-0000-7000-8000-000000000101",
+      "attachment": "019a0000-0000-7000-8000-000000000131",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "sequence_minimal@1x_0.png",
+      "width": 32,
+      "height": 16,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000121",
+      "name": "closed",
+      "page": 0,
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 4,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 4,
+      "pivot_x": 4,
+      "pivot_y": 2
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000122",
+      "name": "open",
+      "page": 0,
+      "x": 8,
+      "y": 0,
+      "width": 8,
+      "height": 8,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 8,
+      "original_height": 8,
+      "pivot_x": 4,
+      "pivot_y": 4
+    }
+  ],
+  "attachments": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000131",
+      "name": "mouth",
+      "kind": "sequence",
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1],
+      "setup_frame": 0,
+      "frames": [
+        {"region": "019a0000-0000-7000-8000-000000000121", "x": 0, "y": 0},
+        {"region": "019a0000-0000-7000-8000-000000000122", "x": 0, "y": 2},
+        {"region": "019a0000-0000-7000-8000-000000000121", "x": 0, "y": 0}
+      ]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "019a0000-0000-7000-8000-000000000151",
+      "name": "talk",
+      "frame_rate": 24,
+      "duration": 8,
+      "loop": true,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "slot": "019a0000-0000-7000-8000-000000000111",
+          "channel": "sequence_frame",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "step"},
+            {"frame": 2, "value": 1, "interpolation": "step"},
+            {"frame": 5, "value": 2, "interpolation": "step"},
+            {"frame": 6, "value": -1, "interpolation": "step"},
+            {"frame": 7, "value": 1, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "019a0000-0000-7000-8000-000000000152",
+      "name": "open",
+      "frame_rate": 24,
+      "duration": 4,
+      "loop": true,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "slot": "019a0000-0000-7000-8000-000000000111",
+          "channel": "sequence_frame",
+          "keys": [
+            {"frame": 0, "value": 1, "interpolation": "step"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ]
+}

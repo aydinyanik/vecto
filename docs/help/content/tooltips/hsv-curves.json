@@ -1,0 +1,19 @@
+{
+  "effect.item.hsv.hue_hue_amount": "Scales the hue-selected angular offset. Fields can mask this amount toward zero or supply an explicit value.",
+  "effect.item.hsv.hue_saturation_amount": "Scales saturation gain selected by incoming hue, including neutral and shadow protection.",
+  "effect.item.hsv.hue_brightness_amount": "Scales brightness adjustment selected by incoming hue: exposure stops or literal HSV Value offset.",
+  "effect.item.hsv.luminance_saturation_amount": "Scales saturation gain selected by incoming linear Rec.709 luminance.",
+  "effect.item.hsv.saturation_saturation_amount": "Scales saturation gain selected by incoming HSV saturation.",
+  "effect.item.hsv.saturation_brightness_amount": "Scales brightness adjustment selected by incoming HSV saturation.",
+  "effect.item.hsv.hue_hue_enabled": "Enables the Hue to Hue curve while retaining its points and animation when bypassed.",
+  "effect.item.hsv.hue_saturation_enabled": "Enables the Hue to Saturation curve while retaining its points and animation when bypassed.",
+  "effect.item.hsv.hue_brightness_enabled": "Enables the Hue to Brightness curve while retaining its points and animation when bypassed.",
+  "effect.item.hsv.luminance_saturation_enabled": "Enables the Luminance to Saturation curve while retaining its points and animation when bypassed.",
+  "effect.item.hsv.saturation_saturation_enabled": "Enables the Saturation to Saturation curve while retaining its points and animation when bypassed.",
+  "effect.item.hsv.saturation_brightness_enabled": "Enables the Saturation to Brightness curve while retaining its points and animation when bypassed.",
+  "effect.item.hsv.hue_range_shift": "Moves the selected hue ranges in degrees. Fields and animation can drive the shift; Hue Axis is a separate view-only rotation.",
+  "effect.item.hsv.protect_neutrals": "Smoothly reduces hue-selected corrections below this incoming saturation, protecting near-gray colors. Zero disables protection.",
+  "effect.item.hsv.protect_shadows": "Smoothly reduces corrections below this linear luminance, protecting deep shadows. Zero disables protection.",
+  "effect.item.hsv.preserve_luminance": "Compensates hue and saturation changes to preserve linear Rec.709 luminance before applying the brightness curves.",
+  "effect.item.hsv.exposure": "Uses linear exposure stops for brightness curves. When disabled, brightness offsets encoded HSV Value instead; HSV Value is not HSL lightness."
+}

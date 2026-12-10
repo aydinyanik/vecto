@@ -1,0 +1,34 @@
+ocio_profile_version: 2.0
+name: Vecto sRGB v1
+description: Linear-light sRGB working space and explicit sRGB SDR output.
+search_path: ""
+strictparsing: true
+roles:
+  default: srgb
+  scene_linear: linear-srgb
+  color_picking: srgb
+  compositing_log: srgb
+file_rules:
+  - !<Rule> {name: Default, colorspace: srgb}
+displays:
+  sRGB:
+    - !<View> {name: SDR, colorspace: srgb}
+active_displays: [sRGB]
+active_views: [SDR]
+colorspaces:
+  - !<ColorSpace>
+    name: linear-srgb
+    family: Vecto
+    bitdepth: 32f
+    isdata: false
+    allocation: uniform
+  - !<ColorSpace>
+    name: srgb
+    family: Vecto
+    bitdepth: 32f
+    isdata: false
+    allocation: uniform
+    to_scene_reference: !<ExponentWithLinearTransform>
+      gamma: [2.4, 2.4, 2.4, 1]
+      offset: [0.055, 0.055, 0.055, 0]
+      style: linear

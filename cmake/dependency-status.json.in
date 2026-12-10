@@ -1,0 +1,10 @@
+{
+  "qt_ready": "@VECTO_QT_READY@",
+  "qt_status": "@VECTO_QT_STATUS@",
+  "skia_ready": "@VECTO_SKIA_READY@",
+  "skia_status": "@VECTO_SKIA_STATUS@",
+  "wnc_proof_ready": "@VECTO_WNC_PROOF_READY@",
+  "wnc_proof_status": "@VECTO_WNC_PROOF_STATUS@",
+  "desktop_ready": "@VECTO_DESKTOP_READY@",
+  "desktop_status": "@VECTO_DESKTOP_STATUS@"
+}

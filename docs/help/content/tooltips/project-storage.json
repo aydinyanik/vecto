@@ -1,0 +1,5 @@
+{
+  "ProjectStorageSingle": "Save scene and paint data in one .vecto ZIP using STORE mode (no ZIP compression). Each save replaces the archive safely. Linked images and other media remain external.",
+  "ProjectStorageFolder": "Create a project folder containing Project.vecto and immutable compressed paint files. Save reuses unchanged files. Copy the whole folder for an independent project; linked media remains external.",
+  "ProjectStorageCancel": "Return to the document without choosing a save destination or changing its saved state."
+}

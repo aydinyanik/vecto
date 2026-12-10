@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://deformation/deformation.gd" id="1_script"]
+[ext_resource type="VectoCharacterData" path="res://characters/both_arm.vchar" id="2_arm"]
+
+[node name="Deformation" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="LiveMesh" type="VectoCharacter" parent="."]
+position = Vector2(480, 120)
+character = ExtResource("2_arm")
+deformation = 1
+
+[node name="Corrections" type="VectoCharacter" parent="."]
+position = Vector2(480, 270)
+character = ExtResource("2_arm")
+deformation = 2
+
+[node name="Skinning" type="VectoCharacter" parent="."]
+position = Vector2(480, 420)
+character = ExtResource("2_arm")
+deformation = 3

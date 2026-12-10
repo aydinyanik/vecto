@@ -1,0 +1,6 @@
+<!-- Light palette variant; geometry preserved from ../shapes.svg. -->
+<!-- Vecto tool rail icon; approved B7/P6/G6 designs on the shared 24-unit grid. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 18H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3" stroke="#243746"/>
+  <path d="M19 15v6m-3-3h6" stroke="#BE570D"/>
+</svg>

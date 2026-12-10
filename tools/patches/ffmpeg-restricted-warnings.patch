@@ -1,0 +1,133 @@
+--- a/libavformat/avidec.c
++++ b/libavformat/avidec.c
+@@ -1122,11 +1122,12 @@
+         int size;
+         AVProbeData pd;
+         unsigned int desc_len;
++        AVIOContext *pb;
+ 
+         if (ast->sub_ctx)
+             return 0;
+ 
+-        AVIOContext *pb = avio_alloc_context(pkt->data + 7,
++        pb = avio_alloc_context(pkt->data + 7,
+                                              pkt->size - 7,
+                                              0, NULL, NULL, NULL, NULL);
+         if (!pb)
+--- a/libavformat/mov.c
++++ b/libavformat/mov.c
+@@ -5154,6 +5154,7 @@
+             return ret;
+     }
+ 
++#if CONFIG_H261_DECODER || CONFIG_H263_DECODER || CONFIG_MPEG4_DECODER
+     switch (st->codecpar->codec_id) {
+ #if CONFIG_H261_DECODER
+     case AV_CODEC_ID_H261:
+@@ -5168,6 +5169,7 @@
+         st->codecpar->height= 0;
+         break;
+     }
++#endif
+ 
+     // If the duration of the mp3 packets is not constant, then they could need a parser
+     if (st->codecpar->codec_id == AV_CODEC_ID_MP3
+--- a/libavformat/rawdec.c
++++ b/libavformat/rawdec.c
+@@ -103,6 +103,7 @@
+     return 0;
+ }
+ 
++#if CONFIG_DATA_DEMUXER
+ static int raw_data_read_header(AVFormatContext *s)
+ {
+     AVStream *st = avformat_new_stream(s, NULL);
+@@ -113,6 +114,7 @@
+     st->start_time = 0;
+     return 0;
+ }
++#endif
+ 
+ /* Note: Do not forget to add new entries to the Makefile as well. */
+ 
+--- a/libavformat/vorbiscomment.c
++++ b/libavformat/vorbiscomment.c
+@@ -100,6 +100,8 @@
+             m  = (s / 60) % 60;
+             ms = av_rescale_q(chp->start, chp->time_base, av_make_q(   1, 1000)) % 1000;
+             s  = s % 60;
++            if (i > 999 || h < 0 || h > 99 || m < 0 || m > 59 || s < 0 || s > 59 || ms < 0 || ms > 999)
++                return AVERROR(EINVAL);
+             snprintf(chapter_number, sizeof(chapter_number), "%03d", i);
+-            snprintf(chapter_time, sizeof(chapter_time), "%02d:%02d:%02d.%03d", h, m, s, ms);
++            snprintf(chapter_time, sizeof(chapter_time), "%02u:%02u:%02u.%03u", (unsigned)h % 100, (unsigned)m % 60, (unsigned)s % 60, (unsigned)ms % 1000);
+             avio_wl32(pb, 10 + 1 + 12);
+--- a/libavformat/matroskaenc.c
++++ b/libavformat/matroskaenc.c
+@@ -3326,7 +3326,8 @@
+             const mkv_track *track = &mkv->tracks[i];
+ 
+             if (track->duration_offset > 0) {
+-                double duration_sec = track->duration * av_q2d(st->time_base);
++                int64_t duration_ns = av_rescale_q(track->duration, st->time_base,
++                                                   (AVRational){ 1, 1000000000 });
+                 char duration_string[DURATION_STRING_LENGTH + 1] = "";
+                 ebml_master simpletag;
+ 
+@@ -3338,9 +3339,13 @@
+                                               2 + 1 + 8 + 23);
+                 put_ebml_string(tags_bc, MATROSKA_ID_TAGNAME, "DURATION");
+ 
+-                snprintf(duration_string, sizeof(duration_string), "%02d:%02d:%012.9f",
+-                         (int) duration_sec / 3600, ((int) duration_sec / 60) % 60,
+-                         fmod(duration_sec, 60));
++                if (duration_ns < 0 || duration_ns / 3600000000000LL > 999)
++                    return AVERROR(EINVAL);
++                snprintf(duration_string, sizeof(duration_string), "%02u:%02u:%02u.%09u",
++                         (unsigned)(duration_ns / 3600000000000LL),
++                         (unsigned)(duration_ns / 60000000000LL % 60),
++                         (unsigned)(duration_ns / 1000000000LL % 60),
++                         (unsigned)(duration_ns % 1000000000LL));
+ 
+                 put_ebml_binary(tags_bc, MATROSKA_ID_TAGSTRING,
+                                 duration_string, DURATION_STRING_LENGTH);
+--- a/libavcodec/jrevdct.c
++++ b/libavcodec/jrevdct.c
+@@ -215,1 +215,1 @@
+-void ff_j_rev_dct(DCTBLOCK data)
++void ff_j_rev_dct(int16_t *data)
+@@ -953,1 +953,1 @@
+-void ff_j_rev_dct4(DCTBLOCK data)
++void ff_j_rev_dct4(int16_t *data)
+@@ -1140,1 +1140,1 @@
+-void ff_j_rev_dct2(DCTBLOCK data){
++void ff_j_rev_dct2(int16_t *data){
+@@ -1155,1 +1155,1 @@
+-void ff_j_rev_dct1(DCTBLOCK data){
++void ff_j_rev_dct1(int16_t *data){
+--- a/libavcodec/pcm.c
++++ b/libavcodec/pcm.c
+@@ -287,1 +287,8 @@
+-    avctx->sample_fmt = avctx->codec->sample_fmts[0];
++    {
++        const enum AVSampleFormat *sample_fmts;
++        int ret = avcodec_get_supported_config(avctx, NULL, AV_CODEC_CONFIG_SAMPLE_FORMAT,
++                                              0, (const void **)&sample_fmts, NULL);
++        if (ret < 0)
++            return ret;
++        avctx->sample_fmt = sample_fmts[0];
++    }
+--- a/libavcodec/vlc.c
++++ b/libavcodec/vlc.c
+@@ -443,2 +443,9 @@
+-            if (is16bit) info.val16[curlevel] = sym;
+-            else info.val8[curlevel] = sym&0xFF;
++            if (is16bit) {
++                if ((unsigned)curlevel >= FF_ARRAY_ELEMS(info.val16))
++                    return;
++                info.val16[curlevel] = sym;
++            } else {
++                if ((unsigned)curlevel >= FF_ARRAY_ELEMS(info.val8))
++                    return;
++                info.val8[curlevel] = sym&0xFF;
++            }

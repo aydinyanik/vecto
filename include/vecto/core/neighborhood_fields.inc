@@ -1,0 +1,13 @@
+// TYPE, member, default, minimum, maximum. Shared by intent, patches and animation.
+NEIGHBORHOOD_FIELD(NeighborhoodSize, size, NeighborhoodSize::three, 0, 3)
+NEIGHBORHOOD_FIELD(NeighborhoodCombine, combine, NeighborhoodCombine::weighted_sum, 0, 8)
+NEIGHBORHOOD_FIELD(NeighborhoodNormalize, normalize, NeighborhoodNormalize::automatic, 0, 2)
+NEIGHBORHOOD_FIELD(double, divisor, 1.0, 0.000001, 1000000.0)
+NEIGHBORHOOD_FIELD(double, offset, 0.0, -100.0, 100.0)
+NEIGHBORHOOD_FIELD(double, strength, 1.0, 0.0, 10.0)
+NEIGHBORHOOD_FIELD(double, gain, 1.0, -100.0, 100.0)
+NEIGHBORHOOD_FIELD(double, result_offset, 0.0, -100.0, 100.0)
+NEIGHBORHOOD_FIELD(bool, clamp, true, 0, 1)
+NEIGHBORHOOD_FIELD(double, direction, 0.0, -180.0, 180.0)
+NEIGHBORHOOD_FIELD(double, distance, 1.0, 0.0, 100.0)
+NEIGHBORHOOD_FIELD(double, depth, 1.0, 0.0, 100.0)

@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://level_of_detail/level_of_detail.gd" id="1_script"]
+[ext_resource type="VectoCharacterData" path="res://characters/both_arm.vchar" id="2_arm"]
+
+[node name="LevelOfDetail" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Near" type="VectoCharacter" parent="." groups=["crowd"]]
+position = Vector2(200, 270)
+character = ExtResource("2_arm")
+
+[node name="Middle" type="VectoCharacter" parent="." groups=["crowd"]]
+position = Vector2(500, 270)
+character = ExtResource("2_arm")
+
+[node name="Far" type="VectoCharacter" parent="." groups=["crowd"]]
+position = Vector2(800, 270)
+character = ExtResource("2_arm")
+
+[node name="OffScreen" type="VectoCharacter" parent="."]
+position = Vector2(-5000, 270)
+character = ExtResource("2_arm")
+pause_when_off_screen = true

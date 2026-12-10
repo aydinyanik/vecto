@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["rust/text_bridge", "rust/svg_bridge"]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+rust-version = "1.88.0"

@@ -1,0 +1,23 @@
+[project]
+extra_css = ["stylesheets/help.css", "stylesheets/theme.css"]
+extra_javascript = ["js/navigation.js"]
+site_name = "Documentation"
+site_description = "Offline help and attribute reference for Vecto"
+use_directory_urls = false
+
+[project.theme]
+language = "en"
+font = false
+logo = "assets/vecto-wordmark.svg"
+features = ["navigation.top", "search.highlight", "navigation.instant"]
+
+[project.theme.palette]
+scheme = "default"
+primary = "deep orange"
+accent = "orange"
+
+[project.plugins.offline]
+
+[project.extra]
+generator = false
+polyfills = [{ path = "js/iframe-worker-shim.js", type = "text/javascript" }]

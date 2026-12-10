@@ -1,0 +1,90 @@
+--- a/libavformat/avidec.c
++++ b/libavformat/avidec.c
+@@ -1122,11 +1122,12 @@
+         int size;
+         AVProbeData pd;
+         unsigned int desc_len;
++        AVIOContext *pb;
+ 
+         if (ast->sub_ctx)
+             return 0;
+ 
+-        AVIOContext *pb = avio_alloc_context(pkt->data + 7,
++        pb = avio_alloc_context(pkt->data + 7,
+                                              pkt->size - 7,
+                                              0, NULL, NULL, NULL, NULL);
+         if (!pb)
+--- a/libavformat/rawdec.c
++++ b/libavformat/rawdec.c
+@@ -103,6 +103,7 @@
+     return 0;
+ }
+ 
++#if CONFIG_DATA_DEMUXER
+ static int raw_data_read_header(AVFormatContext *s)
+ {
+     AVStream *st = avformat_new_stream(s, NULL);
+@@ -113,6 +114,7 @@
+     st->start_time = 0;
+     return 0;
+ }
++#endif
+ 
+ /* Note: Do not forget to add new entries to the Makefile as well. */
+ 
+--- a/libavformat/matroskaenc.c
++++ b/libavformat/matroskaenc.c
+@@ -3326,7 +3326,8 @@
+             const mkv_track *track = &mkv->tracks[i];
+ 
+             if (track->duration_offset > 0) {
+-                double duration_sec = track->duration * av_q2d(st->time_base);
++                int64_t duration_ns = av_rescale_q(track->duration, st->time_base,
++                                                   (AVRational){ 1, 1000000000 });
+                 char duration_string[DURATION_STRING_LENGTH + 1] = "";
+                 ebml_master simpletag;
+ 
+@@ -3338,9 +3339,13 @@
+                                               2 + 1 + 8 + 23);
+                 put_ebml_string(tags_bc, MATROSKA_ID_TAGNAME, "DURATION");
+ 
+-                snprintf(duration_string, sizeof(duration_string), "%02d:%02d:%012.9f",
+-                         (int) duration_sec / 3600, ((int) duration_sec / 60) % 60,
+-                         fmod(duration_sec, 60));
++                if (duration_ns < 0 || duration_ns / 3600000000000LL > 999)
++                    return AVERROR(EINVAL);
++                snprintf(duration_string, sizeof(duration_string), "%02u:%02u:%02u.%09u",
++                         (unsigned)(duration_ns / 3600000000000LL),
++                         (unsigned)(duration_ns / 60000000000LL % 60),
++                         (unsigned)(duration_ns / 1000000000LL % 60),
++                         (unsigned)(duration_ns % 1000000000LL));
+ 
+                 put_ebml_binary(tags_bc, MATROSKA_ID_TAGSTRING,
+                                 duration_string, DURATION_STRING_LENGTH);
+--- a/libavcodec/vlc.c
++++ b/libavcodec/vlc.c
+@@ -443,2 +443,9 @@
+-            if (is16bit) info.val16[curlevel] = sym;
+-            else info.val8[curlevel] = sym&0xFF;
++            if (is16bit) {
++                if ((unsigned)curlevel >= FF_ARRAY_ELEMS(info.val16))
++                    return;
++                info.val16[curlevel] = sym;
++            } else {
++                if ((unsigned)curlevel >= FF_ARRAY_ELEMS(info.val8))
++                    return;
++                info.val8[curlevel] = sym&0xFF;
++            }
+--- a/ffbuild/library.mak
++++ b/ffbuild/library.mak
+@@ -66,8 +66,8 @@
+ $(TOOLS):     THISLIB = $(FULLNAME:%=$(LD_LIB))
+ $(TESTPROGS): THISLIB = $(SUBDIR)$(LIBNAME)
+ 
+-$(NAME)LINK_EXE_ARGS = $(LDFLAGS) $(LDEXEFLAGS)
+-$(NAME)LINK_SO_ARGS = $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS)
++$(NAME)LINK_EXE_ARGS = $$(LDFLAGS) $(LDEXEFLAGS)
++$(NAME)LINK_SO_ARGS = $(SHFLAGS) $$(LDFLAGS) $(LDSOFLAGS)
+ $(NAME)LINK_EXTRA = $(FFEXTRALIBS)
+ 
+ $(TESTPROGS) $(TOOLS): %$(EXESUF): %.o

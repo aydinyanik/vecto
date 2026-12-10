@@ -1,0 +1,6 @@
+# The addon is copied in from a build or a release; Godot's cache is local.
+/addons/vecto_character/
+/.godot/
+*.uid
+# Written by run_examples.py from runtime/samples/ with `vchar convert`.
+/characters/

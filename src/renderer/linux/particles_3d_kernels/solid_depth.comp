@@ -1,0 +1,73 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// A path-traced 3D Layer region's nearest surface depth for the particles merging with it
+// (particles-3d.md 8.6, P3D-006 C): the region's solids and glTF meshes rasterized from the
+// particles' camera straight into the particle image, as the raster preview's Filament pass
+// gives its depth (particles-3d-gltf.md 4.1). Through the pixel centres of a pinhole camera, so
+// under traced Depth of Field particle edges against blurred solids are hard.
+//   ids.y 0  rasterize: one workgroup per triangle (solid_raster.glsl) keeps, per pixel, the
+//            nearest linear camera depth as order-preserving bits (negative depths too: the
+//            implicit front view puts the artboard at 0); bit 0 carries Receive Shadows off
+//   ids.y 1  pack: one thread per pixel writes the depth as the packed half-float texel the
+//            tiles stage reads (11 + 11 + 10 bits, bit 10 of blue the flag; zero: no surface)
+// Push: x, y, z the world-to-view rows; emission fx, fy, cx, cy (camera_intrinsics); ids.x
+// triangles, ids.z instances, ids.w 1 when orthographic; slots.xy the image size, slots.z the
+// near depth. Binding 3: the depth words, then two words per pixel of packed halves.
+layout(local_size_x=64) in;
+layout(set=0,binding=1,std430) readonly buffer Geometry {uint geometry[];};
+layout(set=0,binding=2,std430) readonly buffer Instances {uint instances[];};
+layout(set=0,binding=3,std430) buffer Depth {uint depth[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "solid_raster.glsl"
+
+// Float bits as unsigned integers in the floats' order; +infinity (no surface) is kNoSurface.
+const uint kNoSurface=0xff800000u;
+uint ordered(float value){
+  uint bits=floatBitsToUint(value);
+  return (bits&0x80000000u)!=0u?~bits:bits|0x80000000u;
+}
+float unordered(uint value){
+  return uintBitsToFloat((value&0x80000000u)!=0u?value&0x7fffffffu:~value);
+}
+
+void solidWrite(ivec2 cell,float value,bool excluded){
+  uint bits=(ordered(value)&~1u)|(excluded?1u:0u);
+  atomicMin(depth[uint(cell.y)*p.slots.x+uint(cell.x)],bits);
+}
+// View-space point `q` to a pixel position and its interpolated value.
+vec3 project(vec3 q,bool orthographic){
+  vec2 xy=orthographic?q.xy:q.xy/q.z;
+  return vec3(p.emission.xy*xy+p.emission.zw,orthographic?q.z:1/q.z);
+}
+void main(){
+  bool orthographic=p.ids.w!=0u;
+  if(p.ids.y==1u){
+    uint pixel=gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*65535u*64u;
+    uint count=p.slots.x*p.slots.y;
+    if(pixel>=count)return;
+    uint bits=depth[pixel];
+    vec4 packed=vec4(0);
+    if(bits!=kNoSurface){
+      uint value=floatBitsToUint(unordered(bits&~1u));
+      packed=vec4(float(value&0x7ffu),float((value>>11u)&0x7ffu),float((value>>22u)|((bits&1u)!=0u?1024u:0u)),1);
+    }
+    depth[count+2u*pixel]=packHalf2x16(packed.xy);
+    depth[count+2u*pixel+1u]=packHalf2x16(packed.zw);
+    return;
+  }
+  vec3 points[3];
+  bool excluded;
+  if(!solidTriangle(points,excluded))return;
+  vec3 q[3];
+  for(uint k=0u;k<3u;++k){
+    vec4 point=vec4(points[k],1);
+    q[k]=vec3(dot(p.x,point),dot(p.y,point),dot(p.z,point));
+  }
+  vec3 polygon[4];
+  uint corners=solidClip(q,uintBitsToFloat(p.slots.z),orthographic,polygon);
+  if(corners<3u)return;
+  ivec2 size=ivec2(p.slots.xy);
+  vec3 a=project(polygon[0],orthographic);
+  for(uint k=1u;k+1u<corners;++k)
+    solidRasterize(a,project(polygon[k],orthographic),project(polygon[k+1u],orthographic),orthographic,size,excluded);
+}

@@ -1,0 +1,100 @@
+#version 450
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) buffer State {uint state[];};
+layout(set=0,binding=5,std430) readonly buffer Input {uvec4 runs[];};
+layout(set=0,binding=6,std430) buffer Free {uint freeSlots[];};
+// Restart: 16-word header, 16 words per sampled row, four words/emitter: the birth fraction
+// (two words), the births so far (Even points, particles.comp) and a spare word.
+// Header: high water, saturated drops, global next-ID low/high; indirect xyz at 4;
+// old high water at 8, free count at 9. Rows retain IDs, first birth and acceptance.
+layout(set=0,binding=7,std430) buffer Batches {uint batches[];};
+// Trail histories (trails.comp): row 0 is the time each slot's trail has shrunk away.
+layout(set=0,binding=9,std430) readonly buffer Trails {uint trails[];};
+// Shape Particles event header (events.comp): consumer c's record count at word 1+2c.
+layout(set=0,binding=11,std430) readonly buffer Events {uint events[];};
+layout(push_constant) uniform Push {
+  vec4 x,y,z,emission;
+  uvec4 ids,slots,ticks,capacity; // ids: trail slot stride (0 without Trails); slots: first row, end row, pass, Maximum.
+} p;
+shared uint prefix[256];
+uint scan(uint value) {
+  uint lane=gl_LocalInvocationID.x;prefix[lane]=value;barrier();
+  for(uint stride=1;stride<256;stride*=2) {
+    uint add=lane>=stride?prefix[lane-stride]:0;
+    barrier();prefix[lane]+=add;barrier();
+  }
+  return prefix[lane]-value;
+}
+void main() {
+  uint lane=gl_LocalInvocationID.x,block=gl_WorkGroupID.x;
+  if(p.slots.z==4u) {
+    if(gl_GlobalInvocationID.x==0u) {
+      batches[8]=batches[0];batches[4]=(batches[0]+255u)/256u;batches[5]=1;batches[6]=1;
+      batches[10]=batches[4];batches[11]=6;batches[12]=1;batches[13]=batches[4];batches[14]=24;batches[15]=1;
+    }
+    return;
+  }
+  uint n=batches[8],blocks=(n+255u)/256u;
+  if(p.slots.z==3u) {
+    if(gl_GlobalInvocationID.x!=0u)return;
+    uint available=p.slots.w>n-batches[9]?p.slots.w-(n-batches[9]):0u,acceptedTotal=0u;
+    for(uint row=p.slots.x;row<p.slots.y;++row) {
+      uvec4 candidate=runs[2u*row], timing=runs[2u*row+1u];
+      uint f=p.capacity.x+4u*candidate.w,oldLow=batches[f],oldHigh=batches[f+1u];
+      uint low=oldLow+candidate.z,carry=uint(low<oldLow);
+      uint high=oldHigh+candidate.y,overflow=uint(high<oldHigh);
+      uint added=high+carry;overflow+=uint(added<high);high=added;
+      uint requested=candidate.x+overflow;
+      // Q0.64 threshold 1-round(1e-8 * 2^64)/2^64; preserve admission/snap.
+      if(high>0xffffffd5u || (high==0xffffffd5u && low>=0x0ce23b9fu)) {
+        ++requested;low=0;high=0;
+      }
+      // A Shape Particles row (input word 6: consumer + 1) births one particle per record.
+      if(timing.z!=0u){requested=events[2u*timing.z-1u];low=oldLow;high=oldHigh;}
+      batches[f]=low;batches[f+1u]=high;
+      // Each birth makes Branches particles (input word 7); the row's first birth number goes
+      // to its word 7.
+      uint births=batches[f+2u],branches=max(timing.w,1u);
+      batches[f+2u]=births+requested;requested=min(requested,0xffffffffu/branches)*branches;
+      uint firstLow=batches[2],firstHigh=batches[3];
+      batches[2]+=requested;batches[3]+=uint(batches[2]<firstLow);
+      uint accepted=min(requested,available),b=16u+16u*row;
+      // Convert the remaining distance, avoiding cancellation near fraction=1.
+      uint distanceLow=0u-oldLow,distanceHigh=0u-oldHigh-uint(oldLow!=0u);
+      float distance=oldLow==0u && oldHigh==0u?1.:
+          float(distanceHigh)*(1./4294967296.)+float(distanceLow)*(1./18446744073709551616.);
+      float birth=uintBitsToFloat(timing.x)+distance*uintBitsToFloat(timing.y);
+      batches[b]=firstLow;batches[b+1u]=firstHigh;batches[b+2u]=accepted;batches[b+3u]=acceptedTotal;
+      batches[b+4u]=floatBitsToUint(birth);batches[b+5u]=1;batches[b+6u]=1;batches[b+7u]=births;batches[b+8u]=0;
+      batches[b+9u]=(accepted+255u)/256u;batches[b+10u]=1;batches[b+11u]=1;
+      batches[b+12u]=accepted;batches[b+13u]=0;batches[b+14u]=0;batches[b+15u]=requested-accepted;
+      uint dropped=requested-accepted;
+      batches[1]+=min(dropped,0xffffffffu-batches[1]);acceptedTotal+=accepted;available-=accepted;
+    }
+    batches[0]=n+(acceptedTotal>batches[9]?acceptedTotal-batches[9]:0u);
+    batches[4]=(batches[0]+255u)/256u;batches[5]=1;batches[6]=1;
+      batches[10]=batches[4];batches[11]=6;batches[12]=1;batches[13]=batches[4];batches[14]=24;batches[15]=1;
+    return;
+  }
+  if(p.slots.z==1u) {
+    uint span=(blocks+255u)/256u,begin=lane*span,end=min(begin+span,blocks),sum=0;
+    for(uint b=begin;b<end;++b)sum+=freeSlots[4u+b];
+    uint offset=scan(sum);
+    if(lane==255u)batches[9]=offset+sum;
+    for(uint b=begin;b<end;++b) {uint count=freeSlots[4u+b];freeSlots[4u+b]=offset;offset+=count;}
+    return;
+  }
+  uint i=block*256u+lane,available=0;
+  if(i<n) {
+    uint flags=state[10u*p.ticks.z+i];
+    if(p.slots.z==0u && (flags&2u)!=0u &&
+        p.emission.x-uintBitsToFloat(state[6u*p.ticks.z+i])>=uintBitsToFloat(state[7u*p.ticks.z+i])) {
+      flags=0;state[10u*p.ticks.z+i]=0;
+    }
+    // A dead particle's slot stays reserved until its trail has shrunk away.
+    available=uint((flags&2u)==0u && (p.ids.x==0u || i>=p.ids.x || p.emission.x>=uintBitsToFloat(trails[i])));
+  }
+  uint offset=scan(available);
+  if(p.slots.z==0u) {if(lane==255u)freeSlots[4u+block]=offset+available;}
+  else if(available!=0u)freeSlots[4u+blocks+freeSlots[4u+block]+offset]=i;
+}

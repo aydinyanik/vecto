@@ -1,0 +1,15 @@
+include("${CMAKE_CURRENT_LIST_DIR}/qr_code.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/barcode.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/camera_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/gltf_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/gaussian_splat_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/animation_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/particle_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/paint_layer_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/node_graph_sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/asset_library_sources.cmake")
+target_sources(vecto_model PRIVATE src/evaluation/evaluator_prune.cpp
+  src/evaluation/field_reference.cpp
+  src/evaluation/scene_item_spare.cpp)
+target_sources(vecto_application PRIVATE src/application/editor_changes.cpp)
+include("${CMAKE_CURRENT_LIST_DIR}/brush_assets.cmake")

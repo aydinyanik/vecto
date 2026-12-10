@@ -1,0 +1,2 @@
+// The first icon group is the executable's Explorer/taskbar application icon.
+1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/assets/app/brand/vecto.ico"

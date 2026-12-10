@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vecto"
+version = "0.1.0"
+description = "Explicit-instance Python client for the Vecto native automation protocol"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# API-034: PEP 561 marker, the generated stubs and the native type-catalog snapshot they come from.
+vecto = ["py.typed", "*.pyi", "catalog_snapshot.json"]

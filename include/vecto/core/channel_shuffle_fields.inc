@@ -1,0 +1,10 @@
+// Type, member, default, minimum, maximum. Amounts are factors (1 = 100%).
+CHANNEL_SHUFFLE_FIELD(ChannelShuffleOperation, operation, ChannelShuffleOperation::copy, 0, 14)
+CHANNEL_SHUFFLE_FIELD(ChannelShuffleSource, red_source, ChannelShuffleSource::red, 0, 13)
+CHANNEL_SHUFFLE_FIELD(ChannelShuffleSource, green_source, ChannelShuffleSource::green, 0, 13)
+CHANNEL_SHUFFLE_FIELD(ChannelShuffleSource, blue_source, ChannelShuffleSource::blue, 0, 13)
+CHANNEL_SHUFFLE_FIELD(ChannelShuffleSource, alpha_source, ChannelShuffleSource::unchanged, 0, 13)
+CHANNEL_SHUFFLE_FIELD(double, red_amount, 1, 0, 1)
+CHANNEL_SHUFFLE_FIELD(double, green_amount, 1, 0, 1)
+CHANNEL_SHUFFLE_FIELD(double, blue_amount, 1, 0, 1)
+CHANNEL_SHUFFLE_FIELD(double, alpha_amount, 1, 0, 1)

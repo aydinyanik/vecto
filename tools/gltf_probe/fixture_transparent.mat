@@ -1,0 +1,22 @@
+material {
+    name : BoundedProbetransparent,
+    blending : transparent,
+    shadingModel : lit,
+    requires : [ uv0 ],
+    parameters : [
+        { type : float4, name : color },
+        { type : float3, name : emission },
+        { type : sampler2d, name : baseTexture }
+    ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 texel = texture(materialParams_baseTexture, getUV0());
+        material.baseColor = materialParams.color * texel;
+        material.roughness = 0.65;
+        material.metallic = 0.0;
+        material.reflectance = 0.0;
+        material.emissive = vec4(materialParams.emission * texel.rgb, 0.0);
+    }
+}

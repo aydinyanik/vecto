@@ -1,0 +1,12 @@
+// fragment-kind: table
+COLOR_RANGE_NUMBER(hue_center, 0.0, -360.0, 360.0, "Hue Center", 1.0)
+COLOR_RANGE_NUMBER(hue_width, 360.0, 0.0, 360.0, "Hue Width", 1.0)
+COLOR_RANGE_NUMBER(hue_softness, 15.0, 0.0, 180.0, "Hue Softness", 1.0)
+COLOR_RANGE_NUMBER(saturation_min, 0.0, 0.0, 1.0, "Saturation Minimum", 100.0)
+COLOR_RANGE_NUMBER(saturation_max, 1.0, 0.0, 1.0, "Saturation Maximum", 100.0)
+COLOR_RANGE_NUMBER(saturation_softness, 0.05, 0.0, 1.0, "Saturation Softness", 100.0)
+COLOR_RANGE_NUMBER(brightness_min, 0.0, 0.0, 1.0, "Brightness Minimum", 100.0)
+COLOR_RANGE_NUMBER(brightness_max, 1.0, 0.0, 1.0, "Brightness Maximum", 100.0)
+COLOR_RANGE_NUMBER(brightness_softness, 0.05, 0.0, 1.0, "Brightness Softness", 100.0)
+COLOR_RANGE_BOOL(use_luminance, true, "Linear Luminance (otherwise HSV Value)")
+COLOR_RANGE_BOOL(coverage_weighted, true, "Weight by Alpha")

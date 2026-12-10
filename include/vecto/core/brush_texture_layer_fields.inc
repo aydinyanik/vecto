@@ -1,0 +1,21 @@
+// BRUSH_LAYER_FIELD(address, member, minimum, maximum): a texture layer's own
+// settings. BRUSH_LAYER_PARAMETER(address, member, minimum, maximum): its mapped
+// parameters, addressed as <address>.value and <address>.<mapping field>.
+BRUSH_LAYER_FIELD("enabled", enabled, 0., 1.)
+BRUSH_LAYER_FIELD("blend", blend, 0., 0.)
+BRUSH_LAYER_FIELD("opacity", opacity, 0., 1.)
+BRUSH_LAYER_FIELD("procedural", procedural, 0., 0.)
+BRUSH_LAYER_FIELD("space", space, 0., 0.)
+BRUSH_LAYER_FIELD("invert", invert, 0., 1.)
+BRUSH_LAYER_FIELD("deposition", deposition, 0., 1.)
+BRUSH_LAYER_FIELD("deposition_softness", deposition_softness, 0., 1.)
+BRUSH_LAYER_FIELD("height", height, 0., 1.)
+BRUSH_LAYER_FIELD("lock_aspect", lock_aspect, 0., 1.)
+BRUSH_LAYER_FIELD("offset_jitter", offset_jitter, 0., 1.)
+BRUSH_LAYER_FIELD("brightness", brightness, -1., 1.)
+BRUSH_LAYER_FIELD("contrast", contrast, -1., 1.)
+BRUSH_LAYER_FIELD("movement", movement, 0., 1.)
+BRUSH_LAYER_FIELD("zoom", zoom, 0., 1.)
+BRUSH_LAYER_PARAMETER("strength", strength, 0., 1.)
+BRUSH_LAYER_PARAMETER("scale", scale, .01, 100.)
+BRUSH_LAYER_PARAMETER("rotation", rotation, -360000., 360000.)

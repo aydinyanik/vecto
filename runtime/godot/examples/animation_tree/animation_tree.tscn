@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://animation_tree/animation_tree.gd" id="1_script"]
+[ext_resource type="VectoCharacterData" path="res://characters/cutout_minimal.vchar" id="2_hero"]
+
+[node name="AnimationTreeExample" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Hero" type="VectoCharacter" parent="."]
+position = Vector2(156, -213)
+scale = Vector2(3, 3)
+character = ExtResource("2_hero")
+
+[node name="AnimationTree" type="AnimationTree" parent="Hero"]

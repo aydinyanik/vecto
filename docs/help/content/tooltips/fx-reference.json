@@ -1,0 +1,4 @@
+{
+  "AddFxReference": "Composite the live output of another FX filter or group into this branch with independent blend mode and FX Opacity. Feedback cycles are rejected.",
+  "effect.item.fx_reference.source": "Choose or drop an FX filter or group output. Captures its upstream processing before the selected endpoint\u2019s blend mode and opacity, excluding later filters. Placement uses document coordinates. Missing or empty sources bypass; circular references, including keyed sources, are rejected."
+}

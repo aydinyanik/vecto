@@ -1,0 +1,495 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "spring_hair",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "6654d0816fae2be0",
+    "frame_rate": 30,
+    "bounds_x": -41.09925,
+    "bounds_y": -56.90623,
+    "bounds_width": 83,
+    "bounds_height": 114,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a21602-00b8-79aa-a746-c4751c20cffb",
+      "name": "spring_hair",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+      "name": "Head Rig",
+      "parent": "01a21602-00b8-79aa-a746-c4751c20cffb",
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a21602-00ab-723a-b328-bdeac03fa57a",
+      "name": "Head",
+      "parent": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+      "kind": "group",
+      "translate_x": -33.09925,
+      "translate_y": -49.90623,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a21602-00ab-71ec-982d-5f899f2c572f",
+      "name": "Hair 1",
+      "parent": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+      "kind": "bone",
+      "translate_x": -33.09925,
+      "translate_y": -49.90623,
+      "rotate": 80,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 40,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a21602-00ac-7a62-9fa0-625373ef1b07",
+      "name": "Hair 2",
+      "parent": "01a21602-00ab-71ec-982d-5f899f2c572f",
+      "kind": "bone",
+      "translate_x": 40,
+      "translate_y": 0,
+      "rotate": 10,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 35,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a21602-00ae-76ab-add1-dac531fbcb5c",
+      "name": "Hair 3",
+      "parent": "01a21602-00ac-7a62-9fa0-625373ef1b07",
+      "kind": "bone",
+      "translate_x": 35,
+      "translate_y": 0,
+      "rotate": 5,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 30,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a21602-00b1-7888-bf16-4e57b0b76843",
+      "name": "Tail 1",
+      "parent": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+      "kind": "bone",
+      "translate_x": -13.099249,
+      "translate_y": -29.906233,
+      "rotate": 20,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 30,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": false,
+      "limit_min": -180,
+      "limit_max": 180,
+      "in_front": 0
+    },
+    {
+      "id": "01a21602-00b3-7d08-aee5-94ebb3733323",
+      "name": "Tail 2",
+      "parent": "01a21602-00b1-7888-bf16-4e57b0b76843",
+      "kind": "bone",
+      "translate_x": 30,
+      "translate_y": 0,
+      "rotate": 15,
+      "scale_x": 1,
+      "scale_y": 1,
+      "length": 25,
+      "stretch": 1,
+      "preserve_area": 0,
+      "max_width_change": 1,
+      "joint_sharpness": 0.5,
+      "joint_bias": 0,
+      "limit": true,
+      "limit_min": -20,
+      "limit_max": 40,
+      "in_front": 0
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a21602-00aa-729a-8d9a-6775c412142a",
+      "name": "Head Art",
+      "node": "01a21602-00ab-723a-b328-bdeac03fa57a",
+      "attachment": "01a21602-00aa-729a-8d9a-6775c412142a",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a21602-00ac-7ad3-a60b-f0d9932cd741",
+      "name": "Hair Art 1",
+      "node": "01a21602-00ab-71ec-982d-5f899f2c572f",
+      "attachment": "01a21602-00ac-7ad3-a60b-f0d9932cd741",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a21602-00ad-7a67-a2a9-c062d4f46907",
+      "name": "Hair Art 2",
+      "node": "01a21602-00ac-7a62-9fa0-625373ef1b07",
+      "attachment": "01a21602-00ad-7a67-a2a9-c062d4f46907",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a21602-00af-76d1-b9b2-7d233cf4df5d",
+      "name": "Hair Art 3",
+      "node": "01a21602-00ae-76ab-add1-dac531fbcb5c",
+      "attachment": "01a21602-00af-76d1-b9b2-7d233cf4df5d",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a21602-00b2-73ce-bf6a-2f698a0dc903",
+      "name": "Tail Art 1",
+      "node": "01a21602-00b1-7888-bf16-4e57b0b76843",
+      "attachment": "01a21602-00b2-73ce-bf6a-2f698a0dc903",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a21602-00b4-7b29-8dab-9c1e59dba3a5",
+      "name": "Tail Art 2",
+      "node": "01a21602-00b3-7d08-aee5-94ebb3733323",
+      "attachment": "01a21602-00b4-7b29-8dab-9c1e59dba3a5",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "spring_hair@1x_0.png",
+      "width": 64,
+      "height": 128,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a21602-00aa-729a-8d9a-6775c412142a",
+      "name": "Head Art",
+      "page": 0,
+      "x": 45,
+      "y": 47,
+      "width": 14,
+      "height": 14,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 14,
+      "original_height": 14,
+      "pivot_x": 7,
+      "pivot_y": 7
+    },
+    {
+      "id": "01a21602-00ac-7ad3-a60b-f0d9932cd741",
+      "name": "Hair Art 1",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 23,
+      "height": 47,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 23,
+      "original_height": 47,
+      "pivot_x": 11.5,
+      "pivot_y": 23.5
+    },
+    {
+      "id": "01a21602-00ad-7a67-a2a9-c062d4f46907",
+      "name": "Hair Art 2",
+      "page": 0,
+      "x": 30,
+      "y": 3,
+      "width": 17,
+      "height": 40,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 17,
+      "original_height": 40,
+      "pivot_x": 8.5,
+      "pivot_y": 20
+    },
+    {
+      "id": "01a21602-00af-76d1-b9b2-7d233cf4df5d",
+      "name": "Hair Art 3",
+      "page": 0,
+      "x": 3,
+      "y": 84,
+      "width": 19,
+      "height": 36,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 19,
+      "original_height": 36,
+      "pivot_x": 9.5,
+      "pivot_y": 18
+    },
+    {
+      "id": "01a21602-00b2-73ce-bf6a-2f698a0dc903",
+      "name": "Tail Art 1",
+      "page": 0,
+      "x": 3,
+      "y": 54,
+      "width": 38,
+      "height": 26,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 38,
+      "original_height": 26,
+      "pivot_x": 19,
+      "pivot_y": 13
+    },
+    {
+      "id": "01a21602-00b4-7b29-8dab-9c1e59dba3a5",
+      "name": "Tail Art 2",
+      "page": 0,
+      "x": 26,
+      "y": 84,
+      "width": 33,
+      "height": 29,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 33,
+      "original_height": 29,
+      "pivot_x": 16.5,
+      "pivot_y": 14.5
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a21602-00aa-729a-8d9a-6775c412142a",
+      "name": "Head Art",
+      "kind": "region",
+      "region": "01a21602-00aa-729a-8d9a-6775c412142a",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a21602-00ac-7ad3-a60b-f0d9932cd741",
+      "name": "Hair Art 1",
+      "kind": "region",
+      "region": "01a21602-00ac-7ad3-a60b-f0d9932cd741",
+      "x": 19.81152,
+      "y": -0.060687672,
+      "rotate": -80,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a21602-00ad-7a67-a2a9-c062d4f46907",
+      "name": "Hair Art 2",
+      "kind": "region",
+      "region": "01a21602-00ad-7a67-a2a9-c062d4f46907",
+      "x": 17.60769,
+      "y": 0.4459271,
+      "rotate": -90,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a21602-00af-76d1-b9b2-7d233cf4df5d",
+      "name": "Hair Art 3",
+      "kind": "region",
+      "region": "01a21602-00af-76d1-b9b2-7d233cf4df5d",
+      "x": 14.678124,
+      "y": 0.16728085,
+      "rotate": -95,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a21602-00b2-73ce-bf6a-2f698a0dc903",
+      "name": "Tail Art 1",
+      "kind": "region",
+      "region": "01a21602-00b2-73ce-bf6a-2f698a0dc903",
+      "x": 14.865797,
+      "y": -0.0898189,
+      "rotate": -20,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a21602-00b4-7b29-8dab-9c1e59dba3a5",
+      "name": "Tail Art 2",
+      "kind": "region",
+      "region": "01a21602-00b4-7b29-8dab-9c1e59dba3a5",
+      "x": 12.597167,
+      "y": 0.017039329,
+      "rotate": -35,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "01a21602-00d0-7b34-b26c-559b91e6b4e5",
+      "name": "sway",
+      "frame_rate": 30,
+      "duration": 30,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "node": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+          "channel": "translate_x",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 10, "value": 80, "interpolation": "linear"},
+            {"frame": 20, "value": -40, "interpolation": "linear"},
+            {"frame": 30, "value": 0, "interpolation": "linear"}
+          ]
+        },
+        {
+          "node": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+          "channel": "translate_y",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 10, "value": -20, "interpolation": "linear"},
+            {"frame": 20, "value": 10, "interpolation": "linear"},
+            {"frame": 30, "value": 0, "interpolation": "linear"}
+          ]
+        },
+        {
+          "node": "01a21602-00b7-7d54-aa66-d0fbd3d4fc97",
+          "channel": "rotate",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 15, "value": 25, "interpolation": "linear"},
+            {"frame": 30, "value": 0, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "constraints": {
+    "bone_rests": [
+      {"node": "01a21602-00ab-71ec-982d-5f899f2c572f", "rest": -9.050745e-16},
+      {"node": "01a21602-00ac-7a62-9fa0-625373ef1b07", "rest": 0},
+      {"node": "01a21602-00ae-76ab-add1-dac531fbcb5c", "rest": 0},
+      {"node": "01a21602-00b1-7888-bf16-4e57b0b76843", "rest": -1.2732156e-15},
+      {"node": "01a21602-00b3-7d08-aee5-94ebb3733323", "rest": 0}
+    ],
+    "program": [
+      {
+        "id": "bone_limit:01a21602-00b3-7d08-aee5-94ebb3733323",
+        "name": "Tail 2",
+        "kind": "bone_limit",
+        "owner": "01a21602-00b3-7d08-aee5-94ebb3733323",
+        "strength": 1,
+        "space": "world",
+        "channels": [false, false, false, false, false],
+        "stretch": false,
+        "flip_bend": false,
+        "distance_mode": "keep",
+        "axis": "x_positive",
+        "end_bone": null,
+        "end_target": null,
+        "bend_target": null,
+        "params": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "targets": []
+      },
+      {
+        "id": "01a21602-00af-77c1-9e71-84aaa70bf7dd",
+        "name": "Spring Chain",
+        "kind": "spring_chain",
+        "owner": "01a21602-00ab-71ec-982d-5f899f2c572f",
+        "strength": 1,
+        "space": "world",
+        "channels": [false, false, false, false, false],
+        "stretch": false,
+        "flip_bend": false,
+        "distance_mode": "keep",
+        "axis": "x_positive",
+        "end_bone": "01a21602-00ae-76ab-add1-dac531fbcb5c",
+        "end_target": null,
+        "bend_target": null,
+        "params": [3, 1.5, 0.5, 0.25, 300, 600, 60, 45, 90, 0.5, 0.25, 0.5],
+        "targets": []
+      },
+      {
+        "id": "01a21602-00b5-79ca-af1e-4287178082ba",
+        "name": "Spring Chain",
+        "kind": "spring_chain",
+        "owner": "01a21602-00b1-7888-bf16-4e57b0b76843",
+        "strength": 1,
+        "space": "local",
+        "channels": [false, false, false, false, false],
+        "stretch": false,
+        "flip_bend": false,
+        "distance_mode": "keep",
+        "axis": "x_positive",
+        "end_bone": "01a21602-00b3-7d08-aee5-94ebb3733323",
+        "end_target": null,
+        "bend_target": null,
+        "params": [2, 2, 0.4, 0.4, 200, 200, 0, 0, 90, 0, 0, 0],
+        "targets": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+// Member, label, minimum, maximum, default, integral.
+VECTO_MAZE_NUMBER(width, "Rectangle Width", 1, 100000, 480, false)
+VECTO_MAZE_NUMBER(height, "Rectangle Height", 1, 100000, 360, false)
+VECTO_MAZE_NUMBER(cell_size, "Cell Size", 1, 100000, 12, false)
+VECTO_MAZE_NUMBER(seed, "Seed", 0, UINT32_MAX, 1, true)
+VECTO_MAZE_NUMBER(solution_smoothing, "Solution Smoothing", 0, 1, 1, false)
+VECTO_MAZE_NUMBER(border_stub_length, "Remove Border Stubs", 0, 100000, 0, false)
+VECTO_MAZE_NUMBER(entrance_x, "Entrance X", -1000000, 1000000, -240, false)
+VECTO_MAZE_NUMBER(entrance_y, "Entrance Y", -1000000, 1000000, -180, false)
+VECTO_MAZE_NUMBER(exit_x, "Exit X", -1000000, 1000000, 240, false)
+VECTO_MAZE_NUMBER(exit_y, "Exit Y", -1000000, 1000000, 180, false)

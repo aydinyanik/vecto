@@ -1,0 +1,308 @@
+{
+  "info": {
+    "format_version": "0.1",
+    "name": "face_pose",
+    "exporter": "Vecto",
+    "exporter_version": "0.1.0",
+    "source_hash": "6ec22cc9aba2c1a9",
+    "frame_rate": 30,
+    "bounds_x": -30,
+    "bounds_y": -57,
+    "bounds_width": 60,
+    "bounds_height": 123,
+    "alpha_mode": "premultiplied",
+    "export_mode": "cutout"
+  },
+  "nodes": [
+    {
+      "id": "01a216ab-cc7d-76ac-a3ba-cd50f03ea7f0",
+      "name": "face_pose",
+      "parent": null,
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-cc75-7840-887f-5550f44b86ab",
+      "name": "squint",
+      "parent": "01a216ab-cc7d-76ac-a3ba-cd50f03ea7f0",
+      "kind": "group",
+      "translate_x": 160,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-cc70-7968-b66e-629da2be317a",
+      "name": "Head",
+      "parent": "01a216ab-cc7d-76ac-a3ba-cd50f03ea7f0",
+      "kind": "group",
+      "translate_x": 0,
+      "translate_y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-cc68-7477-9959-658ae82b11e8",
+      "name": "Jaw",
+      "parent": "01a216ab-cc70-7968-b66e-629da2be317a",
+      "kind": "group",
+      "translate_x": -18,
+      "translate_y": 50,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-cc6f-740b-bba0-0f4579d3d5fa",
+      "name": "Brow",
+      "parent": "01a216ab-cc70-7968-b66e-629da2be317a",
+      "kind": "group",
+      "translate_x": -18,
+      "translate_y": -50,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    },
+    {
+      "id": "01a216ab-cc70-781d-9f89-ec7e5592193b",
+      "name": "Eye",
+      "parent": "01a216ab-cc70-7968-b66e-629da2be317a",
+      "kind": "group",
+      "translate_x": 22,
+      "translate_y": -20,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1
+    }
+  ],
+  "slots": [
+    {
+      "id": "01a216ab-cc67-767f-a09e-9b122097421a",
+      "name": "Jaw Art",
+      "node": "01a216ab-cc68-7477-9959-658ae82b11e8",
+      "attachment": "01a216ab-cc67-767f-a09e-9b122097421a",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a216ab-cc6e-73a2-9786-6593c9ac6334",
+      "name": "Brow Art",
+      "node": "01a216ab-cc6f-740b-bba0-0f4579d3d5fa",
+      "attachment": "01a216ab-cc6e-73a2-9786-6593c9ac6334",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    },
+    {
+      "id": "01a216ab-cc6f-7308-a42b-0acb128ca390",
+      "name": "Eye Art",
+      "node": "01a216ab-cc70-781d-9f89-ec7e5592193b",
+      "attachment": "01a216ab-cc6f-7308-a42b-0acb128ca390",
+      "color": [1, 1, 1, 1],
+      "blend": "normal"
+    }
+  ],
+  "pages": [
+    {
+      "path": "face_pose@1x_0.png",
+      "width": 32,
+      "height": 64,
+      "scale": 1,
+      "filter": "linear"
+    }
+  ],
+  "regions": [
+    {
+      "id": "01a216ab-cc67-767f-a09e-9b122097421a",
+      "name": "Jaw Art",
+      "page": 0,
+      "x": 3,
+      "y": 3,
+      "width": 24,
+      "height": 14,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 24,
+      "original_height": 14,
+      "pivot_x": 12,
+      "pivot_y": 7
+    },
+    {
+      "id": "01a216ab-cc6e-73a2-9786-6593c9ac6334",
+      "name": "Brow Art",
+      "page": 0,
+      "x": 3,
+      "y": 21,
+      "width": 24,
+      "height": 14,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 24,
+      "original_height": 14,
+      "pivot_x": 12,
+      "pivot_y": 7
+    },
+    {
+      "id": "01a216ab-cc6f-7308-a42b-0acb128ca390",
+      "name": "Eye Art",
+      "page": 0,
+      "x": 3,
+      "y": 39,
+      "width": 16,
+      "height": 12,
+      "rotated": false,
+      "offset_x": 0,
+      "offset_y": 0,
+      "original_width": 16,
+      "original_height": 12,
+      "pivot_x": 8,
+      "pivot_y": 6
+    }
+  ],
+  "attachments": [
+    {
+      "id": "01a216ab-cc67-767f-a09e-9b122097421a",
+      "name": "Jaw Art",
+      "kind": "region",
+      "region": "01a216ab-cc67-767f-a09e-9b122097421a",
+      "x": 0,
+      "y": 9,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a216ab-cc6e-73a2-9786-6593c9ac6334",
+      "name": "Brow Art",
+      "kind": "region",
+      "region": "01a216ab-cc6e-73a2-9786-6593c9ac6334",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    },
+    {
+      "id": "01a216ab-cc6f-7308-a42b-0acb128ca390",
+      "name": "Eye Art",
+      "kind": "region",
+      "region": "01a216ab-cc6f-7308-a42b-0acb128ca390",
+      "x": 0,
+      "y": 0,
+      "rotate": 0,
+      "scale_x": 1,
+      "scale_y": 1,
+      "color": [1, 1, 1, 1]
+    }
+  ],
+  "events": [],
+  "actions": [
+    {
+      "id": "01a216ab-cc85-7006-a5a1-234f6f49679a",
+      "name": "faces",
+      "frame_rate": 30,
+      "duration": 12,
+      "loop": false,
+      "root_motion_node": null,
+      "tracks": [
+        {
+          "pose": "01a216ab-cc73-74d6-a081-d351fdf1dc14",
+          "channel": "weight",
+          "keys": [
+            {"frame": 0, "value": 0.3, "interpolation": "linear"},
+            {"frame": 6, "value": 1, "interpolation": "linear"},
+            {"frame": 12, "value": 0, "interpolation": "linear"}
+          ]
+        },
+        {
+          "pose": "01a216ab-cc75-7f1b-be60-67e3f7cf549f",
+          "channel": "weight",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 6, "value": 0.5, "interpolation": "linear"},
+            {"frame": 12, "value": 0.25, "interpolation": "linear"}
+          ]
+        },
+        {
+          "control": "01a216ab-cc75-7840-887f-5550f44b86ab",
+          "channel": "value_x",
+          "keys": [
+            {"frame": 0, "value": 0, "interpolation": "linear"},
+            {"frame": 6, "value": 0.6, "interpolation": "linear"},
+            {"frame": 12, "value": 1, "interpolation": "linear"}
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "controls": {
+    "controls": [
+      {
+      "id": "01a216ab-cc75-7840-887f-5550f44b86ab",
+      "name": "squint",
+      "node": "01a216ab-cc75-7840-887f-5550f44b86ab",
+      "kind": "slider",
+      "value": [0, 0],
+      "range_x": [0, 1],
+      "range_y": [0, 1],
+      "neutral": [0, 0],
+      "step": 0
+    }
+    ],
+    "pose_sets": [
+      {
+      "id": "01a216ab-cc71-7353-9299-dc200e4b3497",
+      "name": "Poses",
+      "strength": 1,
+      "targets": [
+        {"node": "01a216ab-cc68-7477-9959-658ae82b11e8", "channel": "translate_y", "blend": "add", "neutral": 50},
+        {"node": "01a216ab-cc6f-740b-bba0-0f4579d3d5fa", "channel": "scale_y", "blend": "multiply", "neutral": 1},
+        {"slot": "01a216ab-cc6f-7308-a42b-0acb128ca390", "channel": "visible", "blend": "step", "neutral": 1},
+        {"node": "01a216ab-cc6f-740b-bba0-0f4579d3d5fa", "channel": "translate_y", "blend": "add", "neutral": -50}
+      ],
+      "poses": [
+        {
+          "id": "01a216ab-cc73-74d6-a081-d351fdf1dc14",
+          "name": "open",
+          "weight": 0.3,
+          "drive": null,
+          "values": [
+            [0, 80]
+          ]
+        },
+        {
+          "id": "01a216ab-cc74-7afa-9ff4-ee621c5d7651",
+          "name": "squint",
+          "weight": 0,
+          "drive": {"control": "01a216ab-cc75-7840-887f-5550f44b86ab", "axis": "x", "mode": "replace", "input": [0, 1], "curve": [0, 1], "output": [0, 1]},
+          "values": [
+            [1, 0.5],
+            [2, 0]
+          ]
+        },
+        {
+          "id": "01a216ab-cc75-7f1b-be60-67e3f7cf549f",
+          "name": "raise",
+          "weight": 0,
+          "drive": null,
+          "values": [
+            [3, -65],
+            [1, 1.3]
+          ]
+        }
+      ]
+    }
+    ],
+    "path_follows": []
+  }
+}

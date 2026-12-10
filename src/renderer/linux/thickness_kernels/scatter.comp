@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=64) in;
+void main() {
+  uint index=gl_GlobalInvocationID.x;
+  if (index>=min(counters[1], pieceCapacity)) return;
+  uvec4 piece=pieces[index];
+  uint slot=atomicAdd(counters[CURSOR+bucketOf(uintBitsToFloat(piece.w))], 1u);
+  sorted[slot]=piece;
+  // Capsule bound: centre path within reach-hmax of the chord (conic arcs lie in
+  // the triangle of their end tangents), every disk within reach of the chord.
+  vec4 A=records[3u*piece.x], B=records[3u*piece.x+1u], C=records[3u*piece.x+2u];
+  float lo=uintBitsToFloat(piece.y), hi=uintBitsToFloat(piece.z), hmax=uintBitsToFloat(piece.w);
+  vec2 c0=recordCenter(A, B, C, lo), c2=recordCenter(A, B, C, hi);
+  float sag=0;
+  if (uint(C.z)==KIND_FAN) {
+    vec2 cm=recordCenter(A, B, C, .5*(lo+hi));
+    vec2 t0=recordCenter(A, B, C, lo+1e-3*(hi-lo))-c0, t2=c2-recordCenter(A, B, C, hi-1e-3*(hi-lo));
+    float den=cross2(t0, t2), chord=length(c2-c0);
+    float lambda=abs(den)>1e-6*length(t0)*length(t2) ? cross2(c2-c0, t2)/den : -1;
+    vec2 apex=c0+lambda*t0, d=c2-c0;
+    if (lambda>0 && lambda*length(t0)<4*chord) {
+      float u=clamp(dot(apex-c0, d)/max(dot(d, d), 1e-30), 0, 1); sag=length(apex-c0-u*d);
+    } else {
+      float u=clamp(dot(cm-c0, d)/max(dot(d, d), 1e-30), 0, 1); sag=length(cm-c0-u*d)+.25*chord;
+    }
+  }
+  bounds[2u*slot]=vec4(c0, c2);
+  bounds[2u*slot+1u]=vec4(hmax*(1+1e-5)+sag+.01*pixelWorld, hmax, 0, 0);
+}

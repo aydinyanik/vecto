@@ -1,0 +1,11 @@
+// Member, label, minimum, maximum, default. Time is seconds; distance is document units.
+VECTO_TRAIL_NUMBER(lifetime, "Lifetime (s)", 0.001, 3600, 1)
+VECTO_TRAIL_NUMBER(distance, "Maximum Distance", 0, 1000000, 200)
+VECTO_TRAIL_NUMBER(response, "Speed Response (s)", 0, 60, 0.5)
+VECTO_TRAIL_NUMBER(reference_speed, "Remap Speed (units/s)", 0.001, 1000000, 1000)
+VECTO_TRAIL_NUMBER(speed_smoothing, "Speed Smoothing (s)", 0, 60, 0.1)
+VECTO_TRAIL_NUMBER(stop_threshold, "Stop Threshold (units/s)", 0, 1000000, 0.01)
+VECTO_TRAIL_NUMBER(retraction_time, "Retraction Time (s)", 0.001, 3600, 0.5)
+VECTO_TRAIL_NUMBER(teleport_distance, "Break Distance (0 = off)", 0, 1000000, 0)
+VECTO_TRAIL_NUMBER(smoothing, "Curve Smoothing", 0, 1, 0)
+VECTO_TRAIL_NUMBER(thickness, "Thickness Multiplier", 0, 100, 1)

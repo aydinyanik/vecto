@@ -1,0 +1,45 @@
+site_name: Vecto Python SDK
+site_description: Python scripting tutorials and class reference for Vecto
+docs_dir: pages
+site_dir: ../../out/sdk-help
+use_directory_urls: true
+theme:
+  name: readthedocs
+  highlightjs: false
+  custom_dir: theme
+  collapse_navigation: true
+  navigation_depth: 3
+  titles_only: true
+  sticky_navigation: true
+hooks:
+  - hooks/reference.py
+  - hooks/offline.py
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [../../python/vecto/src]
+          options:
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            separate_signature: true
+            heading_level: 3
+            docstring_style: null
+            show_if_no_docstring: true
+            members: false
+markdown_extensions:
+  - tables
+  - fenced_code
+  - attr_list
+  - admonition
+  - toc:
+      permalink: true
+extra_css:
+  - assets/sdk.css
+nav:
+  - SDK overview: index.md
+  - First script: first-script.md
+  - Class reference: reference/index.md

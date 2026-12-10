@@ -1,0 +1,70 @@
+#version 450
+// Tile gather: a 16x16 tile walks the pieces in descending radius and runs the
+// exact solve only for pieces whose capsule reaches the tile and whose max
+// radius beats the tile's smallest inside value; it stops once every remaining
+// piece is smaller. Converging spokes cost a cheap test, not area.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=16, local_size_y=16) in;
+shared uint flags[8], tileMinBits, insideCount;
+float segmentDistance(vec2 p, vec2 a, vec2 b) {
+  vec2 d=b-a; float u=clamp(dot(p-a, d)/max(dot(d, d), 1e-30), 0, 1); return length(p-a-u*d);
+}
+// Smallest best among the tile's inside pixels (workgroup-uniform result).
+float tileMinimum(bool inside, float best, uint lane) {
+  if (lane==0u) tileMinBits=0x7f7fffffu;
+  barrier();
+  if (inside) atomicMin(tileMinBits, floatBitsToUint(best));
+  barrier();
+  float result=uintBitsToFloat(tileMinBits);
+  barrier();
+  return result;
+}
+void main() {
+  uint lane=gl_LocalInvocationIndex;
+  uvec2 pixelIndex=gl_GlobalInvocationID.xy;
+  bool live=pixelIndex.x<size.x && pixelIndex.y<size.y;
+  vec2 p=pixelCenter(pixelIndex);
+  bool inside=live && winding[pixelIndex.y*(size.x+1u)+pixelIndex.x]!=0;
+  vec2 tileCenter=origin+(float(gl_WorkGroupID.x*16u)+8.)*xStep+(float(gl_WorkGroupID.y*16u)+8.)*yStep;
+  float tileReach=max(length(8.*(xStep+yStep)), length(8.*(xStep-yStep)));
+  float best=0;
+  if (lane==0u) insideCount=0u;
+  barrier();
+  if (inside) atomicAdd(insideCount, 1u);
+  barrier();
+  float tileMin=insideCount==0u ? 3.4e38 : 0.;
+  uint count=min(counters[1], pieceCapacity);
+  for (uint base=0u; base<count && tileMin<3.4e38; base+=256u) {
+    // Exact max radius of everything from this batch on (batchmax.comp).
+    if (uintBitsToFloat(pieces[base/256u].y)<=tileMin*(1+CULL_TIE)) break;
+    uint j=base+lane;
+    bool candidate=false;
+    if (j<count) {
+      vec4 capsule=bounds[2u*j]; vec2 extra=bounds[2u*j+1u].xy;
+      candidate=extra.y>tileMin*(1+CULL_TIE) && segmentDistance(tileCenter, capsule.xy, capsule.zw)<=extra.x+tileReach;
+    }
+    if (lane<8u) flags[lane]=0u;
+    barrier();
+    if (candidate) atomicOr(flags[lane>>5u], 1u<<(lane&31u));
+    barrier();
+    uint evaluated=0u;
+    for (uint word=0u; word<8u; ++word) {
+      uint bits=flags[word];
+      while (bits!=0u) {
+        uint bit=findLSB(bits); bits&=bits-1u;
+        uint piece=base+word*32u+bit;
+        float hmax=bounds[2u*piece+1u].y;
+        if (hmax<=tileMin*(1+CULL_TIE)) continue;
+        if (inside && hmax>best) {
+          uvec4 P=sorted[piece];
+          vec4 A=records[3u*P.x], B=records[3u*P.x+1u], C=records[3u*P.x+2u];
+          best=max(best, evaluateRecord(A, B, C, uintBitsToFloat(P.y), uintBitsToFloat(P.z), p));
+        }
+        if ((++evaluated&7u)==0u) tileMin=tileMinimum(inside, best, lane);
+      }
+    }
+    tileMin=tileMinimum(inside, best, lane);
+  }
+  if (live) result[pixelIndex.y*size.x+pixelIndex.x]=2*best;
+}

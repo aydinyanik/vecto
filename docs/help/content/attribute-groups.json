@@ -1,0 +1,144 @@
+{
+  "generators/cloner": {
+    "order": [
+      "Distribution",
+      "Shape",
+      "Placement",
+      "Offsets",
+      "Offset & Motion",
+      "Orientation",
+      "Rows",
+      "X Step Transform",
+      "Y Step Transform",
+      "Z Step Transform",
+      "Sources",
+      "Child Transforms",
+      "Attributes",
+      "Appearance",
+      "Viewport"
+    ],
+    "rules": [
+      {
+        "title": "Distribution",
+        "match": [
+          "cloner.distribution",
+          "cloner.path.reference",
+          "cloner.point_cloud.reference",
+          "cloner.area.shape",
+          "cloner.area.reference",
+          "cloner.radial.pattern"
+        ]
+      },
+      {
+        "title": "Shape",
+        "match": [
+          "cloner.area.width",
+          "cloner.area.height",
+          "cloner.area.inner_radius"
+        ]
+      },
+      {
+        "title": "Sources",
+        "match": [
+          "cloner.source.*"
+        ]
+      },
+      {
+        "title": "Attributes",
+        "match": [
+          "cloner.transform.value",
+          "cloner.transform.opacity",
+          "cloner.transform.color"
+        ]
+      },
+      {
+        "title": "Child Transforms",
+        "match": [
+          "cloner.transform.*"
+        ]
+      },
+      {
+        "title": "Appearance",
+        "match": [
+          "cloner.appearance.scope"
+        ]
+      },
+      {
+        "title": "Viewport",
+        "match": [
+          "cloner.appearance.*"
+        ]
+      },
+      {
+        "title": "Rows",
+        "match": [
+          "cloner.rows.*"
+        ]
+      },
+      {
+        "title": "X Step Transform",
+        "match": [
+          "cloner.grid.x_step.*"
+        ]
+      },
+      {
+        "title": "Y Step Transform",
+        "match": [
+          "cloner.grid.y_step.*"
+        ]
+      },
+      {
+        "title": "Z Step Transform",
+        "match": [
+          "cloner.grid.z_step.*"
+        ]
+      },
+      {
+        "title": "Offsets",
+        "match": [
+          "cloner.grid.wrap_offsets",
+          "cloner.grid.odd_row_x",
+          "cloner.grid.even_row_x",
+          "cloner.grid.odd_column_y",
+          "cloner.grid.even_column_y",
+          "cloner.area.odd_row_offset",
+          "cloner.area.even_row_offset",
+          "cloner.area.phase.*",
+          "cloner.radial.phase",
+          "cloner.radial.angular_variation",
+          "cloner.radial.normal_offset",
+          "cloner.radial.seed"
+        ]
+      },
+      {
+        "title": "Offset & Motion",
+        "match": [
+          "cloner.path.along_offset",
+          "cloner.path.offset_variation",
+          "cloner.path.normal_offset",
+          "cloner.path.speed",
+          "cloner.path.speed_variation",
+          "cloner.path.loop",
+          "cloner.path.seed"
+        ]
+      },
+      {
+        "title": "Orientation",
+        "match": [
+          "cloner.radial.orientation",
+          "cloner.radial.align_tangent",
+          "cloner.radial.flip_direction",
+          "cloner.path.orientation",
+          "cloner.path.reverse",
+          "cloner.point_cloud.use_rotation"
+        ]
+      },
+      {
+        "title": "Placement",
+        "match": [
+          "cloner.*"
+        ]
+      }
+    ]
+  }
+}

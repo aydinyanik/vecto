@@ -1,0 +1,14 @@
+{
+  "effect.item.stroke.size": "Width of the stroke band in local units, measured from the silhouette edge. Zero draws no stroke. Supports spatial Fields, so the width can vary across the artwork.",
+  "effect.item.stroke.position": "Where the band sits: Outside the silhouette (drawn behind the artwork), Inside it (clipped to the artwork), or Centered on the edge. Steps when animated.",
+  "effect.item.stroke.fill": "What fills the stroke: a solid Color, the Gradient ramp below, or a Pattern object repeated along the band. Steps when animated.",
+  "effect.item.stroke.color": "Stroke color, red by default. Click to open the picker or drag to sample. Alpha fades the stroke.",
+  "effect.item.stroke.gradient_style": "How the gradient runs: Linear, Radial, Angle, Reflected or Diamond across the artwork's bounds, or Shape Burst across the stroke width (inner side to outer side). Steps when animated.",
+  "effect.item.stroke.gradient_reverse": "Runs the gradient ramp from its end to its start. Steps when animated.",
+  "effect.item.stroke.gradient_angle": "Direction of the Linear, Reflected, Angle and Diamond gradients in degrees, turning +x toward +y. Ignored by Shape Burst. Supports spatial Fields.",
+  "effect.item.stroke.gradient_scale": "Gradient length relative to the artwork's bounds: 100% spans them once. Ignored by Shape Burst. Supports spatial Fields.",
+  "effect.item.stroke.pattern": "Pattern object whose tile fills the stroke. Edits to the Pattern or its children update the stroke. Without a Pattern the stroke draws nothing.",
+  "effect.item.stroke.pattern_scale": "Size of the pattern tile in percent, around the artwork's center. Supports spatial Fields.",
+  "effect.item.stroke.pattern_angle": "Rotation of the pattern in degrees around the artwork's center, turning +x toward +y. Supports spatial Fields.",
+  "AddStroke": "Outline the input's silhouette with a band of color, gradient or pattern, like a layer-style stroke. Works on shapes, text, images with transparency and earlier FX results."
+}

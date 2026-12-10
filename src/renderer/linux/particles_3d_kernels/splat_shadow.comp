@@ -1,0 +1,117 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// The light-space opacity grid of Gaussian Splat shadows (gaussian-splats.md 7, GS-005; layout in
+// splat_shadow_grid.glsl). Two dispatches per frame, after the Field targets (field.comp) and
+// a fill that clears the grid:
+//   ids.x 0  deposit: each casting splat adds its optical depth to the cells it covers in every
+//            shadowed light's grid
+//   ids.x 1  per column, turn the slices into the exclusive running sum the readers sample
+// slots.x is the splat count, slots.y the grid's word count, slots.z its column count.
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer State {uint channels[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=3,std430) buffer Live {uint live[];};
+layout(set=0,binding=4,std430) readonly buffer Trails {uint trails[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "splat_records.glsl"
+#include "splat_shadow_grid.glsl"
+
+// The culls of splatVisible (splat.glsl) that do not depend on the view: an off-screen
+// splat still casts.
+bool casts(uint j,out float opacity,out vec3 s){
+  vec3 c=splatCentre(j);
+  uint crop=table[20];
+  if(crop!=0u){
+    bool inside=all(greaterThanEqual(c,splatTable3(21u))) && all(lessThanEqual(c,splatTable3(24u)));
+    if(inside!=(crop==1u))return false;
+  }
+  opacity=splatOpacity(j)*splatOpacityScale(j);
+  float size=splatSizeScale(j);
+  if(opacity<max(splatTable(18u),1./255.) || !(size>0))return false;
+  s=exp(splatLogScale(j))*size;
+  return !(splatTable(19u)>0 && max(max(s.x,s.y),s.z)>splatTable(19u));
+}
+void add(uint word,float depth){
+  if(!(depth>0))return;
+  uint amount=uint(min(depth,256.)*kShadowFixed+.5);
+  uint previous=atomicAdd(live[word],0u);
+  // Keep every representable sum; an opaque column must never wrap back to clear.
+  while(previous!=0xffffffffu){
+    uint next=previous+min(amount,0xffffffffu-previous);
+    uint observed=atomicCompSwap(live[word],previous,next);
+    if(observed==previous)return;
+    previous=observed;
+  }
+}
+void deposit(uint j){
+  float opacity;vec3 s;
+  if(!casts(j,opacity,s))return;
+  vec3 c=splatPlaced(j);
+  mat3 toLayer=transpose(mat3(splatTable3(80u),splatTable3(84u),splatTable3(88u)));
+  vec3 at=toLayer*c;
+  // The splat's axes in layer units: columns of M R S.
+  mat3 axes=toLayer*splatRotationMatrix(j)*mat3(s.x,0,0,0,s.y,0,0,0,s.z);
+  // A peak opacity a absorbs -ln(1 - a) of optical depth at its centre; over its Gaussian
+  // footprint (integral 2 pi sqrt(det)) on the light's plane.
+  float strength=-log(1-min(opacity,.995));
+  int res=int(shadowRes()),slices=int(shadowSlices());
+  for(uint light=0u;light<shadowLights();++light){
+    vec4 cell=shadowCell(light,at);
+    if(cell.w<0 || cell.z>=float(slices))continue;
+    uint axesWord=116u+20u*light;
+    vec3 u=splatTable3(axesWord+6u),v=splatTable3(axesWord+9u);
+    vec3 eu=transpose(axes)*u,ev=transpose(axes)*v;
+    vec2 size=shadowCellSize(light,cell.w);
+    // The footprint's covariance in cells.
+    vec3 cov=vec3(dot(eu,eu)/(size.x*size.x),dot(eu,ev)/(size.x*size.y),dot(ev,ev)/(size.y*size.y));
+    float det=max(cov.x*cov.z-cov.y*cov.y,1e-12);
+    float mass=strength*6.283185307179586*sqrt(det);
+    if(!(mass>0) || isinf(mass))continue;
+    float z=max(cell.z,0.);
+    int slice=min(int(z),slices-1);
+    vec2 f=cell.xy-.5;
+    if(max(cov.x,cov.z)<.5625){
+      // Small: bilinear in x and y, in its own slice (four cells).
+      ivec2 base=ivec2(floor(f));vec2 t=f-vec2(base);
+      for(int k=0;k<4;++k){
+        ivec2 xy=base+ivec2(k&1,k>>1);
+        if(any(lessThan(xy,ivec2(0))) || any(greaterThanEqual(xy,ivec2(res))))continue;
+        float weight=((k&1)!=0?t.x:1-t.x)*((k>>1)!=0?t.y:1-t.y);
+        add(shadowColumn(light,uint(xy.x),uint(xy.y))+uint(slice),mass*weight);
+      }
+      continue;
+    }
+    // Large: the Gaussian over a window of at most 9 x 9 columns in one slice; a wider splat
+    // spreads its whole mass over that window.
+    vec3 conic=vec3(cov.z,-cov.y,cov.x)/det;
+    ivec2 reach=ivec2(min(ceil(2*sqrt(vec2(cov.x,cov.z))),vec2(4)));
+    ivec2 centre=ivec2(floor(cell.xy));
+    float total=0;
+    for(int pass=0;pass<2;++pass){
+      for(int dy=-reach.y;dy<=reach.y;++dy)for(int dx=-reach.x;dx<=reach.x;++dx){
+        ivec2 xy=centre+ivec2(dx,dy);
+        vec2 d=vec2(xy)+.5-cell.xy;
+        float weight=exp(-.5*(conic.x*d.x*d.x+2*conic.y*d.x*d.y+conic.z*d.y*d.y));
+        if(pass==0){total+=weight;continue;}
+        if(any(lessThan(xy,ivec2(0))) || any(greaterThanEqual(xy,ivec2(res))))continue;
+        add(shadowColumn(light,uint(xy.x),uint(xy.y))+uint(slice),mass*weight/max(total,1e-12));
+      }
+    }
+  }
+}
+void main(){
+  uint i=gl_GlobalInvocationID.x;
+  if(p.ids.x==0u){
+    if(i<p.slots.x)deposit(i);
+    return;
+  }
+  if(i>=p.slots.z)return;
+  uint column=table[437]+i*(shadowSlices()+1u);
+  float running=0;
+  for(uint k=0u;k<shadowSlices();++k){
+    float slice=float(live[column+k])/kShadowFixed;
+    live[column+k]=floatBitsToUint(running);
+    running+=slice;
+  }
+  live[column+shadowSlices()]=floatBitsToUint(running);
+}

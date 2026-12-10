@@ -1,0 +1,33 @@
+{
+  "format": "vecto-image-tags-1",
+  "name": "SigLIP2 Base Q4",
+  "model": "model.onnx",
+  "model_sha256": "03e61be280fb24114facd87a1e1e6b2b654aad49845686da2f930c72740914aa",
+  "input": "pixel_values",
+  "output": "pooler_output",
+  "size": 224,
+  "mean": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "std": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "interpolation": "bilinear",
+  "mode": "embedding",
+  "dimension": 768,
+  "labels": "tags.json",
+  "embeddings": "tags.f16",
+  "embedding_format": "float16",
+  "logit_scale": 112.66890226978423,
+  "logit_bias": -16.771724700927734,
+  "threshold": 0.5,
+  "max_tags": 3,
+  "max_logit_gap": 2.0,
+  "max_tag_similarity": 0.96,
+  "provenance": "google/siglip2-base-patch16-224; ONNX ba1f3b0843f24bc5417d38e19c37b287d719b2f4; vocabulary v3: Vecto core + RAM++ + Tabler/Bootstrap icon keywords (tools/build_tag_vocabulary.py), ten-template embeddings (tools/build_tag_embeddings.py)",
+  "license": "Apache-2.0"
+}

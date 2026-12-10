@@ -1,0 +1,23 @@
+{
+  "title": "Gaussian Splat captures",
+  "intro": "Place a 3D Gaussian Splatting capture (.ply, .spz or .splat) into a 3D Layer, frame it with the 3D Layer camera, clean it up and animate it.",
+  "tools": [
+    {
+      "id": "gaussian-splat",
+      "title": "Gaussian Splat",
+      "summary": "A linked 3D scan made of millions of soft colored splats, drawn with the same camera, depth of field and motion blur as 3D particles.",
+      "steps": [
+        "Use File > Place to select a .ply capture (the layout written by 3D Gaussian Splatting trainers, or the compressed layout of PlayCanvas and SuperSplat), a Niantic .spz file or a .splat file. A glTF scene with KHR_gaussian_splatting captures places them as Gaussian Splat objects under their nodes. Vecto decodes it in the background, then creates or joins a 3D Layer and fits the capture to about 2 m.",
+        "The first 3D object on an artboard gets an output camera framed on the capture. Orbit and fly the 3D Layer camera as usual.",
+        "Use Opacity and Splat Size to fade or reveal the capture; both can be keyed.",
+        "Use Min Opacity, Max Splat Size and Crop to hide haze and floaters without changing the file. The crop box starts on the capture's bounds and is drawn on the canvas while the object is selected.",
+        "Use the shared Transform tab to place, rotate and scale the capture. The file is linked: use Update or Relink to accept a changed capture.",
+        "To work on single points, select the capture and pick the Pixel Select tool, then draw a Rectangle, Ellipse, Lasso or Polygon over points: Shift adds, Alt subtracts, Shift+Alt intersects, Ctrl+D deselects. The selected points are marked on the canvas. Delete removes them from the object; the file is not changed and Undo brings them back.",
+        "Mesh Selected in the top bar turns the selected points into a glTF mesh object that lies on them; Mesh All meshes every point the object shows. Mesh in the Points group does the same for the selection, or all points when none is selected. Select one part at a time to get one mesh per part. The document must be saved first."
+      ],
+      "match": [
+        "splat.*"
+      ]
+    }
+  ]
+}

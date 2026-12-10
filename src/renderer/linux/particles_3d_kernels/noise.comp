@@ -1,0 +1,39 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer Current {uint state[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=7,std430) readonly buffer Batches {uint batches[];};
+layout(set=0,binding=3,std430) writeonly buffer Scratch {float samples[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+#include "space.glsl"
+uint mixbits(uint n) {n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+#include "turbulence.glsl"
+uint previewHash(uint n){n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;return n^(n>>16);}
+void main() {
+  uint i=gl_GlobalInvocationID.x,lane=gl_GlobalInvocationID.y;
+  if(i>=batches[0] || (state[10u*p.ticks.z+i]&2u)==0u)return;
+    if(((previewHash(state[8u*p.ticks.z+i])^previewHash(state[9u*p.ticks.z+i]))>>8)>=p.capacity.y)return;
+  uint o=p.capacity.z,stride=p.ticks.z;
+  vec3 position=vec3(uintBitsToFloat(state[i]),uintBitsToFloat(state[stride+i]),uintBitsToFloat(state[2*stride+i]));
+  position=worldPoint(p.ticks.x,position);
+  vec4 x=nv(o+28),y=nv(o+32),z=nv(o+36),point=vec4(position,1);
+  vec3 q=vec3(dot(x,point),dot(y,point),dot(z,point));
+  // Retain paired scratch layout; evaluate each XYZ potential only once.
+  if(lane%2!=0)return;
+  uint component=lane/2;
+  if(nf(o+26)!=0) {
+    // Only six partials enter curl: dy.z, dz.y, dz.x, dx.z, dx.y, dy.x.
+    // Each partial has one XYZ potential at each of its +/- sample points.
+    const uint components[6]=uint[6](2,1,0,2,1,0);
+    const uint axes[6]=uint[6](1,2,2,0,0,1);
+    uint term=lane/4,axis=axes[term];component=components[term];
+    float h=nf(o+3)/1024.;
+    q+=(lane%4<2?1.:-1.)*vec3(x[axis],y[axis],z[axis])*nf(o+27)*h;
+  }
+  if(component==1)q+=vec3(19.193,-73.731,31.17);
+  else if(component==2)q+=vec3(-47.113,11.317,-19.193);
+  float value=scalarNoise(o,q);
+  samples[lane*p.slots.z+i]=value;
+  samples[(lane+1)*p.slots.z+i]=value;
+}

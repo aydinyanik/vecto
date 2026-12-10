@@ -1,0 +1,203 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// The 3D Layer's particle shadow grid (particles-3d.md 8.6, P3D-006 B; layout in
+// particle_shadow_grid.glsl), built after every casting system of the layer simulated:
+//   ids.y 0  bounds: each casting particle widens every light's box in light space
+//   ids.y 1  fit: one thread per light turns its box into the grid frame
+//   ids.y 2  deposit: each casting particle adds its optical depth to the cells it covers
+//   ids.y 3  per column, turn the slices into the exclusive running sum the readers sample
+// ids.x is the system's state slot count (channel stride) and ids.z the table word holding its
+// render records' offset (the projections; its looks and shadow block follow). emission.x is
+// the frame time, emission.y the time the state was simulated to, emission.z the share of
+// particles deposited (a fixed subset by identity while interactive; 1 for final output).
+// slots.x is the thread count of stages 1 and 3.
+layout(local_size_x=256) in;
+layout(set=0,binding=1,std430) readonly buffer State {uint channels[];};
+layout(set=0,binding=2,std430) readonly buffer Forces {uint table[];};
+layout(set=0,binding=3,std430) buffer Shadows {uint shadows[];};
+layout(push_constant) uniform Push {vec4 x,y,z,emission;uvec4 ids,slots,ticks,capacity;} p;
+vec4 row(uint o){return vec4(uintBitsToFloat(table[o]),uintBitsToFloat(table[o+1]),uintBitsToFloat(table[o+2]),uintBitsToFloat(table[o+3]));}
+#include "appearance.glsl"
+#include "particle_shadow_grid.glsl"
+#include "particle_material.glsl"
+
+// Optical depth in 1/4096 units. A cell stops taking deposits once it holds 64 (transmittance
+// e^-64): dense clumps neither overflow it nor keep contending for it.
+const float kDepthFixed=4096.;
+const uint kSaturated=64u*4096u;
+float tableWord(uint at){return uintBitsToFloat(table[at]);}
+float channel(uint c,uint i){return uintBitsToFloat(channels[c*p.ids.x+i]);}
+uint ordered(float value){
+  uint bits=floatBitsToUint(value);
+  return (bits&0x80000000u)!=0u?~bits:bits|0x80000000u;
+}
+float unordered(uint value){
+  return uintBitsToFloat((value&0x80000000u)!=0u?value&0x7fffffffu:~value);
+}
+// A casting particle of this system at the frame time: its grid-space centre, Gaussian sigma
+// (layer units; Size counts as layer units, so shadows do not change with the camera) and peak
+// optical depth. False for dead, unborn, Add-blended or non-casting particles, those outside
+// the interactive subset, and those without opacity.
+bool caster(uint source,out vec3 at,out float sigma,out float strength){
+  uint flags=channels[10u*p.ids.x+source];
+  if((flags&2u)==0u)return false;
+  float birth=channel(6,source),life=channel(7,source),age=p.emission.x-birth;
+  if(!(age>=0 && age<life))return false;
+  uint projection=table[p.ids.z],population=(flags>>2u)&0x1fffffu,block=table[projection+39u];
+  if(block==0u)return false;
+  float density=tableWord(block+32u+2u*population);
+  if(!(density>0))return false;
+  if(p.emission.z<1 && identityUnit(source,0x5bd1e995u)>=p.emission.z)return false;
+  uint appearance=projection+40u+population*2072u;
+  vec4 settings=row(appearance);
+  if(tableWord(appearance+7u)>.5)return false;  // Add: light, not matter.
+  float lifeIndex=clamp(age/max(life,1e-10),0,1)*255;
+  uint lower=min(uint(lifeIndex),254u),lifeRow=appearance+8u+lower*8u;
+  vec4 lifeSettings=mix(row(lifeRow),row(lifeRow+8u),lifeIndex-float(lower));
+  float lifeAlpha=mix(tableWord(lifeRow+7u),tableWord(lifeRow+15u),lifeIndex-float(lower));
+  float opacity=clamp(settings.z*lifeSettings.y*lifeAlpha*opacityScale(appearance,source),0,1);
+  float radius=.5*settings.x*lifeSettings.x*sizeScale(appearance,source);
+  vec3 velocity=vec3(channel(3,source),channel(4,source),channel(5,source));
+  vec4 point=vec4(vec3(channel(0,source),channel(1,source),channel(2,source))+
+      velocity*max(0,p.emission.x-max(p.emission.y,birth)),1);
+  // A Material's Opacity (shader-graph.md 5.8, its opacity segment) replaces the look's.
+  uint material=particleMaterialRecord(appearance);
+  // Light Path: this pass decides how much light passes the particle (Is Shadow Ray).
+  sgRayType=float(SG_RAY_SHADOW);
+  if(material!=0u)opacity=particleShade(material,SG_SEGMENT_OPACITY,point.xyz,(flags&1u)!=0u,velocity,age,life,
+      channels[8u*p.ids.x+source],channels[9u*p.ids.x+source]).opacity;
+  if(!(opacity>0) || !(radius>0))return false;
+  // Glow's Size is its six-sigma diameter; the other profiles keep their area (pi r^2).
+  sigma=settings.w>1.5 && settings.w<2.5?radius/3:radius*.7071067811865476;
+  strength=-log(1-min(opacity,.995))*density/p.emission.z;
+  uint rows=block+((flags&1u)!=0u?16u:4u);
+  at=vec3(dot(row(rows),point),dot(row(rows+4u),point),dot(row(rows+8u),point));
+  return true;
+}
+void widen(uint word,float value){atomicMax(shadows[word],ordered(value));}
+void bounds(uint source){
+  vec3 at;float sigma,strength;
+  if(!caster(source,at,sigma,strength))return;
+  float reach=2*sigma;
+  for(uint light=0u;light<particleShadowLights(0u);++light){
+    uint frame=particleShadowFrame(0u,light);
+    widen(frame+31u,sigma);
+    vec3 q=at-particleShadowWord3(frame);
+    float depth=dot(q,particleShadowWord3(frame+12u));
+    float x=dot(q,particleShadowWord3(frame+15u)),y=dot(q,particleShadowWord3(frame+18u));
+    widen(frame+28u,depth+reach);widen(frame+29u,-(depth-reach));
+    if(shadows[frame+3u]==0u){
+      // Perspective: a caster reaching the apex leaves the frame at its widest.
+      float near=depth-reach;
+      if(!(near>1e-3)){atomicMax(shadows[frame+30u],1u);continue;}
+      // The sphere's widest projection: each edge over the depth that pushes it furthest out.
+      float far=depth+reach;
+      vec2 high=vec2(x,y)+reach,low=vec2(x,y)-reach;
+      high/=vec2(high.x>0?near:far,high.y>0?near:far);
+      low/=vec2(low.x<0?near:far,low.y<0?near:far);
+      widen(frame+24u,high.x);widen(frame+25u,-low.x);
+      widen(frame+26u,high.y);widen(frame+27u,-low.y);
+    } else {
+      widen(frame+24u,x+reach);widen(frame+25u,-(x-reach));
+      widen(frame+26u,y+reach);widen(frame+27u,-(y-reach));
+    }
+  }
+}
+// The casters' box to a grid frame, with one spare column each side so bilinear reads at its
+// edge stay inside; a perspective frame covers at most the 150 degrees in front of the apex.
+void fit(uint light){
+  uint frame=particleShadowFrame(0u,light);
+  if(shadows[frame+28u]==0u)return;  // Nothing casts toward this light.
+  float x1=unordered(shadows[frame+24u]),x0=-unordered(shadows[frame+25u]);
+  float y1=unordered(shadows[frame+26u]),y0=-unordered(shadows[frame+27u]);
+  float z1=unordered(shadows[frame+28u]),z0=-unordered(shadows[frame+29u]);
+  bool orthographic=shadows[frame+3u]!=0u;
+  if(!orthographic){
+    const float kWidest=3.7320508075688772;
+    if(shadows[frame+30u]!=0u){x0=-kWidest;y0=-kWidest;x1=kWidest;y1=kWidest;}
+    x0=max(x0,-kWidest);y0=max(y0,-kWidest);x1=min(x1,kWidest);y1=min(y1,kWidest);
+    z0=max(z0,1e-3);
+  }
+  // Two percent on every side, and never thinner than a thousandth of its depth.
+  float gx=max(.02*(x1-x0),1e-6),gy=max(.02*(y1-y0),1e-6),gz=max(.02*(z1-z0),1e-3*max(abs(z1),1.));
+  x0-=gx;x1+=gx;y0-=gy;y1+=gy;z0-=gz;z1+=gz;
+  if(!orthographic)z0=max(z0,1e-3);
+  if(!(x1>x0) || !(y1>y0) || !(z1>z0))return;
+  float res=float(particleShadowRes(0u));
+  // A column at least half the widest caster's sigma (at the nearest depth), so a deposit's
+  // nine-column window covers two sigmas: a few large particles get a coarser grid.
+  float widest=.5*(res-2)*unordered(shadows[frame+31u])/(orthographic?1:z0);
+  vec2 centre=.5*vec2(x0+x1,y0+y1),half_=max(.5*vec2(x1-x0,y1-y0),vec2(.5*widest));
+  x0=centre.x-half_.x;x1=centre.x+half_.x;y0=centre.y-half_.y;y1=centre.y+half_.y;
+  float sx=(res-2)/(x1-x0),sy=(res-2)/(y1-y0);
+  shadows[frame+4u]=floatBitsToUint(x0-1/sx);
+  shadows[frame+5u]=floatBitsToUint(y0-1/sy);
+  shadows[frame+6u]=floatBitsToUint(sx);
+  shadows[frame+7u]=floatBitsToUint(sy);
+  shadows[frame+8u]=floatBitsToUint(z0);
+  shadows[frame+9u]=floatBitsToUint(float(particleShadowSlices(0u))/(z1-z0));
+  shadows[frame+10u]=1u;
+}
+void add(uint word,float depth){
+  if(!(depth>0) || shadows[word]>=kSaturated)return;
+  atomicAdd(shadows[word],uint(min(depth,32.)*kDepthFixed+.5));
+}
+void deposit(uint source){
+  vec3 at;float sigma,strength;
+  if(!caster(source,at,sigma,strength))return;
+  int res=int(particleShadowRes(0u)),slices=int(particleShadowSlices(0u));
+  for(uint light=0u;light<particleShadowLights(0u);++light){
+    vec4 cell=particleShadowCell(0u,light,at);
+    if(cell.w<0 || cell.z>=float(slices))continue;
+    vec2 size=particleShadowCellSize(0u,light,cell.w);
+    vec2 s=sigma/size;
+    // A Gaussian of peak optical depth `strength` carries 2 pi sx sy of it (in cells).
+    float mass=strength*6.283185307179586*s.x*s.y;
+    if(!(mass>0) || isinf(mass))continue;
+    int slice=min(int(max(cell.z,0.)),slices-1);
+    vec2 f=cell.xy-.5;
+    if(max(s.x,s.y)<.75){
+      // Small: bilinear in x and y, in its own slice (four cells).
+      ivec2 base=ivec2(floor(f));
+      vec2 t=f-vec2(base);
+      for(int k=0;k<4;++k){
+        ivec2 xy=base+ivec2(k&1,k>>1);
+        if(any(lessThan(xy,ivec2(0))) || any(greaterThanEqual(xy,ivec2(res))))continue;
+        float weight=((k&1)!=0?t.x:1-t.x)*((k>>1)!=0?t.y:1-t.y);
+        add(particleShadowColumn(0u,light,uint(xy.x),uint(xy.y))+uint(slice),mass*weight);
+      }
+      continue;
+    }
+    // Large: the Gaussian over a window of at most 9 x 9 columns in one slice, which reaches
+    // two sigmas: the fit keeps a column at least half the widest caster's sigma.
+    ivec2 reach=ivec2(min(ceil(2*s),vec2(4)));
+    ivec2 centre=ivec2(floor(cell.xy));
+    float total=0;
+    for(int pass=0;pass<2;++pass){
+      for(int dy=-reach.y;dy<=reach.y;++dy)for(int dx=-reach.x;dx<=reach.x;++dx){
+        ivec2 xy=centre+ivec2(dx,dy);
+        vec2 d=(vec2(xy)+.5-cell.xy)/s;
+        float weight=exp(-.5*dot(d,d));
+        if(pass==0){total+=weight;continue;}
+        if(any(lessThan(xy,ivec2(0))) || any(greaterThanEqual(xy,ivec2(res))))continue;
+        add(particleShadowColumn(0u,light,uint(xy.x),uint(xy.y))+uint(slice),mass*weight/max(total,1e-12));
+      }
+    }
+  }
+}
+void main(){
+  // Rows of 65535 workgroups (the dispatch splits larger counts).
+  uint i=gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*65535u*256u,stage=p.ids.y;
+  if(stage==0u){if(i<p.ids.x)bounds(i);return;}
+  if(stage==1u){if(i<p.slots.x)fit(i);return;}
+  if(stage==2u){if(i<p.ids.x)deposit(i);return;}
+  if(i>=p.slots.x)return;
+  uint column=shadows[3]+i*(particleShadowSlices(0u)+1u);
+  float running=0;
+  for(uint k=0u;k<particleShadowSlices(0u);++k){
+    float slice=float(shadows[column+k])/kDepthFixed;
+    shadows[column+k]=floatBitsToUint(running);
+    running+=slice;
+  }
+  shadows[column+particleShadowSlices(0u)]=floatBitsToUint(running);
+}

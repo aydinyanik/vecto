@@ -1,0 +1,4 @@
+mkdocs==1.6.1
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.10
+beautifulsoup4==4.15.0

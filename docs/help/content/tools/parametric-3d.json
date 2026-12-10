@@ -1,0 +1,21 @@
+{
+  "title": "Parametric 3D shapes",
+  "intro": "Build editable solids and abstract motion graphics in a 3D Layer. Shape parameters remain procedural and animate through the ordinary property controls.",
+  "tools": [
+    {
+      "id": "parametric-shapes",
+      "title": "Primitives and abstract shapes",
+      "summary": "Create dimensional objects with shared geometry in the raster renderer and path tracer.",
+      "steps": [
+        "Choose Objects > Camera / 3D > Primitives or Abstract Shapes.",
+        "Adjust dimensions using the numeric scrub fields. Use Edges to choose sharp edges, bevels or tangent fillets; the effective radius is limited to fit the geometry.",
+        "Right-click a field to reset or key it. Shape changes, creation and reset participate in undo.",
+        "Use the ordinary material controls for metal, roughness, color and transmission. Surface Segments improves curved silhouettes; Edge Segments refines rounded edges."
+      ],
+      "match": [
+        "primitive3d.*",
+        "CreatePrimitive3D_*"
+      ]
+    }
+  ]
+}

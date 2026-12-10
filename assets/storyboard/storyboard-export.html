@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="generator" content="Vecto">
+<title>Storyboard</title>
+<!--
+  Vecto storyboard export (docs/features/painting-and-animation.md, Stage 12b). Vecto writes the
+  board's data into the "storyboard-data" script below and the shot files next to this page:
+  shots/NN.mp4 (videos), posters/NN.jpg (the card pictures, also the stills) and voices/NN.wav
+  (generated voice-over, played in step with its shot). The page loads
+  nothing from the internet, so the exported folder works offline.
+-->
+<style>
+/* A video-site screening room in greys: a slim bar, then the window for the shots as a
+   thumbnail wall, a full-height player with the shots as chapters, or a list. */
+:root {
+  --bg: #0E1013;
+  --panel: #171A1F;
+  --raised: #20242A;
+  --line: #2C3138;
+  --text: #F2F3F5;
+  --muted: #9AA1AB;
+  --faint: #6B727C;
+  --frame: #E9EAEC;
+  --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --radius: 8px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+body { font-family: var(--ui); -webkit-font-smoothing: antialiased; font-size: 14px; }
+img, video { max-width: 100%; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Top bar */
+.bar {
+  position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  padding: 12px max(24px, env(safe-area-inset-right, 0px)) 12px max(24px, env(safe-area-inset-left, 0px));
+}
+.title { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+.title h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tabs { display: flex; gap: 4px; background: var(--panel); border-radius: 10px; padding: 4px; }
+.tab { padding: 7px 14px; border-radius: 7px; color: var(--muted); font-weight: 600; font-size: 13px; }
+.tab:hover { color: var(--text); }
+.tab[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.print-button { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); color: var(--text); font-weight: 600; font-size: 13px; }
+.print-button:hover { background: var(--panel); }
+.tab, .print-button { display: inline-flex; align-items: center; gap: 7px; }
+
+.view { flex: 1; min-height: 0;
+  padding: 24px max(24px, env(safe-area-inset-right, 0px)) 32px max(24px, env(safe-area-inset-left, 0px)); }
+
+/* Line icons */
+.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; }
+.i.big { width: 16px; height: 16px; }
+.line { display: flex; gap: 7px; align-items: flex-start; min-width: 0; }
+.line > .i { margin-top: 2px; color: var(--faint); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.facts span { display: inline-flex; gap: 6px; align-items: center; }
+.facts .i { color: var(--faint); }
+
+/* A shot's picture */
+.frame { position: relative; background: var(--frame); border-radius: var(--radius); overflow: hidden; aspect-ratio: var(--aspect, 16 / 9); }
+.frame img, .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: var(--frame); }
+.duration, .kind {
+  position: absolute; background: rgba(0, 0, 0, 0.75); color: #FFFFFF; font-size: 12px; font-weight: 600;
+  padding: 2px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px;
+}
+.duration { right: 8px; bottom: 8px; }
+.kind { left: 8px; top: 8px; font-size: 11px; }
+.duration .i, .kind .i { width: 11px; height: 11px; }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.progress i { display: block; height: 100%; width: 0; background: #FFFFFF; }
+
+/* Storyboard */
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px 20px; }
+.item { display: grid; gap: 10px; text-align: left; min-width: 0; align-content: start; }
+.item .frame { transition: transform .15s ease; }
+.item:hover .frame { transform: scale(1.015); }
+.item h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.item .sub { color: var(--muted); font-size: 13px; line-height: 1.4; display: grid; gap: 2px; }
+.item .cam { color: var(--text); font-weight: 500; }
+.item .act { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item .dia { color: var(--faint); font-style: italic; }
+.next-label { display: inline-flex; gap: 4px; align-items: center; }
+
+/* Play */
+.player { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; }
+.stage { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.screen { position: relative; background: #000000; border-radius: 10px; overflow: hidden; }
+.screen .frame { border-radius: 0; max-height: calc(100vh - 230px); margin: 0 auto; background: #000000; }
+.screen .frame img, .screen .frame video { background: #000000; cursor: pointer; }
+.controls {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px 12px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8)); display: grid; gap: 10px;
+}
+.chapters { display: flex; gap: 3px; height: 6px; cursor: pointer; }
+.chapters span { position: relative; background: rgba(255, 255, 255, 0.3); border-radius: 3px; overflow: hidden; }
+.chapters span i { position: absolute; inset: 0 auto 0 0; width: 0; background: #FFFFFF; }
+.row { display: flex; align-items: center; gap: 14px; color: #FFFFFF; }
+.play { width: 44px; height: 32px; border-radius: 6px; background: rgba(255, 255, 255, 0.16); display: grid; place-items: center; }
+.play:hover { background: rgba(255, 255, 255, 0.28); }
+.play svg, .skip svg { width: 16px; height: 16px; fill: #FFFFFF; }
+.skip { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; }
+.skip:hover { background: rgba(255, 255, 255, 0.16); }
+.time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chapter-name { margin-left: auto; font-size: 13px; color: rgba(255, 255, 255, 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc { width: auto; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: #FFFFFF; position: relative; }
+.cc::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px; border-radius: 1px; background: #FFFFFF; opacity: 0; }
+.cc[aria-pressed="true"]::after { opacity: 1; }
+.captions { position: absolute; left: 0; right: 0; bottom: 84px; display: flex; justify-content: center; padding-inline: 24px; pointer-events: none; }
+.captions span {
+  background: rgba(8, 8, 8, 0.78); color: #FFFFFF; font-size: clamp(15px, 1.6vw, 22px); font-weight: 500; line-height: 1.35;
+  padding: 4px 10px; border-radius: 3px; max-width: 80%; text-align: center;
+}
+.screen:fullscreen { border-radius: 0; display: grid; place-items: center; width: 100vw; height: 100vh; }
+.screen:fullscreen .frame { width: min(100vw, calc(100vh * var(--ratio, 1.7778))); max-height: 100vh; }
+.screen:fullscreen .controls { padding: 40px 24px 20px; }
+.screen:fullscreen .captions { bottom: 110px; }
+.screen:fullscreen .captions span { font-size: clamp(20px, 2.2vw, 34px); }
+.about { display: grid; gap: 8px; max-width: 880px; }
+.about h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.about p { margin: 0; font-size: 15px; line-height: 1.55; }
+.about .dia { color: var(--muted); font-style: italic; }
+.side { display: grid; align-content: start; gap: 4px; overflow-y: auto; max-height: calc(100vh - 140px); min-width: 0; }
+.side h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); display: flex; gap: 7px; align-items: center; }
+.next { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px; border-radius: 10px; text-align: left; }
+.next:hover { background: var(--panel); }
+.next[aria-current="true"] { background: var(--raised); }
+.next .frame { border-radius: 6px; }
+.next b { display: block; font-weight: 600; font-size: 14px; line-height: 1.3; }
+.next small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.35; }
+
+/* Shot list */
+.list { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 960px; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 0 14px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th .i { margin-right: 6px; }
+td { padding: 14px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.5; }
+td .frame { width: 200px; border-radius: 6px; }
+td.num, td.time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td b { font-weight: 600; }
+td .dia { color: var(--muted); font-style: italic; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20;
+  background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 13px;
+}
+.print-head { display: none; }
+.empty { color: var(--muted); padding: 48px 0; text-align: center; }
+
+@media (max-width: 960px) {
+  .player { grid-template-columns: minmax(0, 1fr); }
+  .side { max-height: none; }
+  .screen .frame { max-height: none; }
+}
+@media (max-width: 520px) { .next { grid-template-columns: 120px minmax(0, 1fr); } .tabs { width: 100%; } .tab { flex: 1; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Paper: black on white, only the Shot list (or the Storyboard grid). The page header and page
+   numbers come from the @page rule the script adds with the board's name. */
+@media print {
+  :root { --bg: #FFFFFF; --panel: #FFFFFF; --raised: #FFFFFF; --line: #BBBBBB; --text: #111111; --muted: #555555; --faint: #777777; color-scheme: light; }
+  html, body { background: #FFFFFF; }
+  .bar, #view-play, .toast { display: none !important; }
+  .view { padding: 0; }
+  .print-head { display: block; margin: 0 0 6mm; }
+  .print-head h1 { margin: 0; font-size: 18pt; font-weight: 700; }
+  .print-head span { color: #555555; font-size: 9pt; }
+  table { min-width: 0; font-size: 9pt; }
+  thead { display: table-header-group; }
+  th { color: #555555; border-bottom: 1.5px solid #111111; }
+  tr, .item { break-inside: avoid; page-break-inside: avoid; }
+  td { padding: 3mm; border-bottom: 0.75px solid #BBBBBB; }
+  td .frame { width: 48mm; border: 0.75px solid #999999; }
+  .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8mm 6mm; }
+  .item .frame { border: 0.75px solid #999999; transform: none; }
+  .item h3 { font-size: 10pt; }
+  .item .sub { font-size: 8.5pt; }
+  .item .act { -webkit-line-clamp: unset; display: block; }
+  .progress, .kind { display: none; }
+  .duration { background: #FFFFFF; color: #111111; border: 0.75px solid #999999; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="title">
+      <h1 id="board"></h1>
+      <span class="meta facts" id="facts"></span>
+    </div>
+    <button class="print-button" id="print" title="Print the Shot list, or the Storyboard grid when that tab is open"><svg class="i" data-icon="printer"></svg>Print</button>
+    <nav class="tabs" aria-label="View">
+      <button class="tab" id="tab-storyboard" data-mode="storyboard" aria-pressed="true"><svg class="i" data-icon="grid"></svg>Storyboard</button>
+      <button class="tab" id="tab-play" data-mode="play" aria-pressed="false"><svg class="i" data-icon="playCircle"></svg>Play</button>
+      <button class="tab" id="tab-list" data-mode="list" aria-pressed="false"><svg class="i" data-icon="list"></svg>Shot list</button>
+    </nav>
+  </header>
+
+  <div class="toast" id="toast" role="status" hidden>This viewer can’t open the print dialog. Press Ctrl+P (⌘P on a Mac) to print.</div>
+  <div class="print-head" aria-hidden="true"><h1 id="print-board"></h1><span id="print-facts"></span></div>
+
+  <main id="view-storyboard" class="view" aria-label="Storyboard"><div class="wall" id="wall"></div></main>
+
+  <main id="view-play" class="view" aria-label="Play" hidden>
+    <div class="player">
+      <div class="stage">
+        <div class="screen" id="screen-box">
+          <div class="frame" id="screen-frame">
+            <img id="screen-still" alt="">
+            <video id="screen-video" playsinline preload="auto"></video>
+          </div>
+          <div class="captions" id="captions" aria-live="polite"><span id="caption-text"></span></div>
+          <div class="controls">
+            <div class="chapters" id="chapters" role="slider" aria-label="Position" tabindex="0"></div>
+            <div class="row">
+              <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+              <button class="skip" id="prev" aria-label="Previous shot"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM14 3v10L6 8z"/></svg></button>
+              <button class="skip" id="next" aria-label="Next shot"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM2 3v10l8-5z"/></svg></button>
+              <span class="time" id="time"></span>
+              <span class="chapter-name" id="chapter-name"></span>
+              <button class="skip cc" id="cc" aria-pressed="true" aria-label="Subtitles" title="Subtitles (C)">CC</button>
+              <button class="skip" id="fullscreen" aria-label="Full screen" title="Full screen (F, or double-click the video)"><svg viewBox="0 0 16 16" id="fullscreen-icon"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <section class="about" aria-live="polite">
+          <h2 id="now-name"></h2>
+          <div class="meta facts"><span><svg class="i" data-icon="clapper"></svg><b id="now-num"></b></span><span><svg class="i" data-icon="clock"></svg><b id="now-timing"></b></span><span id="now-camera-wrap"><svg class="i" data-icon="camera"></svg><b id="now-camera"></b></span></div>
+          <p class="line" id="now-action-line"><svg class="i big" data-icon="text"></svg><span id="now-action"></span></p>
+          <p class="dia line" id="now-dialogue-line"><svg class="i big" data-icon="quote"></svg><span id="now-dialogue"></span></p>
+        </section>
+      </div>
+      <aside class="side" aria-label="Shots">
+        <h4><svg class="i" data-icon="list"></svg>Shots</h4>
+        <div id="side"></div>
+      </aside>
+    </div>
+  </main>
+
+  <main id="view-list" class="view list" aria-label="Shot list" hidden>
+    <table>
+      <thead><tr><th>#</th><th><svg class="i" data-icon="image"></svg>Picture</th><th><svg class="i" data-icon="text"></svg>Shot</th><th><svg class="i" data-icon="clock"></svg>Timing</th><th><svg class="i" data-icon="camera"></svg>Camera</th><th><svg class="i" data-icon="quote"></svg>Dialogue</th><th><svg class="i" data-icon="arrow"></svg>Then</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+</div>
+
+<script id="storyboard-data" type="application/json">/*VECTO_STORYBOARD_DATA*/</script>
+<script>
+(() => {
+'use strict';
+// The board as Vecto wrote it; an empty page when opened as the bare template.
+let DATA = { board: 'Storyboard', exported: '', fps: 30, width: 1920, height: 1080, shots: [] };
+try {
+  const text = document.getElementById('storyboard-data').textContent.trim();
+  if (text && !text.startsWith('/*')) DATA = JSON.parse(text);
+} catch (e) { /* keep the empty page */ }
+const FPS = DATA.fps > 0 ? DATA.fps : 30;
+const SHOTS = DATA.shots || [];
+// The player runs the shots end to end, in their order, whatever gaps the board has.
+let total = 0;
+for (const shot of SHOTS) { shot.start = total; total += shot.length; }
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tc = (s) => {
+  const f = Math.round(s * FPS), p = (n) => String(n).padStart(2, '0');
+  return `${p(Math.floor(f / (3600 * FPS)))}:${p(Math.floor(f / (60 * FPS)) % 60)}:${p(Math.floor(f / FPS) % 60)}:${p(f % FPS)}`;
+};
+const short = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  playCircle: '<circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+  clapper: '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="m6.2 5.3 3.1 3.9M12.4 3.4l3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  camera: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  text: '<path d="M21 6H3M15 12H3M17 18H3"/>',
+  quote: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  play: '<path d="M6 4l14 8-14 8z"/>',
+};
+const icon = (name, extra = '') => `<svg class="i ${extra}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+document.querySelectorAll('svg[data-icon]').forEach((svg) => {
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[svg.dataset.icon];
+});
+const ratio = DATA.width > 0 && DATA.height > 0 ? DATA.width / DATA.height : 16 / 9;
+document.documentElement.style.setProperty('--aspect', `${DATA.width || 16} / ${DATA.height || 9}`);
+document.documentElement.style.setProperty('--ratio', String(ratio));
+
+// Header, print header and the per-page print margins.
+const factsText = `${SHOTS.length} shot${SHOTS.length === 1 ? '' : 's'} · ${tc(total)} · ${DATA.width} × ${DATA.height} · ${FPS} fps${DATA.exported ? ` · Exported ${DATA.exported}` : ''}`;
+document.title = DATA.board;
+document.getElementById('board').textContent = DATA.board;
+document.getElementById('print-board').textContent = DATA.board;
+document.getElementById('print-facts').textContent = factsText;
+document.getElementById('facts').innerHTML =
+  `<span>${icon('clapper')}${SHOTS.length} shot${SHOTS.length === 1 ? '' : 's'}</span><span>${icon('clock')}${tc(total)}</span>` +
+  `<span>${icon('monitor')}${DATA.width} × ${DATA.height} · ${FPS} fps</span>` +
+  (DATA.exported ? `<span>${icon('calendar')}Exported ${esc(DATA.exported)}</span>` : '');
+const quote = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+const pageStyle = document.createElement('style');
+pageStyle.textContent = `@page { size: A4 landscape; margin: 14mm 12mm 16mm;
+  @top-left { content: ${quote(DATA.board)}; font: 600 10pt system-ui, sans-serif; color: #111111; }
+  @top-right { content: ${quote(factsText)}; font: 9pt system-ui, sans-serif; color: #555555; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt system-ui, sans-serif; color: #555555; } }`;
+document.head.appendChild(pageStyle);
+
+const picture = (shot, extras = '') =>
+  `<div class="frame"><img src="${esc(shot.poster)}" alt="" loading="lazy">${extras}</div>`;
+const nextLabel = (shot) => shot.next ? `<span class="next-label">${icon('arrow')}${esc(shot.next)}</span>` : '';
+
+// Storyboard: hovering a thumbnail plays its shot without sound; a still stays still.
+const wall = document.getElementById('wall');
+if (!SHOTS.length) wall.outerHTML = '<p class="empty">This board has no shots.</p>';
+SHOTS.forEach((shot, i) => {
+  const item = document.createElement('button');
+  item.className = 'item'; item.id = `shot-${shot.number}`;
+  item.setAttribute('aria-label', `Shot ${shot.number}, ${shot.name}. Open in Play`);
+  item.innerHTML = picture(shot,
+      `${shot.kind === 'still' ? `<span class="kind">${icon('image')}Still</span>` : ''}<span class="duration">${shot.kind === 'still' ? '' : icon('play')}${short(shot.length)}</span><div class="progress"><i></i></div>`) + `
+    <div>
+      <h3>${shot.number}. ${esc(shot.name)}</h3>
+      <div class="sub">
+        <span class="line">${icon('clock')}<span>${tc(shot.in)} · ${shot.length.toFixed(1)} s</span>${nextLabel(shot)}</span>
+        ${shot.camera ? `<span class="line cam">${icon('camera')}<span>${esc(shot.camera)}</span></span>` : ''}
+        ${shot.action ? `<span class="line">${icon('text')}<span class="act">${esc(shot.action)}</span></span>` : ''}
+        ${shot.dialogue ? `<span class="line dia">${icon('quote')}<span>“${esc(shot.dialogue)}”</span></span>` : ''}
+      </div>
+    </div>`;
+  const frame = item.querySelector('.frame');
+  const bar = item.querySelector('.progress i');
+  let preview = null;
+  const stop = () => {
+    if (!preview) return;
+    preview.pause(); preview.remove(); preview = null; bar.style.width = '0';
+  };
+  item.addEventListener('mouseenter', () => {
+    if (shot.kind !== 'video' || preview) return;
+    preview = document.createElement('video');
+    Object.assign(preview, { src: shot.src, muted: true, loop: true, playsInline: true, preload: 'auto' });
+    preview.addEventListener('timeupdate', () => {
+      if (preview && preview.duration) bar.style.width = `${preview.currentTime / preview.duration * 100}%`;
+    });
+    frame.insertBefore(preview, frame.querySelector('.kind, .duration'));
+    preview.play().catch(() => {});
+  });
+  item.addEventListener('mouseleave', stop);
+  item.addEventListener('click', () => { stop(); seek(shot.start); setMode('play'); });
+  wall.appendChild(item);
+});
+
+// Play: one screen running the shots end to end; each shot is a chapter on the progress bar.
+const video = document.getElementById('screen-video');
+const still = document.getElementById('screen-still');
+const chapters = document.getElementById('chapters');
+const fills = SHOTS.map((shot) => {
+  const span = document.createElement('span');
+  span.style.flex = `${shot.length} 0 0`; span.title = shot.name; span.innerHTML = '<i></i>';
+  chapters.appendChild(span);
+  return span.querySelector('i');
+});
+const side = document.getElementById('side');
+const nexts = SHOTS.map((shot) => {
+  const b = document.createElement('button');
+  b.className = 'next'; b.id = `next-${shot.number}`;
+  b.innerHTML = picture(shot, `<span class="duration">${short(shot.length)}</span>`) +
+    `<span><b>${shot.number}. ${esc(shot.name)}</b><small>${esc(shot.camera || shot.action)}</small></span>`;
+  b.addEventListener('click', () => seek(shot.start));
+  side.appendChild(b);
+  return b;
+});
+
+let current = -1;       // the shot on screen
+let time = 0;           // seconds through the whole sequence
+let playing = false;
+let stillClock = 0;     // when a playing still started, for its timer
+const shotAt = (s) => { const i = SHOTS.findIndex((shot) => s < shot.start + shot.length - 1e-6); return i < 0 ? SHOTS.length - 1 : i; };
+
+let captionsOn = true;
+try { captionsOn = localStorage.getItem('vecto-storyboard-captions') !== 'off'; } catch (e) {}
+
+// Shows shot `i` at `local` seconds into it, loading its video when it changes.
+function show(i, local) {
+  const shot = SHOTS[i];
+  if (!shot) return;
+  if (i !== current) {
+    current = i;
+    if (shot.kind === 'video') {
+      still.hidden = true; video.hidden = false;
+      video.src = shot.src; video.poster = shot.poster;
+    } else {
+      video.pause(); video.removeAttribute('src'); video.load();
+      video.hidden = true; still.hidden = false; still.src = shot.src;
+    }
+    describe(shot);
+  }
+  if (shot.kind === 'video') {
+    const at = Math.max(0, Math.min(local, shot.length - 0.001));
+    if (Math.abs(video.currentTime - at) > 0.05) video.currentTime = at;
+    if (playing) video.play().catch(() => {});
+  }
+  time = shot.start + local;
+  progress();
+}
+function describe(shot) {
+  document.getElementById('chapter-name').textContent = `${shot.number}. ${shot.name}`;
+  document.getElementById('now-name').textContent = shot.name;
+  document.getElementById('now-num').textContent = `Shot ${shot.number} of ${SHOTS.length}`;
+  document.getElementById('now-timing').textContent = `${tc(shot.in)} – ${tc(shot.in + shot.length - 1 / FPS)}${shot.next ? ` · ${shot.next} →` : ''}`;
+  document.getElementById('now-camera').textContent = shot.camera;
+  document.getElementById('now-camera-wrap').hidden = !shot.camera;
+  document.getElementById('now-action').textContent = shot.action;
+  document.getElementById('now-action-line').hidden = !shot.action;
+  document.getElementById('now-dialogue').textContent = shot.dialogue ? `“${shot.dialogue}”` : '';
+  document.getElementById('now-dialogue-line').hidden = !shot.dialogue;
+  document.getElementById('caption-text').textContent = shot.dialogue;
+  document.getElementById('captions').hidden = !captionsOn || !shot.dialogue;
+  nexts.forEach((b, k) => b.setAttribute('aria-current', SHOTS[k] === shot ? 'true' : 'false'));
+}
+function progress() {
+  document.getElementById('time').textContent = `${tc(time)} / ${tc(total)}`;
+  fills.forEach((fill, k) => {
+    const s = SHOTS[k];
+    fill.style.width = `${Math.min(1, Math.max(0, (time - s.start) / s.length)) * 100}%`;
+  });
+}
+function seek(s) {
+  if (!SHOTS.length) return;
+  const t = Math.min(total - 0.001, Math.max(0, s));
+  const i = shotAt(t);
+  stillClock = performance.now() - (t - SHOTS[i].start) * 1000;
+  show(i, t - SHOTS[i].start);
+}
+function advance() {
+  // The next shot, or back to the start and stop after the last.
+  if (current + 1 < SHOTS.length) { seek(SHOTS[current + 1].start); return; }
+  setPlaying(false); seek(0);
+}
+video.addEventListener('timeupdate', () => {
+  const shot = SHOTS[current];
+  if (!shot || shot.kind !== 'video') return;
+  time = shot.start + video.currentTime; progress();
+});
+video.addEventListener('ended', () => { if (playing) advance(); });
+// Voice-over: the shot's generated voice, which starts `at` seconds into the shot and plays its
+// file from `from` to `to` seconds. Followed every frame while playing; paused otherwise.
+const voice = new Audio();
+voice.preload = 'auto';
+let voiceSrc = '';
+function syncVoice() {
+  const shot = SHOTS[current];
+  const v = shot && shot.voice;
+  if (!v || !playing) { if (!voice.paused) voice.pause(); return; }
+  if (voiceSrc !== v.src) { voiceSrc = v.src; voice.src = v.src; }
+  const local = shot.kind === 'video' ? video.currentTime : time - shot.start;
+  const at = v.from + local - v.at;
+  if (local < v.at || at >= v.to) {
+    if (!voice.paused) voice.pause();
+    return;
+  }
+  if (Math.abs(voice.currentTime - at) > 0.12) voice.currentTime = at;
+  if (voice.paused) voice.play().catch(() => {});
+}
+// Stills play for their length on a timer.
+function tick(now) {
+  if (!playing) return;
+  const shot = SHOTS[current];
+  if (shot && shot.kind === 'still') {
+    const local = (now - stillClock) / 1000;
+    if (local >= shot.length) { advance(); } else { time = shot.start + local; progress(); }
+  }
+  syncVoice();
+  requestAnimationFrame(tick);
+}
+const playIcon = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
+const pauseIcon = '<svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>';
+function setPlaying(on) {
+  if (!SHOTS.length) return;
+  playing = on;
+  const b = document.getElementById('play');
+  b.innerHTML = on ? pauseIcon : playIcon; b.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  const shot = SHOTS[current];
+  if (on) {
+    if (shot && shot.kind === 'video') video.play().catch(() => {});
+    stillClock = performance.now() - (time - (shot ? shot.start : 0)) * 1000;
+    requestAnimationFrame(tick);
+  } else {
+    video.pause();
+    voice.pause();
+  }
+}
+document.getElementById('play').addEventListener('click', () => setPlaying(!playing));
+document.getElementById('prev').addEventListener('click', () => {
+  const i = shotAt(time);
+  seek(SHOTS[time - SHOTS[i].start > 0.3 ? i : Math.max(0, i - 1)].start);
+});
+document.getElementById('next').addEventListener('click', () => { const i = shotAt(time); if (i + 1 < SHOTS.length) seek(SHOTS[i + 1].start); });
+chapters.addEventListener('click', (e) => { const r = chapters.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * total); });
+
+// A click plays or pauses; a double-click toggles full screen.
+const screenBox = document.getElementById('screen-box');
+let clickTimer = 0;
+document.getElementById('screen-frame').addEventListener('click', () => {
+  clearTimeout(clickTimer);
+  clickTimer = setTimeout(() => setPlaying(!playing), 220);
+});
+document.getElementById('screen-frame').addEventListener('dblclick', () => { clearTimeout(clickTimer); toggleFullscreen(); });
+const enterIcon = '<path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/>';
+const exitIcon = '<path d="M5 2h2v5H2V5h3zM9 2h2v3h3v2H9zM2 9h5v5H5v-3H2zM9 9h5v2h-3v3H9z"/>';
+function toggleFullscreen() {
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  if (screenBox.requestFullscreen) screenBox.requestFullscreen().catch(() => {});
+}
+document.getElementById('fullscreen').addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  const on = document.fullscreenElement === screenBox;
+  document.getElementById('fullscreen-icon').innerHTML = on ? exitIcon : enterIcon;
+  document.getElementById('fullscreen').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+});
+
+// Subtitles: the shot's Dialogue over the picture; the choice is remembered in this browser.
+function setCaptions(on) {
+  captionsOn = on;
+  try { localStorage.setItem('vecto-storyboard-captions', on ? 'on' : 'off'); } catch (e) {}
+  const b = document.getElementById('cc');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.setAttribute('aria-label', on ? 'Turn subtitles off' : 'Turn subtitles on');
+  const shot = SHOTS[current];
+  document.getElementById('captions').hidden = !on || !shot || !shot.dialogue;
+}
+document.getElementById('cc').addEventListener('click', () => setCaptions(!captionsOn));
+
+// Shot list: one row per shot.
+const rows = document.getElementById('rows');
+SHOTS.forEach((shot) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="num">${shot.number}</td><td>${picture(shot)}</td>
+    <td><b>${esc(shot.name)}</b>${shot.action ? `<br>${esc(shot.action)}` : ''}</td>
+    <td class="time">${tc(shot.in)}<br>${tc(shot.in + shot.length - 1 / FPS)}<br>${shot.length.toFixed(1)} s</td>
+    <td>${shot.camera ? esc(shot.camera).replaceAll(' · ', '<br>') : '—'}</td>
+    <td>${shot.dialogue ? `<span class="dia">“${esc(shot.dialogue)}”</span>` : '—'}</td>
+    <td>${esc(shot.next) || '—'}</td>`;
+  rows.appendChild(tr);
+});
+
+// Modes, kept in the address (#storyboard, #play, #list); keys 1 2 3, and in Play Space ← → F C.
+const views = { storyboard: 'view-storyboard', play: 'view-play', list: 'view-list' };
+function setMode(mode) {
+  if (mode !== 'play' && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  for (const [name, id] of Object.entries(views)) document.getElementById(id).hidden = name !== mode;
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
+  if (mode !== 'play') setPlaying(false);
+  if (location.hash !== `#${mode}`) history.replaceState(null, '', `#${mode}`);
+}
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+window.addEventListener('hashchange', () => { const m = location.hash.slice(1); if (views[m]) setMode(m); });
+document.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === '1') setMode('storyboard');
+  if (e.key === '2') setMode('play');
+  if (e.key === '3') setMode('list');
+  if (!document.getElementById('view-play').hidden) {
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    if (e.key === 'ArrowRight') document.getElementById('next').click();
+    if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    if (e.key === 'c' || e.key === 'C') setCaptions(!captionsOn);
+  }
+});
+
+// Print: the Shot list (from Play too) or the Storyboard grid.
+let printOpened = false, printedFrom = null;
+window.addEventListener('beforeprint', () => {
+  printOpened = true;
+  if (!document.getElementById('view-play').hidden) { printedFrom = 'play'; document.getElementById('view-list').hidden = false; }
+});
+window.addEventListener('afterprint', () => {
+  if (printedFrom) { document.getElementById('view-list').hidden = true; printedFrom = null; }
+});
+document.getElementById('print').addEventListener('click', () => {
+  printOpened = false;
+  window.print();
+  setTimeout(() => {
+    if (printOpened) return;
+    const toast = document.getElementById('toast');
+    toast.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { toast.hidden = true; }, 4000);
+  }, 400);
+});
+
+setCaptions(captionsOn);
+if (SHOTS.length) seek(0);
+const initial = location.hash.slice(1);
+setMode(views[initial] ? initial : 'storyboard');
+})();
+</script>
+</body>
+</html>

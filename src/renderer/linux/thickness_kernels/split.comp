@@ -1,0 +1,57 @@
+#version 450
+// Splits each record into pieces whose radius varies by at most 8/7 (and fan
+// pieces turning at most pi/8), so the raster pass culls tightly.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x=64) in;
+vec4 A, B, C; uint record;
+void push(float lo, float hi, float hmax) {
+  uint i=atomicAdd(counters[1], 1u);
+  if (i>=pieceCapacity) { atomicOr(counters[2], 4u); return; }
+  pieces[i]=uvec4(record, floatBitsToUint(lo), floatBitsToUint(hi), floatBitsToUint(hmax));
+  atomicAdd(counters[HISTOGRAM+bucketOf(hmax)], 1u);
+}
+// Parameter in [a,b] where the (monotone) radius equals value.
+float inverse(float a, float b, float value) {
+  if (uint(C.z)==KIND_LINE) return B.y==0 ? b : clamp((value-B.x)/B.y, a, b);
+  vec2 r; uint n=roots(vec3(B.x-value*B.y, -value*B.z, B.x-value*B.w), r);
+  float best=b, error=1e30;
+  for (uint i=0u; i<n; ++i) {
+    float e=max(a-r[i], r[i]-b);
+    if (e<error) { error=e; best=clamp(r[i], a, b); }
+  }
+  return best;
+}
+void monotone(float a, float b) {
+  float floorRadius=.5*pixelWorld;
+  float ga=max(recordRadius(A, B, C, a), floorRadius), gb=max(recordRadius(A, B, C, b), floorRadius);
+  uint n=uint(clamp(ceil(abs(log(gb/ga))/log(8./7.)), 1., 64.));
+  float previous=a;
+  for (uint i=1u; i<=n; ++i) {
+    float t=i==n ? b : clamp(inverse(a, b, ga*pow(gb/ga, float(i)/float(n))), previous, b);
+    if (t>previous) {
+      push(previous, t, max(recordRadius(A, B, C, previous), recordRadius(A, B, C, t)));
+      previous=t;
+    }
+  }
+}
+void unimodal(float a, float b) {
+  if (uint(C.z)==KIND_FAN) {   // radius extremum: Q1 t^2 + 2(Q0-Q2) t - Q1 = 0
+    vec2 r; uint n=roots(vec3(-B.z, 2*(B.y-B.w), B.z), r);
+    for (uint i=0u; i<n; ++i) if (r[i]>a && r[i]<b) { monotone(a, r[i]); monotone(r[i], b); return; }
+  }
+  monotone(a, b);
+}
+void main() {
+  record=gl_GlobalInvocationID.x;
+  if (record>=min(counters[0], recordCapacity)) return;
+  A=records[3u*record]; B=records[3u*record+1u]; C=records[3u*record+2u];
+  if (uint(C.z)==KIND_LINE) { monotone(C.x, C.y); return; }
+  float a=2*atan(C.x), b=2*atan(C.y);
+  uint n=uint(clamp(ceil((b-a)/(3.14159265/8)), 1., 16.));
+  float previous=C.x;
+  for (uint i=1u; i<=n; ++i) {
+    float t=i==n ? C.y : tan(.5*mix(a, b, float(i)/float(n)));
+    unimodal(previous, t); previous=t;
+  }
+}

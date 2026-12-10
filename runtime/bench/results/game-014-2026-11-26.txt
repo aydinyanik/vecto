@@ -1,0 +1,12 @@
+GAME-014: vecto_runtime_bench on the merged tree (rewrite/cpp-skia e78252d3 merged into
+game/014-curve-follow), same machine as baseline-2026-11-26.txt. Every existing row's checksum
+equals the committed baseline (sample.* rows) and after-game-061-2026-11-26.txt (the named
+rows), on clang-cl. The new sample tail_follow (a five-Bone Curve Follow tail, 371 render
+vertices) adds one row; its checksum is the same with clang-cl and MSVC cl.
+
+clang-cl 22.1.8, --runs 31
+row                                 target_us  median_us     p10_us     p90_us     max_us  checksum
+sample.tail_follow                          -     121.46     120.57     123.35     127.84  d5cb48a3f83d7e2f
+
+MSVC cl 19.51.36252, --quick
+sample.tail_follow                          -     157.30     157.17     177.73     190.57  d5cb48a3f83d7e2f

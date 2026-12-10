@@ -1,0 +1,12 @@
+{
+  "effect.item.video_denoise.apply_to": "Image cleans the visible picture. Key Only cleans the matte-analysis image for the next enabled Delta Keyer in this effect scope, retaining the original colour input. An invalid pair leaves colour unchanged. Steps when animated.",
+  "effect.item.video_denoise.strength": "Noise reduction amount, in percent. Zero preserves the input exactly and skips denoise processing. Supports spatial Fields.",
+  "effect.item.video_denoise.chroma_strength": "Colour-noise reduction relative to Strength, in percent. Strong colour boundaries remain protected. Supports spatial Fields.",
+  "effect.item.video_denoise.detail": "Protects fine edges and texture from smoothing, in percent. Does not sharpen or restore rejected noise. Supports spatial Fields.",
+  "effect.item.video_denoise.quality": "Fast, Balanced and Best set the GPU motion-estimation budget. All tiers validate the adjacent timeline frames; held or overlapping decoded frames cannot count as independent observations. Steps when animated.",
+  "effect.item.video_denoise.show_difference": "Replaces the output with a black-and-white mask of how much each pixel changed. Black means unchanged; brighter means more noise removed. Also shows on Key Only denoisers. Steps when animated.",
+  "effect.item.video_denoise.auto_gain": "Brightens the difference mask relative to its average change so subtle denoising is visible. Off shows the true change, which is usually very dark. Only affects Show Difference. Steps when animated.",
+  "AddVideoDenoise": "Adds nondestructive GPU video denoising. Place it before Delta Keyer to clean the picture or only its matte-analysis input.",
+  "PairVideoDenoise": "Inserts a Delta Keyer immediately after each selected unpaired denoiser in the same effect scope, in one undoable action. Existing valid pairs are retained.",
+  "VideoDenoiseStatus": "Shows local Delta Keyer pairing and evaluated temporal availability. Missing, held, overlapping or incompletely identified inputs use spatial fallback. Pending duplicate-frame analysis remains provisional. Move this effect before earlier temporal effects for reliable neighbours."
+}

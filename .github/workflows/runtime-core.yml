@@ -1,0 +1,89 @@
+# Vecto character runtime core: builds the standalone runtime (core, solver, rig, tools,
+# tests, benchmark) on every desktop compiler, runs every runtime test (among them the
+# counting-allocator test, vecto_runtime.allocation, and the threads and sleep tests), and
+# runs the core benchmark in its quick mode. The benchmark has no pass mark: it prints its
+# table and checksums and uploads its JSON, so timings and result bits can be compared
+# between commits (GAME-061, docs/plans/game-character-runtime.md section 8).
+name: runtime-core
+
+on:
+  push:
+    paths:
+      - "runtime/**"
+      - ".github/workflows/runtime-core.yml"
+  pull_request:
+    paths:
+      - "runtime/**"
+      - ".github/workflows/runtime-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-clang-cl
+            os: windows-2022
+            cmake_args: -DCMAKE_CXX_COMPILER=clang-cl
+          - name: windows-msvc-cl
+            os: windows-2022
+            cmake_args: -DCMAKE_CXX_COMPILER=cl
+          - name: linux-gcc
+            os: ubuntu-22.04
+            cmake_args: -DCMAKE_CXX_COMPILER=g++
+          - name: linux-clang
+            os: ubuntu-22.04
+            cmake_args: -DCMAKE_CXX_COMPILER=clang++
+          - name: linux-arm64-gcc
+            os: ubuntu-22.04-arm
+            cmake_args: -DCMAKE_CXX_COMPILER=g++
+          - name: macos-arm64
+            os: macos-14
+            cmake_args: ""
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Ninja
+        uses: seanmiddleditch/gha-setup-ninja@3b1f8f94a2f8254bd26914c4ab9474d4f0015f67 # v6
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-4}")"
+          cmake -S runtime -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+          cmake --build build --parallel "$jobs"
+
+      - name: Runtime tests (allocation, threads, sleep, conformance and the rest)
+        shell: bash
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Core benchmark (quick)
+        shell: bash
+        run: |
+          set -euo pipefail
+          build/bench/vecto_runtime_bench runtime/samples --quick --json "bench-${{ matrix.name }}.json"
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-bench-${{ matrix.name }}
+          path: bench-${{ matrix.name }}.json
