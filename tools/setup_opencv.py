@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import platform
 import shutil
@@ -123,6 +124,16 @@ def acquire(offline):
         return destination / members[0].name.split("/")[0]
 
 
+def remove_local_paths(summary):
+    """Drop this computer's folders from the build summary that OpenCV compiles into the library."""
+    lines = summary.read_text(encoding="utf-8").splitlines(keepends=True)
+    local = [str(path) for path in (Path.home(), ROOT, CACHE)]
+    local = [path.replace("\\", "/").lower() for path in local]
+    kept = [line for line in lines
+            if not any(path in re.sub(r"\\+", "/", line).lower() for path in local)]
+    summary.write_text("".join(kept), encoding="utf-8")
+
+
 def build(prefix, offline):
     guard_prefix(prefix)
     if LINUX:
@@ -141,6 +152,7 @@ def build(prefix, offline):
         "-T", "v145,version=14.51.36231", "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded", "-DBUILD_WITH_STATIC_CRT=ON"]
     subprocess.run(["cmake", "-S", str(source), "-B", str(directory), *generator,
                     *(f"-D{k}={v}" for k, v in options.items())], check=True)
+    remove_local_paths(directory / "modules/core/version_string.inc")
     jobs = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", str(os.cpu_count() or 1))
     if not jobs.isdecimal() or int(jobs) < 1:
         raise ValueError("CMAKE_BUILD_PARALLEL_LEVEL must be positive")
