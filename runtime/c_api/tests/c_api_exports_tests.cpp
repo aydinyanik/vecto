@@ -66,6 +66,10 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: vecto_runtime_c_api_exports_tests <vecto_runtime.h> <c_api_c_tests.c>\n");
     return 2;
   }
+  // This call also keeps the library loaded: Ubuntu links with --as-needed, which drops a
+  // shared library no code refers to, and then no name below resolves.
+  VR_CHECK(vrt_library_version() == VRT_VERSION);
+
   const std::set<std::string> declared = declared_functions(vecto_runtime::test::read_text(argv[1]));
   VR_CHECK(declared.size() >= 79);
   std::printf("%zu functions declared\n", declared.size());

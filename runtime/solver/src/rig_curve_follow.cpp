@@ -2,6 +2,8 @@
 // (GAME-014); tests/rig_curve_follow_dump.cpp holds the numbers bit for bit.
 #include "vecto/core/rig_curve_follow.hpp"
 
+#include "vecto/core/portable_math.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -17,7 +19,9 @@ Point sub(Point a, Point b) noexcept { return {a.x - b.x, a.y - b.y}; }
 Point mul(Point a, double s) noexcept { return {a.x * s, a.y * s}; }
 // Vecto's build contracted a.x * b.x + a.y * b.y into one multiply-add.
 double dot(Point a, Point b) noexcept { return std::fma(a.x, b.x, a.y * b.y); }
-double length(Point a) noexcept { return std::hypot(a.x, a.y); }
+// Not std::hypot: the C libraries round it differently. This gives the same bits as the
+// Windows library Vecto's reference numbers came from.
+double length(Point a) noexcept { return portable::length(a.x, a.y); }
 Point unit(Point a, Point fallback) noexcept {
   const double l = length(a);
   return l > kEpsilon ? mul(a, 1 / l) : fallback;

@@ -59,7 +59,7 @@ jobs:
             cmake_args: -DCMAKE_CXX_COMPILER=g++
 
           - name: macos-universal
-            os: macos-14
+            os: macos-15
             platform: macos
             cmake_args: >-
               "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
@@ -82,7 +82,7 @@ jobs:
               -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-24
 
           - name: ios-arm64
-            os: macos-14
+            os: macos-15
             platform: ios
             cmake_args: >-
               -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_SYSTEM_PROCESSOR=arm64
