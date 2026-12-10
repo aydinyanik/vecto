@@ -12,6 +12,8 @@
 
 #include "json_corrections.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
@@ -108,7 +110,7 @@ class Reader final {
     }
     const char* begin = value.text.data();
     const char* end = begin + value.text.size();
-    const auto result = std::from_chars(begin, end, out, std::chars_format::general);
+    const auto result = parse_decimal(begin, end, out);
     if (result.ec != std::errc() || result.ptr != end) {
       return fail(value, where + " is out of the 32-bit float range");
     }

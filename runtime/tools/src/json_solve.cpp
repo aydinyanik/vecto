@@ -13,6 +13,8 @@
 
 #include "json_solve.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <initializer_list>
@@ -88,7 +90,7 @@ bool parse(const Value& value, const std::string& where, double& out, Problem& p
   }
   const char* begin = value.text.data();
   const char* end = begin + value.text.size();
-  const auto result = std::from_chars(begin, end, out, std::chars_format::general);
+  const auto result = parse_decimal(begin, end, out);
   if (result.ec != std::errc() || result.ptr != end) {
     return fail(problem, value, where + " is out of the 64-bit float range");
   }
@@ -101,7 +103,7 @@ bool parse(const Value& value, const std::string& where, float& out, Problem& pr
   }
   const char* begin = value.text.data();
   const char* end = begin + value.text.size();
-  const auto result = std::from_chars(begin, end, out, std::chars_format::general);
+  const auto result = parse_decimal(begin, end, out);
   if (result.ec != std::errc() || result.ptr != end) {
     return fail(problem, value, where + " is out of the 32-bit float range");
   }

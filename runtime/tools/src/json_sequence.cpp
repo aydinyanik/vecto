@@ -6,6 +6,8 @@
 
 #include "json_sequence.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include <charconv>
 #include <system_error>
 
@@ -37,7 +39,7 @@ bool parse_number(const Value& value, const std::string& where, float& out, Prob
   }
   const char* begin = value.text.data();
   const char* end = begin + value.text.size();
-  const auto result = std::from_chars(begin, end, out, std::chars_format::general);
+  const auto result = parse_decimal(begin, end, out);
   if (result.ec != std::errc() || result.ptr != end) {
     return fail(problem, value, where + " is out of the 32-bit float range");
   }

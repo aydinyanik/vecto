@@ -2,6 +2,8 @@
 
 #include "conformance_solve.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -34,7 +36,7 @@ bool number_of(const json::Value& value, double& out, std::string& error) {
   }
   const char* begin = value.text.data();
   const char* end = begin + value.text.size();
-  const auto result = std::from_chars(begin, end, out);
+  const auto result = parse_decimal(begin, end, out);
   if (result.ec != std::errc() || result.ptr != end || !std::isfinite(out)) {
     error = where(value) + ": the number is out of range";
     return false;

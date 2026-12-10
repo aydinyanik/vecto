@@ -14,6 +14,15 @@ namespace vecto_runtime::tools::json {
 enum class Type { null, boolean, number, string, array, object };
 
 struct Value {
+  // Defined in json_value.cpp, where Value is complete: Clang with libstdc++ cannot
+  // generate them here, because `members` holds pairs of the type being defined.
+  Value();
+  ~Value();
+  Value(const Value&);
+  Value(Value&&) noexcept;
+  Value& operator=(const Value&);
+  Value& operator=(Value&&) noexcept;
+
   Type type = Type::null;
   bool boolean = false;
   std::string text;  // number text or decoded string

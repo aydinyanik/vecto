@@ -2,6 +2,8 @@
 
 #include "vchar_shapes.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include "vecto_runtime/clip_bounds.hpp"
 #include "vecto_runtime_tools/character_data.hpp"
 
@@ -20,7 +22,7 @@ std::string number(double value) {
 }
 
 bool parse(std::string_view text, double& out) {
-  const auto result = std::from_chars(text.data(), text.data() + text.size(), out);
+  const auto result = parse_decimal(text.data(), text.data() + text.size(), out);
   return result.ec == std::errc() && result.ptr == text.data() + text.size();
 }
 

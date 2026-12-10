@@ -3,6 +3,8 @@
 
 #include "vchar_indices.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include "vecto_runtime/instance.hpp"
 #include "vecto_runtime_tools/character_data.hpp"
 
@@ -24,7 +26,7 @@ int pose_indices(const std::string& path, std::string_view action_name, std::str
     return 1;
   }
   double frame = 0;
-  const auto parsed = std::from_chars(frame_text.data(), frame_text.data() + frame_text.size(), frame);
+  const auto parsed = parse_decimal(frame_text.data(), frame_text.data() + frame_text.size(), frame);
   if (parsed.ec != std::errc() || parsed.ptr != frame_text.data() + frame_text.size()) {
     std::fprintf(stderr, "vchar: frame must be a number: %s\n", std::string(frame_text).c_str());
     return 1;

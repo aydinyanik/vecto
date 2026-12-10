@@ -6,6 +6,7 @@
 //   vecto_runtime_c_api_obj_compare <sample.obj> <vchar output>
 
 #include "../../tests/check.hpp"
+#include "../../tools/include/vecto_runtime_tools/number_text.hpp"
 
 #include <charconv>
 #include <cstring>
@@ -23,7 +24,7 @@ struct Draw {
 };
 
 bool parse_float(const std::string& text, float& out) {
-  const auto result = std::from_chars(text.data(), text.data() + text.size(), out);
+  const auto result = vecto_runtime::tools::parse_decimal(text.data(), text.data() + text.size(), out);
   return result.ec == std::errc() && result.ptr == text.data() + text.size();
 }
 

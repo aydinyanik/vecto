@@ -4,6 +4,8 @@
 
 #include "constraint_json.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include "vecto_runtime/constraint_format.hpp"
 #include "vecto_runtime/constraint_stateful.hpp"  // GAME-021
 #include "vecto_runtime/controls_format.hpp"  // GAME-022
@@ -74,7 +76,7 @@ class Reader final {
     }
     const char* begin = value.text.data();
     const char* end = begin + value.text.size();
-    const auto result = std::from_chars(begin, end, out, std::chars_format::general);
+    const auto result = parse_decimal(begin, end, out);
     if (result.ec != std::errc() || result.ptr != end) {
       return fail(value, where + " is out of the 32-bit float range");
     }

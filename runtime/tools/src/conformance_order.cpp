@@ -2,6 +2,8 @@
 
 #include "conformance_order.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include "vecto_runtime/mesh_order.hpp"
 
 #include <charconv>
@@ -43,7 +45,7 @@ bool index_of(const json::Value& value, std::uint32_t& out, std::string& error) 
 bool number_of(const json::Value& value, double& out, std::string& error) {
   const char* begin = value.text.data();
   const char* end = begin + value.text.size();
-  const auto result = value.type == json::Type::number ? std::from_chars(begin, end, out)
+  const auto result = value.type == json::Type::number ? parse_decimal(begin, end, out)
                                                         : std::from_chars_result{begin, std::errc::invalid_argument};
   if (result.ec != std::errc() || result.ptr != end || !std::isfinite(out)) {
     error = where(value) + ": an In Front value is expected";

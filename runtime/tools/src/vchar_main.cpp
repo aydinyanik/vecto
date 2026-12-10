@@ -4,6 +4,8 @@
 #include "vecto_runtime_tools/character_data.hpp"
 #include "vecto_runtime_tools/conformance.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include "vchar_indices.hpp"  // GAME-012
 #include "vchar_shapes.hpp"   // GAME-034
 
@@ -126,7 +128,7 @@ int pose(const std::string& path, std::string_view action_name, std::string_view
     return report(error);
   }
   double frame = 0;
-  const auto parsed = std::from_chars(frame_text.data(), frame_text.data() + frame_text.size(), frame);
+  const auto parsed = tools::parse_decimal(frame_text.data(), frame_text.data() + frame_text.size(), frame);
   if (parsed.ec != std::errc() || parsed.ptr != frame_text.data() + frame_text.size()) {
     return report("frame must be a number: " + std::string(frame_text));
   }

@@ -1,5 +1,7 @@
 #include "vecto_runtime_tools/conformance.hpp"
 
+#include "vecto_runtime_tools/number_text.hpp"
+
 #include "conformance_mesh.hpp"  // GAME-010
 #include "conformance_solve.hpp"  // GAME-011
 #include "conformance_order.hpp"  // GAME-012
@@ -46,7 +48,7 @@ bool number_of(const json::Value& value, double& out, std::string& error) {
   }
   const char* begin = value.text.data();
   const char* end = begin + value.text.size();
-  const auto result = std::from_chars(begin, end, out);
+  const auto result = parse_decimal(begin, end, out);
   if (result.ec != std::errc() || result.ptr != end || !std::isfinite(out)) {
     error = where(value) + ": the number " + value.text + " is out of range";
     return false;
