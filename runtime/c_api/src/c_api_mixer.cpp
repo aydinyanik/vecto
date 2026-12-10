@@ -11,7 +11,7 @@ namespace {
 using vecto_runtime::kNone;
 using vecto_runtime::Mixer;
 
-bool finite(double value) noexcept {
+bool is_finite(double value) noexcept {
   return std::isfinite(value);
 }
 
@@ -22,7 +22,7 @@ bool action_or_none(const vrt_instance& instance, std::uint32_t action) noexcept
 
 // A mix time: VRT_TABLE_MIX or a finite time of 0 or more.
 bool mix_time(double mix) noexcept {
-  return mix == VRT_TABLE_MIX || (finite(mix) && mix >= 0.0);
+  return mix == VRT_TABLE_MIX || (is_finite(mix) && mix >= 0.0);
 }
 
 }  // namespace
@@ -53,7 +53,7 @@ vrt_result VRT_CALL vrt_mixer_clear_track(vrt_instance* instance, uint32_t track
   constexpr const char* kFunction = "vrt_mixer_clear_track";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE_INDEX(track, VRT_MAX_TRACKS, kFunction, "track");
-  VRT_REQUIRE(finite(mix) && mix >= 0.0, kFunction, "mix must be a time of 0 or more");
+  VRT_REQUIRE(is_finite(mix) && mix >= 0.0, kFunction, "mix must be a time of 0 or more");
   instance->core.mixer().clear_track(track, mix);
   return VRT_OK;
 }
@@ -68,7 +68,7 @@ vrt_result VRT_CALL vrt_mixer_set_track(vrt_instance* instance, uint32_t track, 
   constexpr const char* kFunction = "vrt_mixer_set_track";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE_INDEX(track, VRT_MAX_TRACKS, kFunction, "track");
-  VRT_REQUIRE(finite(value), kFunction, "value is not finite");
+  VRT_REQUIRE(is_finite(value), kFunction, "value is not finite");
   Mixer& mixer = instance->core.mixer();
   switch (setting) {
     case VRT_TRACK_WEIGHT:
@@ -111,7 +111,7 @@ vrt_result VRT_CALL vrt_mixer_get_track(const vrt_instance* instance, uint32_t t
 
 vrt_result VRT_CALL vrt_mixer_set_default_mix(vrt_instance* instance, double seconds) {
   VRT_REQUIRE(instance != nullptr, "vrt_mixer_set_default_mix", "instance is NULL");
-  VRT_REQUIRE(finite(seconds) && seconds >= 0.0, "vrt_mixer_set_default_mix", "seconds must be 0 or more");
+  VRT_REQUIRE(is_finite(seconds) && seconds >= 0.0, "vrt_mixer_set_default_mix", "seconds must be 0 or more");
   instance->core.mixer().set_default_mix(seconds);
   return VRT_OK;
 }
@@ -128,7 +128,7 @@ vrt_result VRT_CALL vrt_mixer_set_mix(vrt_instance* instance, uint32_t from, uin
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE(action_or_none(*instance, from) && action_or_none(*instance, to), kFunction,
               "action index out of range");
-  VRT_REQUIRE(finite(seconds), kFunction, "seconds is not finite");
+  VRT_REQUIRE(is_finite(seconds), kFunction, "seconds is not finite");
   instance->core.mixer().set_mix(from, to, seconds);
   return VRT_OK;
 }
@@ -148,7 +148,7 @@ vrt_result VRT_CALL vrt_mixer_set_driven(vrt_instance* instance, const vrt_drive
   VRT_REQUIRE(layers != nullptr || count == 0, kFunction, "layers is NULL");
   for (std::uint32_t index = 0; index < count; ++index) {
     VRT_REQUIRE(action_or_none(*instance, layers[index].action), kFunction, "a layer's action is out of range");
-    VRT_REQUIRE(finite(layers[index].time) && finite(layers[index].weight), kFunction,
+    VRT_REQUIRE(is_finite(layers[index].time) && is_finite(layers[index].weight), kFunction,
                 "a layer's time or weight is not finite");
   }
   // resize() keeps the capacity: no allocation once the largest count was seen.
@@ -180,7 +180,7 @@ vrt_result VRT_CALL vrt_mixer_get_state(const vrt_instance* instance, int32_t* a
 
 vrt_result VRT_CALL vrt_mixer_set_event_threshold(vrt_instance* instance, double threshold) {
   VRT_REQUIRE(instance != nullptr, "vrt_mixer_set_event_threshold", "instance is NULL");
-  VRT_REQUIRE(finite(threshold), "vrt_mixer_set_event_threshold", "threshold is not finite");
+  VRT_REQUIRE(is_finite(threshold), "vrt_mixer_set_event_threshold", "threshold is not finite");
   instance->core.mixer().set_event_threshold(threshold);
   return VRT_OK;
 }

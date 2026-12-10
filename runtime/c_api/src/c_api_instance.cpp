@@ -12,7 +12,7 @@ using vecto_runtime::Character;
 using vecto_runtime::Deformation;
 using vecto_runtime::kNone;
 
-bool finite(double value) noexcept {
+bool is_finite(double value) noexcept {
   return std::isfinite(value);
 }
 
@@ -119,7 +119,7 @@ vrt_result VRT_CALL vrt_instance_get_action(const vrt_instance* instance, uint32
 
 vrt_result VRT_CALL vrt_instance_set_time(vrt_instance* instance, double seconds) {
   VRT_REQUIRE(instance != nullptr, "vrt_instance_set_time", "instance is NULL");
-  VRT_REQUIRE(finite(seconds), "vrt_instance_set_time", "seconds is not finite");
+  VRT_REQUIRE(is_finite(seconds), "vrt_instance_set_time", "seconds is not finite");
   instance->core.set_time(seconds);
   return VRT_OK;
 }
@@ -135,7 +135,7 @@ vrt_result VRT_CALL vrt_instance_get_time(const vrt_instance* instance, double* 
 
 vrt_result VRT_CALL vrt_instance_set_frame(vrt_instance* instance, double frame) {
   VRT_REQUIRE(instance != nullptr, "vrt_instance_set_frame", "instance is NULL");
-  VRT_REQUIRE(finite(frame), "vrt_instance_set_frame", "frame is not finite");
+  VRT_REQUIRE(is_finite(frame), "vrt_instance_set_frame", "frame is not finite");
   instance->core.set_frame(frame);
   return VRT_OK;
 }
@@ -148,7 +148,7 @@ vrt_result VRT_CALL vrt_instance_get_frame(const vrt_instance* instance, double*
 
 vrt_result VRT_CALL vrt_instance_set_speed(vrt_instance* instance, double speed) {
   VRT_REQUIRE(instance != nullptr, "vrt_instance_set_speed", "instance is NULL");
-  VRT_REQUIRE(finite(speed), "vrt_instance_set_speed", "speed is not finite");
+  VRT_REQUIRE(is_finite(speed), "vrt_instance_set_speed", "speed is not finite");
   instance->speed = speed;
   return VRT_OK;
 }
@@ -161,7 +161,7 @@ vrt_result VRT_CALL vrt_instance_get_speed(const vrt_instance* instance, double*
 
 vrt_result VRT_CALL vrt_instance_advance(vrt_instance* instance, double seconds) {
   VRT_REQUIRE(instance != nullptr, "vrt_instance_advance", "instance is NULL");
-  VRT_REQUIRE(finite(seconds), "vrt_instance_advance", "seconds is not finite");
+  VRT_REQUIRE(is_finite(seconds), "vrt_instance_advance", "seconds is not finite");
   const double scaled = seconds * instance->speed;
   if (instance->core.mixer().active()) {
     instance->core.mixer().advance(scaled);
@@ -176,7 +176,7 @@ vrt_result VRT_CALL vrt_instance_set_target(vrt_instance* instance, uint32_t nod
   constexpr const char* kFunction = "vrt_instance_set_target";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE_INDEX(node, instance->owner->core.node_count(), kFunction, "node");
-  VRT_REQUIRE(finite(x) && finite(y), kFunction, "x or y is not finite");
+  VRT_REQUIRE(is_finite(x) && is_finite(y), kFunction, "x or y is not finite");
   (void)instance->core.set_target(node_name(*instance, node), x, y);
   return VRT_OK;
 }
@@ -185,7 +185,7 @@ vrt_result VRT_CALL vrt_instance_set_target_rotation(vrt_instance* instance, uin
   constexpr const char* kFunction = "vrt_instance_set_target_rotation";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE_INDEX(node, instance->owner->core.node_count(), kFunction, "node");
-  VRT_REQUIRE(finite(degrees), kFunction, "degrees is not finite");
+  VRT_REQUIRE(is_finite(degrees), kFunction, "degrees is not finite");
   (void)instance->core.set_target_rotation(node_name(*instance, node), degrees);
   return VRT_OK;
 }
@@ -208,7 +208,7 @@ vrt_result VRT_CALL vrt_instance_set_control(vrt_instance* instance, uint32_t co
   constexpr const char* kFunction = "vrt_instance_set_control";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE_INDEX(control, instance->owner->core.control_count(), kFunction, "control");
-  VRT_REQUIRE(finite(x), kFunction, "x is not finite");
+  VRT_REQUIRE(is_finite(x), kFunction, "x is not finite");
   (void)instance->core.set_control(control_name(*instance, control), x);
   return VRT_OK;
 }
@@ -217,7 +217,7 @@ vrt_result VRT_CALL vrt_instance_set_control_2d(vrt_instance* instance, uint32_t
   constexpr const char* kFunction = "vrt_instance_set_control_2d";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
   VRT_REQUIRE_INDEX(control, instance->owner->core.control_count(), kFunction, "control");
-  VRT_REQUIRE(finite(x) && finite(y), kFunction, "x or y is not finite");
+  VRT_REQUIRE(is_finite(x) && is_finite(y), kFunction, "x or y is not finite");
   (void)instance->core.set_control(control_name(*instance, control), x, y);
   return VRT_OK;
 }
@@ -308,7 +308,7 @@ vrt_result VRT_CALL vrt_secondary_set_placement(vrt_instance* instance, const vr
   constexpr const char* kFunction = "vrt_secondary_set_placement";
   VRT_REQUIRE(instance != nullptr && placement != nullptr, kFunction, "instance or placement is NULL");
   const vrt_transform& p = *placement;
-  VRT_REQUIRE(finite(p.a) && finite(p.b) && finite(p.c) && finite(p.d) && finite(p.tx) && finite(p.ty), kFunction,
+  VRT_REQUIRE(is_finite(p.a) && is_finite(p.b) && is_finite(p.c) && is_finite(p.d) && is_finite(p.tx) && is_finite(p.ty), kFunction,
               "a value is not finite");
   instance->core.secondary_motion().set_placement(p.a, p.b, p.c, p.d, p.tx, p.ty);
   return VRT_OK;
@@ -322,7 +322,7 @@ vrt_result VRT_CALL vrt_secondary_reset(vrt_instance* instance) {
 
 vrt_result VRT_CALL vrt_secondary_advance(vrt_instance* instance, double seconds) {
   VRT_REQUIRE(instance != nullptr, "vrt_secondary_advance", "instance is NULL");
-  VRT_REQUIRE(finite(seconds), "vrt_secondary_advance", "seconds is not finite");
+  VRT_REQUIRE(is_finite(seconds), "vrt_secondary_advance", "seconds is not finite");
   instance->core.secondary_motion().advance(seconds);
   return VRT_OK;
 }
@@ -330,7 +330,7 @@ vrt_result VRT_CALL vrt_secondary_advance(vrt_instance* instance, double seconds
 vrt_result VRT_CALL vrt_secondary_set(vrt_instance* instance, uint32_t setting, double value) {
   constexpr const char* kFunction = "vrt_secondary_set";
   VRT_REQUIRE(instance != nullptr, kFunction, "instance is NULL");
-  VRT_REQUIRE(finite(value), kFunction, "value is not finite");
+  VRT_REQUIRE(is_finite(value), kFunction, "value is not finite");
   vecto_runtime::SecondaryMotion& motion = instance->core.secondary_motion();
   switch (setting) {
     case VRT_SECONDARY_PREROLL:
