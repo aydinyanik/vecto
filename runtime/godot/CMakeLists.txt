@@ -37,6 +37,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(godot_cpp)
 
+# The threaded web build links with shared memory, which needs every object compiled with
+# atomics. godot-cpp passes the flag only to targets that link it, so set it here for the
+# runtime libraries added below as well.
+if(EMSCRIPTEN AND GODOTCPP_THREADS)
+    add_compile_options(-pthread)
+endif()
+
 # --- runtime core and tool library -------------------------------------------------
 # The extension poses characters with vecto_runtime_core. The JSON form (.vchar.json)
 # is read with vecto_runtime_tools, the same reader `vchar` uses. JSON is a debugging

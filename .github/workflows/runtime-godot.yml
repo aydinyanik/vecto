@@ -176,7 +176,9 @@ jobs:
           set -euo pipefail
           readelf="$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           for library in stage/bin/*.so; do
-            "$readelf" --dyn-syms "$library" | grep -q ' vecto_character_library_init$'
+            # Not grep -q: it stops reading at the match, and pipefail then reports
+            # readelf's broken pipe as a failure.
+            "$readelf" --dyn-syms "$library" | grep ' vecto_character_library_init$'
           done
 
       - name: Link-check Web side modules
@@ -241,9 +243,9 @@ jobs:
           # vchar for the host (its float parsing needs a newer macOS than the extension's
           # 10.13 target, so it is configured separately without the target).
           cmake -S runtime -B build/vchar -G Ninja -DCMAKE_BUILD_TYPE=Release -DVECTO_RUNTIME_BUILD_TESTS=OFF \
-            ${{ matrix.platform == 'windows' && '-DCMAKE_CXX_COMPILER=clang-cl' || '' }}
+            ${{ matrix.platform == 'windows' && '-DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl' || '' }}
           cmake --build build/vchar --target vchar
-          vchar="$(ls build/vchar/tools/vchar build/vchar/tools/vchar.exe 2> /dev/null | head -n 1)"
+          vchar="build/vchar/tools/vchar${{ matrix.platform == 'windows' && '.exe' || '' }}"
           if [ "${{ matrix.platform }}" = windows ]; then python=python; else python=python3; fi
           # Imports the sample character (the script handles Godot's known crash on exit
           # from the first editor run that registers an extension, and checks that the

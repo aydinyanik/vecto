@@ -34,7 +34,7 @@ jobs:
         include:
           - name: windows-clang-cl
             os: windows-2022
-            cmake_args: -DCMAKE_CXX_COMPILER=clang-cl
+            cmake_args: -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl
           - name: windows-msvc-cl
             os: windows-2022
             cmake_args: -DCMAKE_CXX_COMPILER=cl
