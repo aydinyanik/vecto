@@ -125,7 +125,7 @@ class Model final {
     if (input) check(api_, api_->SessionGetInputName(session_, index, allocator, &raw));
     else check(api_, api_->SessionGetOutputName(session_, index, allocator, &raw));
     std::string name(raw);
-    (void)api_->AllocatorFree(allocator, raw);
+    check(api_, api_->AllocatorFree(allocator, raw));
     return name;
   }
 

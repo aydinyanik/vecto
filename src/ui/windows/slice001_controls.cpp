@@ -488,7 +488,8 @@ QString TransformAttributesControls::short_coordinate_label(const QString& full)
 void TransformAttributesControls::fit_coordinate_labels() {
   // A field's minimum is its label, a 64 px text area and its trailing buttons; three full labels with graph
   // buttons are wider than the default inspector (they pushed the third column past its edge). Re-decided only
-  // when the viewport's width, the shown fields, their trailing buttons or the rows' place change.
+  // when the viewport's width, the shown fields, their trailing buttons, a solved value's width or the
+  // rows' place change.
   auto* coordinates = coordinate_count_ ? fields_[0].control->parentWidget() : nullptr;
   if (!coordinates || !coordinates->layout() || !widget()) return;
   const int left = fields_[0].control->mapTo(widget(), QPoint(0, 0)).x();
@@ -497,6 +498,7 @@ void TransformAttributesControls::fit_coordinate_labels() {
     const auto* line = dynamic_cast<const vecto::ui::NumericLineEdit*>(fields_[i].control->editor()->findChild<QLineEdit*>());
     signature = signature * 131 + (fields_[i].control->isVisibleTo(this) ? 1 : 0) + (line && line->trailingWidget() ? 2 : 0) +
                 (line && line->auxiliaryWidget() ? 4 : 0) + 8 * std::size_t(std::max(0, fields_[i].control->editor()->height()));
+    signature = signature * 131 + std::size_t(std::max(0, fields_[i].control->editor()->property("minimumTextArea").toInt()));
   }
   if (signature == coordinate_labels_signature_) return;
   coordinate_labels_signature_ = signature;

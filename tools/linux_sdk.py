@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path(os.environ.get("VECTO_SDK_CACHE", ROOT.parent / ".vecto-sdk-cache-linux-x64"))
 
 
+# Distributed libraries must not contain the builder's folders (asserts, __FILE__).
+NEUTRAL_CACHE = "/vecto-sdk"
+PATH_MAP = f"-ffile-prefix-map={CACHE}={NEUTRAL_CACHE}"
+
+
 def require_linux():
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         raise RuntimeError("This SDK recipe requires Linux x86-64")

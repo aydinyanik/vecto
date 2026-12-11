@@ -9,6 +9,7 @@
 #include <filament/MaterialInstance.h>
 #include <filament/Texture.h>
 #include <filament/TextureSampler.h>
+#include <math/mat4.h>
 #include <math/vec3.h>
 #include <math/vec4.h>
 #include <algorithm>
@@ -204,8 +205,8 @@ struct Materials::State final {
       pool[row]=math::float4{program.pool[row*4],program.pool[row*4+1],program.pool[row*4+2],program.pool[row*4+3]};
     instance.setParameter("shaderPool",pool.data(),pool.size());
     // Filament world is the path tracer's: document = (x, -y, -z) * 100 (solid/render/scene.hpp).
-    instance.setParameter("documentFromWorld",math::mat4f{math::float4{100,0,0,0},math::float4{0,-100,0,0},
-        math::float4{0,0,-100,0},math::float4{0,0,0,1}});
+    instance.setParameter("documentFromWorld",math::mat4f(math::float4{100,0,0,0},math::float4{0,-100,0,0},
+        math::float4{0,0,-100,0},math::float4{0,0,0,1}));
     // Object Info Location and Clone Info (5.3) until the caller names the object
     // (Materials::object): the origin, outside any Cloner.
     const float origin[3]{0,0,0};

@@ -40,7 +40,12 @@ def main() -> int:
         environment["CARGO_BUILD_JOBS"] = str(args.jobs)
     environment.update({"CARGO_HOME": str(cargo_home), "RUSTUP_HOME": str(rustup_home),
                         "CARGO_TARGET_DIR": str(args.target_dir.resolve()),
-                        "RUSTFLAGS": "-C target-feature=+crt-static"})
+                        # Encoded flags survive spaces in folder names. The remaps keep the
+                        # builder's folders out of the panic messages in the library.
+                        "CARGO_ENCODED_RUSTFLAGS": "\x1f".join((
+                            "-C", "target-feature=+crt-static",
+                            f"--remap-path-prefix={sdk}=/vecto-sdk",
+                            f"--remap-path-prefix={root}=/vecto"))})
     version = subprocess.run(["rustc", "+1.88.0", "--version"], cwd=root, env=environment,
                              check=True, capture_output=True, text=True).stdout.strip()
     if not version.startswith("rustc 1.88.0 "):

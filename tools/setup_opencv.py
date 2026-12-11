@@ -11,6 +11,7 @@ import tarfile
 import urllib.request
 
 from build_parallelism import msbuild_arguments
+import linux_sdk
 from linux_sdk import digest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +76,8 @@ def build_options(prefix):
                     "ZLIB_LIBRARY": zlib_paths()[0].as_posix(), "ZLIB_INCLUDE_DIR": (ZLIB_ROOT / "include").as_posix(),
                     "CMAKE_FIND_USE_PACKAGE_REGISTRY": "OFF",
                     "CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY": "OFF"})
+    if LINUX:
+        options.update({"CMAKE_C_FLAGS": linux_sdk.PATH_MAP, "CMAKE_CXX_FLAGS": linux_sdk.PATH_MAP})
     return options
 
 
@@ -153,6 +156,10 @@ def build(prefix, offline):
     subprocess.run(["cmake", "-S", str(source), "-B", str(directory), *generator,
                     *(f"-D{k}={v}" for k, v in options.items())], check=True)
     remove_local_paths(directory / "modules/core/version_string.inc")
+    if LINUX:
+        # Core searches these folders for sample data, which Vecto never uses.
+        data_paths = directory / "opencv_data_config.hpp"
+        data_paths.write_text(data_paths.read_text().replace(str(CACHE), linux_sdk.NEUTRAL_CACHE))
     jobs = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", str(os.cpu_count() or 1))
     if not jobs.isdecimal() or int(jobs) < 1:
         raise ValueError("CMAKE_BUILD_PARALLEL_LEVEL must be positive")

@@ -1129,14 +1129,14 @@ src/application/trail_property_edit.inc
 src/application/transform_prefix_common_properties.inc
 src/application/transform_prefix_property_edit.inc
 src/application/video_retime_property_edit.inc
+src/application/video_color.hpp
+src/application/video_host_frame.hpp
 
 [renderer]
 src/renderer/gltf/
 src/renderer/
 src/solid/render/
 include/vecto/application/color_sampling.hpp
-src/application/video_color.hpp
-src/application/video_host_frame.hpp
 src/application/video_vulkan_frame.hpp
 
 [top]

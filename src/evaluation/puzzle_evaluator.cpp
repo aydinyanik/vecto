@@ -48,6 +48,7 @@ std::vector<Uuid> active_references(const PuzzleIntent& puzzle) {
 
 CanonicalPath rectangle_path(Rect rect) {
   CanonicalPath path;
+  path.elements.reserve(5);
   path.elements.push_back({PathVerb::move, {Point{rect.x, rect.y}}});
   path.elements.push_back({PathVerb::line, {Point{rect.x + rect.width, rect.y}}});
   path.elements.push_back({PathVerb::line, {Point{rect.x + rect.width, rect.y + rect.height}}});

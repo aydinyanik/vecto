@@ -217,7 +217,11 @@
         for(std::size_t i=0;i<mesh.triangles.size();++i) {
           const auto& tri=mesh.triangles[i];const auto a=predicted(tri[0]),b=predicted(tri[1]),c=predicted(tri[2]);
           const double area=.5*((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
-          if(area>std::max(state.areas[i].rest*.25,state.areas[i].current*.99))return false;
+          // A compressed cell may lose 1% per step down to the floor. Without the floor,
+          // steady pressure shrinks it until float rounding turns it inside out.
+          const double current=state.areas[i].current,floor=state.areas[i].rest*.01;
+          const double shrunk=std::min(current*.99,std::max(floor,current));
+          if(area>std::max(state.areas[i].rest*.25,shrunk))return false;
         }
         return true;
       };

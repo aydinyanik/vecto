@@ -49,8 +49,9 @@ std::filesystem::path bundled_library() {
       return adjacent;
     }
   }
-  // Standalone model tests and development tools use the same pinned build.
-  return VECTO_ZINT_LIBRARY;
+  // Standalone model tests and development tools use the same pinned build. The path is
+  // absolute or relative to the build folder, which holds these executables.
+  return executable.parent_path() / VECTO_ZINT_LIBRARY;
 }
 }
 

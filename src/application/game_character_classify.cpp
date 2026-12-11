@@ -89,23 +89,22 @@ std::optional<GameCharacterVerdict> game_character_baked_tag(const Document& doc
   if (!tag.enabled || core::constraint_kind_is_chain(tag.kind)) return std::nullopt;
   const auto tags = game_character_baked_tags(document, owner);
   if (std::ranges::find(tags, tag.id) == tags.end()) return std::nullopt;
-  GameCharacterVerdict verdict;
-  verdict.feature = std::string(baked_kind_name(tag.kind));
-  if (moved_by_chain(document, owner)) {
-    verdict.status = Status::refused;
-    verdict.reason = "A chain moves this object, so keys sampled from this tag would fight it. Move the tag to a "
-                     "Group above the chain, or exclude it.";
-    return verdict;
-  }
   using enum ObjectConstraintKind;
-  if (tag.kind == track || tag.kind == stabilize || tag.kind == landmark)
-    verdict.reason = "Reads footage; sampled into keys in every Action. In a game it no longer follows the footage.";
-  else if (tag.kind == attach)
-    verdict.reason = "Sampled into keys in every Action. In a game it no longer follows its target.";
-  else
-    verdict.reason = "Sampled into keys in every Action with the footage or Attach tag on this object, which bake "
-                     "together. In a game it no longer reacts.";
-  return verdict;
+  auto status = Status::baked;
+  std::string_view reason;
+  if (moved_by_chain(document, owner)) {
+    status = Status::refused;
+    reason = "A chain moves this object, so keys sampled from this tag would fight it. Move the tag to a "
+             "Group above the chain, or exclude it.";
+  } else if (tag.kind == track || tag.kind == stabilize || tag.kind == landmark) {
+    reason = "Reads footage; sampled into keys in every Action. In a game it no longer follows the footage.";
+  } else if (tag.kind == attach) {
+    reason = "Sampled into keys in every Action. In a game it no longer follows its target.";
+  } else {
+    reason = "Sampled into keys in every Action with the footage or Attach tag on this object, which bake "
+             "together. In a game it no longer reacts.";
+  }
+  return GameCharacterVerdict{status, std::string(baked_kind_name(tag.kind)), std::string(reason)};
 }
 
 bool game_character_baked_tag_track(const Document& document, const core::AnimationTrack& track) {

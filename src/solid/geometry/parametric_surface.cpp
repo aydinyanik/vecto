@@ -195,9 +195,11 @@ std::uint32_t Builder::variant(const Corner& corner) {
     if (existing.u == corner.u && existing.v == corner.v) return *link;
     link = &existing.next;
   }
-  *link = static_cast<std::uint32_t>(variants_.size());
+  // push_back can move variants_, which link may point into.
+  const auto index = static_cast<std::uint32_t>(variants_.size());
+  *link = index;
   variants_.push_back({corner.position, no_variant, corner.u, corner.v});
-  return *link;
+  return index;
 }
 
 bool Builder::triangle(Corner a, Corner b, Corner c, bool orient_from_normals) {

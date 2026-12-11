@@ -115,6 +115,17 @@ QString drop_solved_addresses(core::EditorServices& editor, std::vector<core::An
 
 namespace {
 constexpr const char* kOwnDecimals = "solvedOwnDecimals";
+// The line edit's frame and inner margins around its text.
+constexpr int kTextInset = 6;
+// What the field's minimum width needs besides its label, text and trailing button: the gap before that button and
+// the line edit's own inset in the field.
+constexpr int kFieldInset = 10;
+// The text area the field's minimum width keeps free for its value (ScrubbableDoubleSpinBox::minimumSizeHint).
+void keep_text_area(ui::ScrubbableDoubleSpinBox& field, int width) {
+  if (field.property("minimumTextArea").toInt() == width) return;
+  field.setProperty("minimumTextArea", width);
+  field.updateGeometry();
+}
 // A solved field's value with as many of its own decimals as fit the text area between its label and its trailing
 // button (the line edit's margins) as laid out now.
 void fit_solved_decimals(ui::ScrubbableDoubleSpinBox& field) {
@@ -124,10 +135,17 @@ void fit_solved_decimals(ui::ScrubbableDoubleSpinBox& field) {
   const auto value = solved.isValid() ? std::optional{solved.toDouble()} : std::nullopt;
   const auto* line = field.findChild<QLineEdit*>();
   const auto margins = line ? line->textMargins() : QMargins{};
-  const int room = line ? line->width() - margins.left() - margins.right() - 6 : 0;
+  const int room = line ? line->width() - margins.left() - margins.right() - kTextInset : 0;
   // Zero decimals would turn a fractional field into an integer field that
   // rounds its value, so only a field that is integer already reaches it.
   const int fewest = std::min(1, own.toInt());
+  // A read-only value cannot be scrolled into view, so the field never gets narrower than the value with its fewest
+  // decimals and its unit, whatever the width of the interface font.
+  if (line) {
+    field.setDecimals(fewest);
+    set_numeric_mixed(field, !value, value);
+    keep_text_area(field, line->fontMetrics().horizontalAdvance(line->text()) + kTextInset + kFieldInset);
+  }
   for (int shown = own.toInt(); shown >= fewest; --shown) {
     field.setDecimals(shown);
     set_numeric_mixed(field, !value, value);
@@ -154,6 +172,7 @@ void show_solved_number(ui::ScrubbableDoubleSpinBox& field, const SolvedFieldSta
   if (!solved.solved) {
     if (!own.isValid()) return;
     field.setProperty(kOwnDecimals, QVariant{});
+    keep_text_area(field, 0);
     field.setDecimals(own.toInt());
     set_numeric_mixed(field, field.property("vectoMixed").toBool(), field.value());  // the panel's value, re-shown
     return;

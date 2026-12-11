@@ -17,6 +17,7 @@
 #include "include/core/SkBitmap.h"
 #include "include/core/SkColor.h"
 #include "include/core/SkData.h"
+#include "include/core/SkGraphics.h"
 #include "include/core/SkImage.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkMatrix.h"
@@ -726,6 +727,14 @@ void apply_material_paint(const core::EvaluatedAppearanceLayer& layer,
 }  // namespace vecto::renderer::detail
 
 namespace vecto::renderer {
+namespace {
+// Skia picks its CPU raster code (AVX2, F16C) only when asked. Without this a baseline
+// x86-64 Skia keeps its SSE2 fallback: slower, and its F16 conversion turns NaN and Inf
+// into finite numbers, which hides defects from NaN Cleanup. It runs before main() because
+// Skia replaces function tables that raster threads read; those tables have constant
+// initializers, so static initialization order does not matter.
+[[maybe_unused]] const bool skia_cpu_code_selected = (SkGraphics::Init(), true);
+}  // namespace
 sk_sp<SkImage> working_raster_image(const SkPixmap& pixels) {
   // D3D12 Ganesh cannot sample RGBA_F32 as a native color texture and may select
   // RGBA8. Quantize explicitly to the supported F16 working format before upload.

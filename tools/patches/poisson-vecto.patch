@@ -1,0 +1,47 @@
+--- a/RegularTree.inl
++++ b/RegularTree.inl
+@@ -238,3 +238,3 @@
+ 	{
+-		int c , d;
++		int c = 0 , d;
+ 		for( int i=0 ; i<(1<<Dim) ; i++ )
+--- a/FEMTree.LevelSet.3D.inl
++++ b/FEMTree.LevelSet.3D.inl
+@@ -608,3 +608,3 @@
+ 				{
+-					int d , off[Dim] , _d , _off[Dim-1];
++					int d , off[Dim] = {} , _d , _off[Dim-1] = {};
+ 					Point< int , Dim > p;
+@@ -889,3 +889,3 @@
+ 			{
+-				Real squareValues[ HyperCube::Cube< Dim-1 >::template ElementNum< 0 >() ];
++				Real squareValues[ HyperCube::Cube< Dim-1 >::template ElementNum< 0 >() ] = {};
+ 				ConstPointSupportKey< UIntPack< FEMSignature< FEMSigs >::Degree ... > >& neighborKey = neighborKeys[ thread ];
+@@ -979,3 +979,3 @@
+ 			{
+-				Real squareValues[ HyperCube::Cube< Dim-1 >::template ElementNum< 0 >() ];
++				Real squareValues[ HyperCube::Cube< Dim-1 >::template ElementNum< 0 >() ] = {};
+ 				TreeNode* leaf = tree._sNodes.treeNodes[i];
+@@ -1708,3 +1708,3 @@
+ 		Point< Real , Dim > s;
+-		Real start , width;
++		Real start = 0 , width;
+ 		tree._startAndWidth( node , s , width );
+--- a/FEMTree.h
++++ b/FEMTree.h
+@@ -546,3 +546,3 @@
+ 			Pointer( Data ) newData = NewPointer< Data >( newNodeCount );
+-			memset( newData , 0 , sizeof(Data)*newNodeCount );
++			if( newNodeCount<=PTRDIFF_MAX/sizeof(Data) ) memset( newData , 0 , sizeof(Data)*newNodeCount );
+ 			for( size_t i=0 ; i<newNodeCount ; i++ ) if( oldNodeIndices[i]>=0 && oldNodeIndices[i]<(node_index_type)_sz ) newData[i] = _data[ oldNodeIndices[i] ];
+--- a/MultiThreading.h
++++ b/MultiThreading.h
+@@ -146,7 +146,7 @@
+ #endif // _OPENMP
+ 			else if( pType==ParallelType::ASYNC )
+ 			{
+-				static std::vector< std::future< void > > futures;
++				static std::vector< std::future< void > > &futures = *new std::vector< std::future< void > >();
+ 				futures.resize( numThreads-1 );
+ 				for( unsigned int t=1 ; t<numThreads ; t++ ) futures[t-1] = std::async( std::launch::async , ThreadFunction , t );
+ 				ThreadFunction( 0 );

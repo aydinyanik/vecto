@@ -171,7 +171,17 @@ if(MSVC)
   set(_solid_nvcc_host -ccbin "${_solid_cuda_host}/bin/Hostx64/x64" -Xcompiler=/Zc:__cplusplus)
   message(STATUS "3D path tracer CUDA host compiler: ${_solid_cuda_host}")
 endif()
-set(_solid_nvcc_includes -DGLM_FORCE_CTOR_INIT "-I${VECTO_SOLID_SDK}/optix/include" "-I${_solid_openpbr}" "-I${VECTO_SOLID_SDK}/glm"
+# OpenPBR's and GLM's asserts store __FILE__ in the kernels, which ship with the application.
+# The kernel commands run in the build folder, so relative folders keep its path out.
+cmake_path(RELATIVE_PATH _solid_openpbr BASE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+  OUTPUT_VARIABLE _solid_openpbr_include)
+set(_solid_glm "${VECTO_SOLID_SDK}/glm")
+cmake_path(RELATIVE_PATH _solid_glm BASE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+  OUTPUT_VARIABLE _solid_glm_include)
+if(NOT _solid_glm_include)  # another drive
+  set(_solid_glm_include "${_solid_glm}")
+endif()
+set(_solid_nvcc_includes -DGLM_FORCE_CTOR_INIT "-I${VECTO_SOLID_SDK}/optix/include" "-I${_solid_openpbr_include}" "-I${_solid_glm_include}"
   "-I${CMAKE_SOURCE_DIR}/include" "-I${CMAKE_SOURCE_DIR}/src")
 add_custom_command(OUTPUT "${_solid_openpbr}/.ready"
   COMMAND "${VECTO_PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/prepare_openpbr_cuda.py"

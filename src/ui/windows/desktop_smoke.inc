@@ -849,7 +849,7 @@
         "Slice 004 smoke mode").ok, "slice004 outer Boolean mode and transform");
   }
 
-  // Ands one setup step into the lifecycle contract and names it when it fails.
+  // Adds one setup step to the lifecycle contract and names it when it fails.
   void require_lifecycle(bool ok, const char* reason) {
     if (!ok) std::fprintf(stderr, "lifecycle contract failed: %s\n", reason);
     lifecycle_contract_passed_ &= ok;

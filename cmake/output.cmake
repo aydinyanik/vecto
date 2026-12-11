@@ -88,6 +88,7 @@ include(cmake/editorial.cmake)
   vecto_deploy_image_io(vecto-preview-worker)
   add_dependencies(Vecto vecto-preview-worker)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_property(TARGET vecto-preview-worker PROPERTY INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
     install(TARGETS vecto-preview-worker RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
   endif()
   # Depth (AI) runs its model here, so GPU inference libraries never load into Vecto.

@@ -50,6 +50,9 @@ int main(int argc, char** argv) {
   vecto::core::set_cmyk_converter_factory(vecto::ui::windows::make_desktop_cmyk_converter_factory());
   auto application_owner = vecto::ui::windows::motion_path_evidence_application(argc, argv);
   auto& application = *application_owner;
+#ifdef __linux__
+  vecto::ui::windows::install_interface_font();
+#endif
   // Windows' "fade or slide menus" setting makes Qt roll menus, combo popups and tooltips
   // in with a software animation: the frame and shadow appear before the content. Popups
   // open immediately, as on Linux.

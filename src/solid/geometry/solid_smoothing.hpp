@@ -121,8 +121,17 @@ inline void smooth_normals(Mesh& mesh,core::SolidSmoothing mode,double smoothing
         }
         mesh.normals.push_back(normalized(sum));
       }
+      const auto shared=mesh.normals[normal_index];
       for (const auto member:group) {
-        const auto corner=corners[member];index(mesh.normal_triangles[corner.face],corner.corner)=normal_index;
+        const auto corner=corners[member];
+        auto corner_index=normal_index;
+        // Each neighbour in a chain is within the angle, but its ends can differ by far more,
+        // and area weights let the large faces decide. A face the shared normal points behind
+        // would shade as if lit from inside, so it keeps its own normal.
+        if (dot({shared.x,shared.y,shared.z},faces[corner.face].unit)<=1e-3) {
+          corner_index=std::uint32_t(mesh.normals.size());mesh.normals.push_back(normalized(faces[corner.face].unit));
+        }
+        index(mesh.normal_triangles[corner.face],corner.corner)=corner_index;
       }
     }
   }

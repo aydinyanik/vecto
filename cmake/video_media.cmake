@@ -2,8 +2,11 @@
 if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
   add_library(vecto_video_media STATIC src/application/video_media.cpp
     src/application/recording_input_media.cpp src/application/image_sequence_media.cpp src/application/image_sequence_store.cpp src/application/image_sequence_detect.cpp src/application/video_media_import.cpp
-    src/application/editorial_audio_media.cpp src/application/editorial_audio_decoder.cpp src/application/external_video_input.cpp src/application/video_analysis_frame.cpp src/application/video_host_color.cpp
+    src/application/editorial_audio_media.cpp src/application/editorial_audio_decoder.cpp src/application/external_video_input.cpp src/application/video_analysis_frame.cpp
     src/application/video_reverse_window.cpp src/application/video_decode_route.cpp src/application/video_frame_memory.cpp src/application/video_frame_memo.cpp)
+  # The renderer recognizes VideoHostFrame without linking the codecs. Its type
+  # information belongs to this file, so the file lives in the library both link.
+  target_sources(vecto_application PRIVATE src/application/video_host_color.cpp)
   target_compile_features(vecto_video_media PUBLIC cxx_std_20)
   target_include_directories(vecto_video_media PRIVATE "${VECTO_FFMPEG_ROOT}/include")
   target_link_libraries(vecto_video_media PUBLIC vecto::application vecto::image_io vecto_video_runtime

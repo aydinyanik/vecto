@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import subprocess
 import tarfile
 import urllib.request
 
@@ -21,6 +22,9 @@ PREFIX = CACHE / "installed/poisson" / LANE
 RECEIPT = "vecto-poisson-sdk.json"
 # The library's own headers; its image codecs and command-line programs are left out.
 HEADER_SUFFIXES = (".h", ".inl")
+# Gives values to locals GCC proves can be read before they are set, and never destroys the
+# thread list: a solve still running while Vecto quits would use it after its destruction.
+PATCH = ROOT / "tools/patches/poisson-vecto.patch"
 
 
 def file_stamp(path):
@@ -54,6 +58,8 @@ def check(prefix=PREFIX, quick=False):
     data = json.loads((prefix / RECEIPT).read_text())
     if data["lock"] != LOCK or data["platform"] != PLATFORM:
         raise RuntimeError("Poisson SDK provenance differs from its receipt")
+    if data.get("patch_sha256") != digest(PATCH):
+        raise RuntimeError("Poisson header patch changed; run tools/setup_poisson.py --build")
     if quick:
         if data.get("file_stamps") != stamps(prefix):
             raise RuntimeError("Poisson SDK files changed; run tools/setup_poisson.py --check")
@@ -99,11 +105,15 @@ def build(prefix, offline):
     for header in sorted((source / "Src").iterdir()):
         if header.is_file() and header.suffix in HEADER_SUFFIXES:
             shutil.copy2(header, include / header.name)
+    # git is the one patch tool every platform has; the ceiling keeps it from treating the
+    # folder as part of a surrounding repository, where it would skip the files.
+    subprocess.run(["git", "apply", "--ignore-whitespace", "-p1", str(PATCH)], cwd=include, check=True,
+                   env={**os.environ, "GIT_CEILING_DIRECTORIES": str(include.parent)})
     licenses = prefix / "licenses/poisson"
     licenses.mkdir(parents=True)
     shutil.copy2(source / "LICENSE", licenses / "LICENSE")
-    (prefix / RECEIPT).write_text(json.dumps({"lock": LOCK, "platform": PLATFORM,
-        "files": inventory(prefix)}, indent=2) + "\n")
+    receipt = {"lock": LOCK, "platform": PLATFORM, "files": inventory(prefix), "patch_sha256": digest(PATCH)}
+    (prefix / RECEIPT).write_text(json.dumps(receipt, indent=2) + "\n")
     check(prefix)
 
 

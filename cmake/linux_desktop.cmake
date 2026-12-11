@@ -39,7 +39,8 @@ add_executable(Vecto
   src/ui/windows/font_manager_dialogs.cpp
   src/ui/windows/font_manager_service.cpp
   src/ui/linux/font_manager_settings_linux.cpp
-  src/ui/linux/font_manager_platform_linux.cpp)
+  src/ui/linux/font_manager_platform_linux.cpp
+  src/ui/linux/interface_font.cpp)
 target_link_libraries(Vecto PRIVATE vecto_product_presenter vecto_skia_renderer)
 target_include_directories(Vecto PRIVATE include src "${VECTO_SKIA_ROOT}")
 target_compile_features(Vecto PRIVATE cxx_std_20)
@@ -49,7 +50,10 @@ target_link_libraries(Vecto PRIVATE vecto::color vecto::application vecto::qt_bo
   Vulkan::Vulkan X11::X11 X11::xcb X11::xcb_randr PkgConfig::VECTO_FONTCONFIG ${CMAKE_DL_LIBS})
 qt_add_resources(Vecto vecto_brand
   PREFIX "/vecto" BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/app"
-  FILES assets/app/brand/vecto-icon.png)
+  FILES assets/app/brand/vecto-icon.png
+    assets/app/fonts/selawik/selawk.ttf
+    assets/app/fonts/selawik/selawksb.ttf
+    assets/app/fonts/selawik/selawkb.ttf)
 configure_file(
   "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/vecto.desktop.in"
   "${CMAKE_CURRENT_BINARY_DIR}/vecto.desktop"

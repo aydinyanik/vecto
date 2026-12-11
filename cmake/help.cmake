@@ -57,7 +57,8 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-tool-$<CONFIG>.json" CONT
 }
 ")
 if(UNIX AND NOT APPLE)
-  install(DIRECTORY "${_help_output}/" DESTINATION "${CMAKE_INSTALL_DATADIR}/vecto/help")
+  install(DIRECTORY "${_help_output}/" DESTINATION "${CMAKE_INSTALL_DATADIR}/vecto/help"
+    PATTERN "__pycache__" EXCLUDE)
 else()
   install(DIRECTORY "${_help_output}/" DESTINATION "help")
 endif()

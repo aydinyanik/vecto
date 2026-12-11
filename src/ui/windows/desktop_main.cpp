@@ -1,6 +1,9 @@
 #include "desktop_window.hpp"
 #include "crash_notice.hpp"
 #include "../desktop/document_backup_service.hpp"
+#ifdef __linux__
+#include "../linux/interface_font.hpp"
+#endif
 #include "vecto/application/document_backups.hpp"
 
 #include <QtCore/QFileInfo>

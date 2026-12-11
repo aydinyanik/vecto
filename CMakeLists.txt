@@ -16,7 +16,7 @@ foreach(_vecto_lang IN ITEMS C CXX)
   endif()
 endforeach()
 
-project(Vecto VERSION 0.1.0 LANGUAGES CXX)
+project(Vecto VERSION 0.1.1 LANGUAGES CXX)
 
 # Declared before any include: test and benchmark targets outside cmake/tests check it.
 option(BUILD_TESTING "Build the tests and benchmarks" ON)
@@ -39,6 +39,19 @@ include(cmake/windows_clang_tuning.cmake)
 if(DEFINED ENV{VECTO_SDK_CACHE})
   file(TO_CMAKE_PATH "$ENV{VECTO_SDK_CACHE}" _vecto_sdk_cache)
   set(ENV{VECTO_SDK_CACHE} "${_vecto_sdk_cache}")
+endif()
+
+# Release binaries are distributed: keep the builder's folders out of assert texts.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # Not the whole source tree: some tests find their fixtures through __FILE__.
+  foreach(_vecto_folder IN ITEMS src include vendor external out)
+    add_compile_options(
+      "$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-ffile-prefix-map=${CMAKE_SOURCE_DIR}/${_vecto_folder}=/vecto/${_vecto_folder}>")
+  endforeach()
+  if(DEFINED _vecto_sdk_cache)
+    add_compile_options(
+      "$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-ffile-prefix-map=${_vecto_sdk_cache}=/vecto-sdk>")
+  endif()
 endif()
 
 option(VECTO_ENABLE_DESKTOP "Discover and build the Qt/Skia desktop boundary when its closure is ready" ON)

@@ -204,7 +204,9 @@ QSize ScrubbableDoubleSpinBox::minimumSizeHint() const {
   auto size = QDoubleSpinBox::minimumSizeHint();
   if (scrub_range_) size.setWidth(std::max(fontMetrics().horizontalAdvance(textFromValue(scrubMinimum())),
       fontMetrics().horizontalAdvance(textFromValue(scrubMaximum()))) + 24);
-  size.setWidth(std::max(size.width(), numeric_editor_->labelHitWidth() + 64 + numeric_editor_->trailingWidth()));
+  // A field whose text must stay readable in full (a solved, read-only value) asks for more than the usual text area.
+  const int text_area = std::max(64, property("minimumTextArea").toInt());
+  size.setWidth(std::max(size.width(), numeric_editor_->labelHitWidth() + text_area + numeric_editor_->trailingWidth()));
   size.setHeight(std::max(size.height(), 34));
   return size;
 }

@@ -396,6 +396,9 @@ sk_sp<SkImage> SkiaPlaybackCache::find(const std::string& key, const core::Playb
           SkSurfaces::RenderTarget(context_, skgpu::Budgeted::kNo, pixmap.info(), 0, kTopLeft_GrSurfaceOrigin, nullptr) :
           sk_sp<SkSurface>{};
       image = target && write_banded(*target->getCanvas(), pixmap) ? target->makeImageSnapshot() : nullptr;
+      // The retained image takes over this room. Holding both charged the frame twice, so one that
+      // just fitted was refused or pushed out another valid frame.
+      upload.reset();
     }
     if (image) {
       const auto kind = key == frame.key(core::PlaybackCacheKind::frame, cache.view(frame)) ?

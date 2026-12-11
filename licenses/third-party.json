@@ -736,6 +736,16 @@
     ]
   },
   {
+    "id": "selawik",
+    "name": "Selawik (interface font on Linux)",
+    "version": "1.01",
+    "license": "OFL-1.1",
+    "homepage": "https://github.com/microsoft/Selawik",
+    "files": [
+      "third-party/selawik/LICENSE.txt"
+    ]
+  },
+  {
     "id": "cuda",
     "name": "NVIDIA CUDA Toolkit (headers and compiled device code)",
     "version": "13.0",

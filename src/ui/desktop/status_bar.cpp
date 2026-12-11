@@ -10,6 +10,7 @@
 #include "../windows/visible_timer.hpp"
 #include "vecto/core/editor_services.hpp"
 #include "vecto/core/published_frame.hpp"
+#include "vecto/core/session_commands.hpp"
 #include "vecto/core/evaluation_commands.hpp"
 #include "vecto/core/gpu_memory_pressure.hpp"
 #include "vecto/core/timeline_commands.hpp"

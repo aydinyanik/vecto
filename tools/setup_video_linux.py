@@ -48,13 +48,15 @@ def main():
         env = os.environ.copy()
         env["PATH"] = str(prefix / "bin") + os.pathsep + env.get("PATH", "")
         env["PKG_CONFIG_PATH"] = str(prefix / "lib/pkgconfig")
+        # CMake seeds its flags from these; the Release type still adds -O3.
+        env["CFLAGS"] = env["CXXFLAGS"] = sdk.PATH_MAP
 
         def run(command, directory):
             subprocess.run(list(map(str, command)), cwd=directory, env=env, check=True)
 
         nasm = BUILD / "nasm"
         nasm.mkdir(parents=True, exist_ok=True)
-        run([acquired["nasm"] / "configure", "--prefix=" + str(prefix)], nasm)
+        run([acquired["nasm"] / "configure", "--prefix=" + str(prefix), "CFLAGS=-O2 " + sdk.PATH_MAP], nasm)
         run(["make", "-j", jobs], nasm)
         run(["make", "install"], nasm)
         previous_path = os.environ.get("PATH", "")
@@ -73,7 +75,7 @@ def main():
         if zlib.exists():
             shutil.rmtree(zlib)
         shutil.copytree(acquired["zlib"], zlib)
-        zlib_env = {**env, "CFLAGS": "-O2 -fPIC"}
+        zlib_env = {**env, "CFLAGS": "-O2 -fPIC " + sdk.PATH_MAP}
         subprocess.run(["./configure", "--static", "--prefix=" + str(prefix)], cwd=zlib, env=zlib_env, check=True)
         subprocess.run(["make", "-j", jobs, "install"], cwd=zlib, env=zlib_env, check=True)
         ffmpeg = BUILD / "ffmpeg-patched"
@@ -81,7 +83,8 @@ def main():
         shutil.copytree(acquired["opus"], opus, dirs_exist_ok=True)
         run(["patch", "-p1", "--input", OPUS_PATCH], opus)
         sdk.build(opus, BUILD / "opus-patched", prefix, {"OPUS_BUILD_TESTING": False, "OPUS_BUILD_PROGRAMS": False,
-                                                       "CMAKE_COMPILE_WARNING_AS_ERROR": True})
+                                                       "CMAKE_COMPILE_WARNING_AS_ERROR": True,
+                                                       "CMAKE_C_FLAGS": sdk.PATH_MAP})
         ffmpeg.mkdir(parents=True, exist_ok=True)
         ffmpeg_source = BUILD / "ffmpeg-source"
         shutil.copytree(acquired["ffmpeg"], ffmpeg_source, dirs_exist_ok=True)
@@ -90,10 +93,13 @@ def main():
                    "--extra-ldflags=-Wl,--fatal-warnings", "--fatal-warnings"]
         run(command, ffmpeg)
         policy.audit_configuration(ffmpeg)
+        # The libraries report their configure line and data folder at run time.
+        header = ffmpeg / "config.h"
+        header.write_text(header.read_text().replace(str(sdk.CACHE), sdk.NEUTRAL_CACHE))
         # Feature probes deliberately compile incompatible declarations. Enforce
         # warnings as errors on production compilation, after those probes.
         with (ffmpeg / "ffbuild/config.mak").open("a") as config:
-            config.write("\nCFLAGS += -Werror\nLDFLAGS += -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../lib'\n")
+            config.write(f"\nCFLAGS += -Werror {sdk.PATH_MAP}\nLDFLAGS += -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../lib'\n")
         run(["make", "-j", jobs], ffmpeg)
         run(["make", "install"], ffmpeg)
         licenses = prefix / "licenses"
@@ -132,7 +138,7 @@ def main():
             "can explicitly limit the shared build budget. Build flags and changes are\n"
             "recorded in build-recipe.json; actual codec inventories are in ../codec-policy.json.\n"
             "Shared FFmpeg libraries remain replaceable. No patent clearance is asserted.\n")
-        (source_bundle / "build-recipe.json").write_text(json.dumps({"configure": command, "production_cflags": "-Werror",
+        (source_bundle / "build-recipe.json").write_text(json.dumps({"configure": [part.replace(str(sdk.CACHE), sdk.NEUTRAL_CACHE) for part in command], "production_cflags": "-Werror",
             "source_changes": {"opus": "tools/patches/" + OPUS_PATCH.name, "ffmpeg": "tools/patches/" + FFMPEG_PATCH.name},
             "installed_rpath": "$ORIGIN:$ORIGIN/../lib",
             "production_ldflags": "-Wl,-rpath,'$$ORIGIN:$$ORIGIN/../lib' (in ffbuild/config.mak)",

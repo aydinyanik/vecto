@@ -1088,6 +1088,8 @@ prompt and `image/png` resources at `vecto://<instance>/previews/<job-id>`.
 Credentials stay in private per-user discovery files and never appear in MCP
 instance listings. Linux discovery uses `~/.cache/vecto/automation`, macOS uses
 `~/Library/Caches/vecto/automation`, and Windows uses `%LOCALAPPDATA%/vecto/automation`.
+The Microsoft Store version of Vecto may keep it in
+`%LOCALAPPDATA%/Packages/<package>/LocalCache/Local/vecto/automation`; clients look in both.
 
 The live acceptance runner is `tests/automation_live_test.py`; it requires an
 explicit disposable desktop instance and leaves the final rectangle open.

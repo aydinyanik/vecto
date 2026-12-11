@@ -23,6 +23,16 @@ def discovery_directory() -> Path:
     return base / "vecto" / "automation"
 
 
+def _discovery_directories() -> list[Path]:
+    """The normal directory and, on Windows, the private one of each installed Microsoft Store package:
+    Windows redirects a packaged app's new AppData folders there."""
+    directories = [discovery_directory()]
+    if os.name == "nt":
+        packages = Path(os.environ["LOCALAPPDATA"]) / "Packages"
+        directories += sorted(packages.glob("*Vecto*/LocalCache/Local/vecto/automation"))
+    return directories
+
+
 def _process_alive(pid: int) -> bool:
     if os.name == "nt":
         return True  # Windows has no cheap existence probe; the connect handshake decides there.
@@ -38,7 +48,10 @@ def _process_alive(pid: int) -> bool:
 def instances() -> list[Instance]:
     """List advertised instances whose process still exists; records of ended launches stay on disk but are
     skipped. A connect handshake still determines whether each listed one is live."""
-    directory = discovery_directory()
+    return [instance for directory in _discovery_directories() for instance in _instances_in(directory)]
+
+
+def _instances_in(directory: Path) -> list[Instance]:
     try:
         info = directory.lstat()
     except FileNotFoundError:

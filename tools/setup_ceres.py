@@ -10,6 +10,7 @@ import tarfile
 import urllib.request
 
 from build_parallelism import msbuild_arguments
+import linux_sdk
 from linux_sdk import digest
 import setup_eigen as eigen
 
@@ -69,7 +70,7 @@ def build_options(prefix):
                     "CMAKE_INSTALL_PREFIX": str(prefix), "CMAKE_INSTALL_LIBDIR": "lib",
                     "Eigen3_DIR": str(eigen.PREFIX / "share/eigen3/cmake"),
                     # miniglog: warnings and errors only (no INFO / VLOG chatter on stderr).
-                    "CMAKE_CXX_FLAGS": "-DEIGEN_MPL2_ONLY -DMAX_LOG_LEVEL=-1" if LINUX else
+                    "CMAKE_CXX_FLAGS": "-DEIGEN_MPL2_ONLY -DMAX_LOG_LEVEL=-1 " + linux_sdk.PATH_MAP if LINUX else
                     "/DEIGEN_MPL2_ONLY /DMAX_LOG_LEVEL=-1 /EHsc",
                     "CMAKE_FIND_USE_PACKAGE_REGISTRY": "OFF", "CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY": "OFF"})
     if not LINUX:
