@@ -206,7 +206,8 @@ jobs:
             xcrun libtool -static -o "$extension" \
               "$(ls "build/$target"/lib/libvecto_character.*.a)" \
               "build/$target/runtime/core/libvecto_runtime_core.a" \
-              "build/$target/runtime/solver/libvecto_runtime_solver.a"
+              "build/$target/runtime/solver/libvecto_runtime_solver.a" \
+              "build/$target/runtime/core/rig/libvecto_runtime_rig.a"
             godot_cpp="$(ls "build/$target"/bin/libgodot-cpp.*.a)"
             # Every symbol must resolve inside the two archives and the system libraries,
             # as it will when Godot links them into an exported game.

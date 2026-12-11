@@ -146,6 +146,9 @@ DRAW_ORDER_SAMPLE = RUNTIME / 'samples' / 'draw_order_minimal.vchar.json'
 DRAW_ORDER_PAGE_NAME = 'draw_order_minimal@1x_0.png'
 GOLDEN = HERE / 'test_project' / 'golden'
 GOLDEN_TOLERANCE = 8  # per 8-bit channel: drivers may round edge coverage differently
+# Checks that play a short one-shot action for 10 frames and expect it to still play: at real
+# time a slow machine reaches the end of live_arm's 0.2 s action first.
+STEADY = ['--fixed-fps', '60']
 
 
 def run(command, timeout=300, check=True):
@@ -739,13 +742,13 @@ def main():
     if 'VectoCharacter control check passed' not in output:
         fail('check_controls.gd did not report success')
     # GAME-010: a skinned mesh attachment.
-    _, output = run([godot, '--headless', '--path', project, '--script', 'res://check_mesh.gd'])
+    _, output = run([godot, '--headless', '--path', project, *STEADY, '--script', 'res://check_mesh.gd'])
     print(output.strip())
     check_log(output, 'check_mesh.gd')
     if 'VectoCharacter mesh check passed' not in output:
         fail('check_mesh.gd did not report success')
     # GAME-011: a Live Mesh character (the runtime solves its mesh with runtime/solver).
-    _, output = run([godot, '--headless', '--path', project, '--script', 'res://check_mesh.gd',
+    _, output = run([godot, '--headless', '--path', project, *STEADY, '--script', 'res://check_mesh.gd',
                      '++', 'live_arm', 'poses', '6'])
     print(output.strip())
     check_log(output, 'check_mesh.gd live_arm')
@@ -753,14 +756,14 @@ def main():
         fail('check_mesh.gd did not report success for live_arm')
     # GAME-013: a Corrections character, and a Both character told which data set to draw.
     for name, deformation in CORRECTION_CHECKS:
-        _, output = run([godot, '--headless', '--path', project, '--script', 'res://check_mesh.gd',
+        _, output = run([godot, '--headless', '--path', project, *STEADY, '--script', 'res://check_mesh.gd',
                          '++', name, CORRECTION_ACTION, '6', str(deformation)])
         print(output.strip())
         check_log(output, f'check_mesh.gd {name} deformation {deformation}')
         if f'VectoCharacter mesh check passed: the {name} mesh' not in output:
             fail(f'check_mesh.gd did not report success for {name} with deformation {deformation}')
     # GAME-014: a Curve Follow character (the runtime bends its mesh with runtime/solver).
-    _, output = run([godot, '--headless', '--path', project, '--script', 'res://check_mesh.gd',
+    _, output = run([godot, '--headless', '--path', project, *STEADY, '--script', 'res://check_mesh.gd',
                      '++', 'tail_follow', FOLLOW_ACTION, str(FOLLOW_FRAME)])
     print(output.strip())
     check_log(output, 'check_mesh.gd tail_follow')
@@ -781,7 +784,7 @@ def main():
         fail('check_animation.gd did not report success')
 
     # GAME-033: a sequence attachment.
-    _, output = run([godot, '--headless', '--path', project, '--script', 'res://check_sequence.gd'])
+    _, output = run([godot, '--headless', '--path', project, *STEADY, '--script', 'res://check_sequence.gd'])
     print(output.strip())
     check_log(output, 'check_sequence.gd')
     if 'VectoCharacter sequence check passed' not in output:
