@@ -41,7 +41,7 @@ Vecto combines vector drawing, motion graphics and character animation in one ap
 Vecto is in beta. Expect bugs, and keep copies of important work.
 
 - **Windows:** download the zip from [Releases](https://github.com/aydinyanik/vecto/releases), extract it and start `Vecto.exe`. Vecto is not code-signed yet, so Windows may warn you the first time; the release page explains what to do.
-- **Linux:** build it from source.
+- **Linux:** download the AppImage from [Releases](https://github.com/aydinyanik/vecto/releases), make it executable and start it. Or extract the `.tar.gz` and start `bin/Vecto`. You need glibc 2.39 or newer (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora 40, or newer).
 - **macOS:** there is no version yet.
 
 Found a problem? [Open an issue](https://github.com/aydinyanik/vecto/issues).
