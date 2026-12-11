@@ -232,7 +232,12 @@ jobs:
           curl -fsSLO "$release/SHA512-SUMS.txt"
           grep " ${{ matrix.godot_asset }}\$" SHA512-SUMS.txt > asset.sha512
           if command -v sha512sum > /dev/null; then sha512sum -c asset.sha512; else shasum -a 512 -c asset.sha512; fi
-          unzip -q "${{ matrix.godot_asset }}"
+          # Some Windows runner images have no unzip.
+          if [ "${{ matrix.platform }}" = windows ]; then
+            python -m zipfile -e "${{ matrix.godot_asset }}" .
+          else
+            unzip -q "${{ matrix.godot_asset }}"
+          fi
           cd ..
           godot="$PWD/godot/${{ matrix.godot_binary }}"
           chmod +x "$godot"
