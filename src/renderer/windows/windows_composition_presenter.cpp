@@ -461,7 +461,10 @@ class WindowsCompositionPresenter::Impl final {
     description.BufferCount = kBufferCount;
     description.Scaling = DXGI_SCALING_STRETCH;
     description.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-    description.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
+    // The canvas is always opaque. Premultiplied alpha let DWM show the desktop
+    // through the canvas wherever a driver left alpha at zero (issue #1, hybrid
+    // AMD + NVIDIA laptop), so the compositor ignores the alpha channel.
+    description.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
     description.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
     ComPtr<IDXGISwapChain1> base_chain;
     const HRESULT creation = factory_->CreateSwapChainForComposition(

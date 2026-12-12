@@ -30,9 +30,11 @@ struct VulkanDeviceRegistry {
   std::mutex mutex;
   std::vector<std::pair<GrDirectContext::DirectContextID, VulkanDevices>> entries;
 };
+// Never destroyed: shared contexts are released during static destruction at
+// exit and still unregister here, after a function-local static would be gone.
 inline VulkanDeviceRegistry& vulkan_device_registry() {
-  static VulkanDeviceRegistry registry;
-  return registry;
+  static auto* registry = new VulkanDeviceRegistry;
+  return *registry;
 }
 }  // namespace detail
 

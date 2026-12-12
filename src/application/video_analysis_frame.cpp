@@ -63,8 +63,10 @@ void encode_luma(const LumaTerms& t, const Code* codes, std::uint8_t* out, std::
     out[i] = static_cast<std::uint8_t>(std::lrint(encoded * 255.F));
   }
 }
+// 64 bytes for the alignment, plus room for swscale's vector writers, which pass
+// the end of the last row when the width is not a multiple of their block.
 std::uint8_t* aligned(std::vector<std::uint8_t>& storage, std::size_t bytes) {
-  storage.resize(bytes + 64);
+  storage.resize(bytes + 64 + 256);
   const auto address = reinterpret_cast<std::uintptr_t>(storage.data());
   return storage.data() + (64 - address % 64) % 64;
 }

@@ -10,12 +10,16 @@ import subprocess
 import tarfile
 import urllib.request
 
+import linux_sdk
+
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "dependencies.lock.json").read_text())["qt"]
 CACHE = Path(os.environ.get("VECTO_SDK_CACHE", ROOT.parent / ".vecto-sdk-cache-linux-x64"))
 PREFIX = CACHE / "installed/qt/6.8.4/linux-x64-shared-release"
 BUILD = CACHE / "build/qt/6.8.4/linux-x64-shared-release"
 WAYLAND_BUILD = CACHE / "build/qt/6.8.4/linux-x64-shared-release-qtwayland"
+# Keep the build folder out of shipped libraries (assert __FILE__ strings).
+PATH_FLAGS = ("-DCMAKE_C_FLAGS=" + linux_sdk.PATH_MAP, "-DCMAKE_CXX_FLAGS=" + linux_sdk.PATH_MAP)
 MODULES = ("qtbase", "qtwayland", "LICENSES")
 WAYLAND_PATCHES = tuple(ROOT / "tools/patches" / name for name in (
     "qtwayland-tablet-global-position.patch", "qtwayland-window-cursor.patch",
@@ -79,7 +83,7 @@ def main():
         subprocess.run([str(source / "qtbase/configure"), "-prefix", str(PREFIX),
                         "-opensource", "-confirm-license", "-release", "-shared",
                         "-nomake", "examples", "-nomake", "tests", "--",
-                        "-DCMAKE_INSTALL_LIBDIR=lib"], cwd=BUILD, check=True)
+                        "-DCMAKE_INSTALL_LIBDIR=lib", *PATH_FLAGS], cwd=BUILD, check=True)
         subprocess.run(["cmake", "--build", str(BUILD), "--parallel", jobs], check=True)
         subprocess.run(["cmake", "--install", str(BUILD)], check=True)
     # Native Wayland sessions need the client platform plugin for HDR surfaces.
@@ -93,7 +97,8 @@ def main():
             raise RuntimeError(wayland_patch.name + " neither applies nor is already applied")
     WAYLAND_BUILD.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(PREFIX / "bin/qt-configure-module"), str(source / "qtwayland"),
-                    "--", "-DFEATURE_wayland_server=OFF", "-DFEATURE_wayland_client=ON"],
+                    "--", "-DFEATURE_wayland_server=OFF", "-DFEATURE_wayland_client=ON",
+                    *PATH_FLAGS],
                    cwd=WAYLAND_BUILD, check=True)
     subprocess.run(["cmake", "--build", str(WAYLAND_BUILD), "--parallel", jobs], check=True)
     subprocess.run(["cmake", "--install", str(WAYLAND_BUILD)], check=True)

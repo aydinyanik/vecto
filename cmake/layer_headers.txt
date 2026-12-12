@@ -1229,6 +1229,8 @@ src/application/output_video_process_win.cpp
 src/application/image_sequence_store.hpp
 src/application/recording_pipewire.hpp
 src/application/recording_pipewire.cpp
+src/application/recording_pipewire_api.hpp
+src/application/recording_pipewire_api.cpp
 src/application/recording_encoder.cpp
 src/application/recording_publication.cpp
 src/application/recording_portal_input.hpp

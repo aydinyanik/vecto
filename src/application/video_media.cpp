@@ -264,8 +264,11 @@ class Decoder final {
         external_rgba_to_working(chosen->data[0], chosen->linesize[0], width, height, pixels->half_rgba.data())) {
       stamp(*pixels); return {begin, end, std::move(pixels), std::move(accounting)};
     }
-    std::vector<std::uint8_t> rgba(deep ? 0 : std::size_t(output_width) * output_height * 4);
-    std::vector<std::uint16_t> rgba64(deep ? std::size_t(output_width) * output_height * 4 : 0);
+    // swscale's vector writers pass the end of the last row when the width is not
+    // a multiple of their block (20 bytes at 3771 wide): keep spare room after it.
+    constexpr std::size_t kSwscaleSlack = 256;
+    std::vector<std::uint8_t> rgba(deep ? 0 : std::size_t(output_width) * output_height * 4 + kSwscaleSlack);
+    std::vector<std::uint16_t> rgba64(deep ? std::size_t(output_width) * output_height * 4 + kSwscaleSlack : 0);
     video_.scale = sws_getCachedContext(video_.scale, width, height, static_cast<AVPixelFormat>(chosen->format),
         output_width, output_height, deep ? AV_PIX_FMT_RGBA64 : AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
     if (!video_.scale) throw std::runtime_error("Cannot convert video pixels");

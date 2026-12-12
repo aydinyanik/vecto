@@ -35,6 +35,7 @@ def build(source, directory, prefix, options, *, shared=False, dependencies=()):
         "CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY": False,
         "BUILD_SHARED_LIBS": shared, "BUILD_TESTING": False,
         "CMAKE_BUILD_RPATH_USE_ORIGIN": True,
+        "CMAKE_C_FLAGS": PATH_MAP, "CMAKE_CXX_FLAGS": PATH_MAP,
         "CMAKE_INSTALL_RPATH": ";".join(map(str, ("$ORIGIN", *(p / "lib" for p in dependencies)))),
         **options,
     }

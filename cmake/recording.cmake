@@ -5,14 +5,19 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   pkg_check_modules(VECTO_CAPTURE_PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
   add_library(vecto_recording STATIC src/application/recording_encoder.cpp
     src/application/recording_vulkan.cpp src/application/recording_dma.cpp src/application/recording_convert_spirv.cpp
-    src/application/recording_x11.cpp src/application/recording_pipewire.cpp src/application/recording_portal_input.cpp src/application/recording_publication.cpp src/application/recording_input_x11.cpp)
+    src/application/recording_x11.cpp src/application/recording_pipewire.cpp src/application/recording_pipewire_api.cpp
+    src/application/recording_portal_input.cpp src/application/recording_publication.cpp src/application/recording_input_x11.cpp)
   target_compile_features(vecto_recording PUBLIC cxx_std_20)
   # PipeWire's -pthread changes _REENTRANT; build a matching PCH instead of
   # reusing the plain standard-library donor compiled without that flag.
   target_precompile_headers(vecto_recording PRIVATE <memory> <vector>)
   target_include_directories(vecto_recording PRIVATE "${VECTO_FFMPEG_ROOT}/include")
   target_link_libraries(vecto_recording PUBLIC vecto_video_media
-    PRIVATE PkgConfig::VECTO_CAPTURE_X11 PkgConfig::VECTO_CAPTURE_PIPEWIRE vecto_ffmpeg Vulkan::Vulkan)
+    PRIVATE PkgConfig::VECTO_CAPTURE_X11 vecto_ffmpeg Vulkan::Vulkan ${CMAKE_DL_LIBS})
+  # PipeWire headers only: recording_pipewire_api.cpp loads the library at
+  # runtime, so Vecto starts on systems without PipeWire.
+  target_include_directories(vecto_recording PRIVATE ${VECTO_CAPTURE_PIPEWIRE_INCLUDE_DIRS})
+  target_compile_options(vecto_recording PRIVATE ${VECTO_CAPTURE_PIPEWIRE_CFLAGS_OTHER})
   target_link_libraries(Vecto PRIVATE vecto_recording)
   target_compile_definitions(Vecto PRIVATE VECTO_SCREEN_RECORDING=1)
   if(BUILD_TESTING)

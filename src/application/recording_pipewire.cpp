@@ -2,7 +2,7 @@
 #include "recording_vulkan.hpp"
 #include <cstdlib>
 #include <sys/mman.h>
-#include <pipewire/pipewire.h>
+#include "recording_pipewire_api.hpp"
 #include <spa/param/video/format-utils.h>
 #include <spa/pod/builder.h>
 #include <spa/buffer/meta.h>
@@ -26,20 +26,26 @@ class PipeWireCapture final : public NativeCapture {
       : options_(std::move(options)), stop_(stop) {
     // PipeWire initialization is process-wide and idempotent. The stream and its
     // callbacks are confined to our loop, which is joined before any state dies.
-    pw_init(nullptr, nullptr);
-    loop_ = pw_thread_loop_new("vecto-recording", nullptr);
+    try {
+      (void)pipewire_api();
+    } catch (...) {
+      close(fd);
+      throw;
+    }
+    pipewire_api().init(nullptr, nullptr);
+    loop_ = pipewire_api().thread_loop_new("vecto-recording", nullptr);
     if (!loop_) {
       close(fd);
-      pw_deinit();
+      pipewire_api().deinit();
       throw std::runtime_error("Cannot create the PipeWire capture loop");
     }
     try {
-      context_ = pw_context_new(pw_thread_loop_get_loop(loop_), nullptr, 0);
+      context_ = pipewire_api().context_new(pipewire_api().thread_loop_get_loop(loop_), nullptr, 0);
       if (!context_) {
         close(fd);
         throw std::runtime_error("Cannot create the PipeWire context");
       }
-      core_ = pw_context_connect_fd(context_, fd, nullptr, 0);
+      core_ = pipewire_api().context_connect_fd(context_, fd, nullptr, 0);
       if (!core_) throw std::runtime_error("Cannot connect to the portal's PipeWire remote");
       node_ = node;
       registry_ = pw_core_get_registry(core_, PW_VERSION_REGISTRY, 0);
@@ -68,16 +74,21 @@ class PipeWireCapture final : public NativeCapture {
         }
       };
       pw_registry_add_listener(registry_, &registry_listener_, &registry_events_, this);
-      auto* properties = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video",
-          PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE, "Screen", nullptr);
-      if (!serial.empty()) pw_properties_set(properties, PW_KEY_TARGET_OBJECT, serial.c_str());
-      stream_ = pw_stream_new(core_, "Vecto Screen Recording", properties);
+      const spa_dict_item property_items[] = {
+          SPA_DICT_ITEM_INIT(PW_KEY_MEDIA_TYPE, "Video"),
+          SPA_DICT_ITEM_INIT(PW_KEY_MEDIA_CATEGORY, "Capture"),
+          SPA_DICT_ITEM_INIT(PW_KEY_MEDIA_ROLE, "Screen"),
+      };
+      const spa_dict property_dict = SPA_DICT_INIT_ARRAY(property_items);
+      auto* properties = pipewire_api().properties_new_dict(&property_dict);
+      if (!serial.empty()) pipewire_api().properties_set(properties, PW_KEY_TARGET_OBJECT, serial.c_str());
+      stream_ = pipewire_api().stream_new(core_, "Vecto Screen Recording", properties);
       if (!stream_) throw std::runtime_error("Cannot create the PipeWire capture stream");
       events_.version = PW_VERSION_STREAM_EVENTS;
       events_.state_changed = state_changed;
       events_.param_changed = param_changed;
       events_.process = process;
-      pw_stream_add_listener(stream_, &listener_, &events_, this);
+      pipewire_api().stream_add_listener(stream_, &listener_, &events_, this);
       serial_ = serial;
       if (const auto* forced = std::getenv("VECTO_RECORDING_FORCE_CPU"); forced && std::strcmp(forced, "1") == 0) {
         fallback_reason_ = "CPU capture forced by VECTO_RECORDING_FORCE_CPU=1";
@@ -89,7 +100,7 @@ class PipeWireCapture final : public NativeCapture {
         }
       }
       connect_stream();
-      if (pw_thread_loop_start(loop_) < 0)
+      if (pipewire_api().thread_loop_start(loop_) < 0)
         throw std::runtime_error("Cannot start the PipeWire capture loop");
       started_ = true;
     } catch (...) {
@@ -160,13 +171,13 @@ class PipeWireCapture final : public NativeCapture {
     return source_name_;
   }
   bool use_cpu(const std::string& reason) override {
-    pw_thread_loop_lock(loop_);
+    pipewire_api().thread_loop_lock(loop_);
     if (!gpu_) {
-      pw_thread_loop_unlock(loop_);
+      pipewire_api().thread_loop_unlock(loop_);
       return false;
     }
     try {
-      pw_stream_disconnect(stream_);
+      pipewire_api().stream_disconnect(stream_);
       gpu_.reset();
       {
         std::lock_guard lock(mutex_);
@@ -179,10 +190,10 @@ class PipeWireCapture final : public NativeCapture {
       }
       connect_stream();
     } catch (...) {
-      pw_thread_loop_unlock(loop_);
+      pipewire_api().thread_loop_unlock(loop_);
       throw;
     }
-    pw_thread_loop_unlock(loop_);
+    pipewire_api().thread_loop_unlock(loop_);
     return true;
   }
   void refresh_after(std::chrono::steady_clock::time_point time) override {
@@ -231,7 +242,7 @@ class PipeWireCapture final : public NativeCapture {
         SPA_FORMAT_VIDEO_framerate, SPA_POD_CHOICE_RANGE_Fraction(&rate, &minimum_rate, &maximum_rate))));
     // Never ask PipeWire to map buffers: even a DMA-BUF marked MAPPABLE must
     // stay off the CPU. Only the explicitly selected MemFd path maps below.
-    if (pw_stream_connect(stream_, PW_DIRECTION_INPUT, serial_.empty() ? node_ : PW_ID_ANY,
+    if (pipewire_api().stream_connect(stream_, PW_DIRECTION_INPUT, serial_.empty() ? node_ : PW_ID_ANY,
         PW_STREAM_FLAG_AUTOCONNECT, params.data(), unsigned(params.size())) < 0) {
       throw std::runtime_error("Cannot negotiate the PipeWire capture stream");
     }
@@ -243,14 +254,14 @@ class PipeWireCapture final : public NativeCapture {
     changed_.notify_all();
   }
   void release() noexcept {
-    if (started_) pw_thread_loop_stop(loop_);
-    if (stream_) pw_stream_destroy(stream_);
-    if (source_node_) pw_proxy_destroy(reinterpret_cast<pw_proxy*>(source_node_));
-    if (registry_) pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry_));
-    if (core_) pw_core_disconnect(core_);
-    if (context_) pw_context_destroy(context_);
-    if (loop_) pw_thread_loop_destroy(loop_);
-    pw_deinit();
+    if (started_) pipewire_api().thread_loop_stop(loop_);
+    if (stream_) pipewire_api().stream_destroy(stream_);
+    if (source_node_) pipewire_api().proxy_destroy(reinterpret_cast<pw_proxy*>(source_node_));
+    if (registry_) pipewire_api().proxy_destroy(reinterpret_cast<pw_proxy*>(registry_));
+    if (core_) pipewire_api().core_disconnect(core_);
+    if (context_) pipewire_api().context_destroy(context_);
+    if (loop_) pipewire_api().thread_loop_destroy(loop_);
+    pipewire_api().deinit();
   }
 
   void fail(const char* message) {
@@ -338,12 +349,12 @@ class PipeWireCapture final : public NativeCapture {
                 sizeof(spa_meta_cursor) + sizeof(spa_meta_bitmap) + 256 * 256 * 4,
                 sizeof(spa_meta_cursor) + sizeof(spa_meta_bitmap),
                 sizeof(spa_meta_cursor) + sizeof(spa_meta_bitmap) + 1024 * 1024 * 4))));
-    pw_stream_update_params(self.stream_, params.data(), unsigned(params.size()));
+    pipewire_api().stream_update_params(self.stream_, params.data(), unsigned(params.size()));
   }
 
   static void process(void* data) noexcept {
     auto& self = *static_cast<PipeWireCapture*>(data);
-    auto* buffer = pw_stream_dequeue_buffer(self.stream_);
+    auto* buffer = pipewire_api().stream_dequeue_buffer(self.stream_);
     if (!buffer) return;
     try {
       self.consume(*buffer->buffer);
@@ -351,7 +362,7 @@ class PipeWireCapture final : public NativeCapture {
       if (self.gpu_ && self.dmabuf_) self.request_fallback(error.what());
       else self.fail(error.what());
     }
-    pw_stream_queue_buffer(self.stream_, buffer);
+    pipewire_api().stream_queue_buffer(self.stream_, buffer);
   }
 
   void consume(const spa_buffer& buffer) {
