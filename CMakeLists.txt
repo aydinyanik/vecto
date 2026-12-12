@@ -16,7 +16,7 @@ foreach(_vecto_lang IN ITEMS C CXX)
   endif()
 endforeach()
 
-project(Vecto VERSION 0.1.2 LANGUAGES CXX)
+project(Vecto VERSION 0.1.3 LANGUAGES CXX)
 
 # Declared before any include: test and benchmark targets outside cmake/tests check it.
 option(BUILD_TESTING "Build the tests and benchmarks" ON)
