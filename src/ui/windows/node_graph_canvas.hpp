@@ -76,6 +76,8 @@ class NodeGraphCanvas final : public QGraphicsView {
   std::function<void(const core::Uuid& node, const core::Uuid& item, QPoint)> listItemMenuRequested;
   std::function<void(const core::Uuid& node, const core::Uuid& item, std::size_t index)> listItemMoved;
   std::function<QWidget*(const core::Uuid&)> trackEditor, noiseRemapEditor, rampEditor;
+  // A Data Table card's Source, Column and Key Column editor (DataCellFields).
+  std::function<QWidget*(const core::Uuid&)> dataEditor;
   std::function<core::ActionResult(const core::Uuid&, const core::ScalarNoiseProperties&)> noiseEdit;
   std::function<void(const std::vector<core::PropertyGraphNode>&, const std::vector<GraphConnectionEdit>&)> nodesDropped;
   std::function<void(const std::vector<core::Uuid>&, core::Point, bool)> nodesDuplicated;

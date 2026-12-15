@@ -97,7 +97,7 @@ std::vector<geometry::ExtendCurveSample> RectangleEvaluator::sample_extend_input
   auto& history = *state.history;
   history.image_pixels_ = image_pixels_;
   history.image_trace_cache_ = image_trace_cache_;
-  history.sound_audio_ = sound_audio_;
+  history.sound_audio_ = sound_audio_; history.data_tables_ = data_tables_;
   history.output_fonts_ = output_fonts_;
   history.available_font_families_ = available_font_families_;
   history.font_environment_generation_ = font_environment_generation_;

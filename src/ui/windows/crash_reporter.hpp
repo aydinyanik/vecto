@@ -26,4 +26,9 @@ class CrashReporter final {
   static void finish() noexcept;
 };
 
+// Whether a process with this ID is still running (for records left by ended launches).
+// With `written_ms` (when the record was written, ms since the Unix epoch), a process
+// that started after it reuses the ID and does not count, where the platform tells.
+bool process_running(int pid, long long written_ms = 0);
+
 }  // namespace vecto::ui::windows

@@ -22,6 +22,7 @@ struct ReferenceJobResult {
   ImageLinkJob::Cache pixels;
   ReferenceHealthMap health;
   std::vector<ReferenceMatch> matches;
+  std::vector<core::ReferencePathEdit> data_edits;  // Data Source relinks (not prepared on the worker).
   std::string error, collected_folder;
   bool cancelled{};
 };

@@ -549,11 +549,27 @@
           (edit.id == kTextPathFlipDirection
                ? text_copy.path_binding->flip_direction
                : text_copy.path_binding->deform) = *value;
+        } else if (edit.id == kTextContent) {
+          const auto* value = std::get_if<std::string>(&edit.value);
+          if (!value) return failure("Text requires a string");
+          if (session_.text_edit && session_.text_edit->owner == id)
+            return failure("Finish editing the text on the canvas before changing its Text field");
+          if (!edit_text_content(text_copy, *value)) return failure("Text must be valid UTF-8");
         } else if (edit.id == kTextDrawOrder) {
           const auto* value = std::get_if<std::string>(&edit.value);
           const auto order = value ? parse_generated_draw_order(*value) : std::nullopt;
           if (!order) return failure("Text draw order is invalid");
           text_copy.draw_order = *order;
+        } else if (edit.id == kTextFieldDecimals) {
+          const auto* value = std::get_if<std::string>(&edit.value);
+          const auto decimals = value ? parse_text_field_decimals(*value) : std::nullopt;
+          if (!decimals) return failure("Decimals must be auto or 0 to 6");
+          text_copy.field_decimals = *decimals;
+        } else if (edit.id == kTextFieldDecimalSign) {
+          const auto* value = std::get_if<std::string>(&edit.value);
+          const auto sign = value ? parse_text_field_decimal_sign(*value) : std::nullopt;
+          if (!sign) return failure("Decimal sign must be point or comma");
+          text_copy.field_decimal_sign = *sign;
         } else if (edit.id == kTextDrawOrderSeed) {
           const auto seed = edited_draw_order_seed(text_copy.draw_order_seed, edit);
           if (!seed) return failure("Text Order Seed must be an integer from 0 to 2147483647");

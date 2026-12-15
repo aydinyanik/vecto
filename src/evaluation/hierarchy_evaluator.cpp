@@ -57,6 +57,9 @@
 #include "scan_image_evaluation.hpp"
 #include "point_field_source.hpp"
 #include "primitive_field_sampling.hpp"
+#include "text_field_sampling.hpp"
+#include "image_source_sampling.hpp"
+#include "vecto/core/data_table_store.hpp"
 #include "object_output_evaluation.hpp"
 #include "transition_group_evaluation.hpp"
 #include "pattern_evaluation.hpp"
@@ -199,6 +202,13 @@ bool RectangleEvaluator::rebuild_scene(const EvalContext& eval,
     if (document.find_field(id) || document.point_source(id)) changed.insert(id);
     else mark_branch(id);
   });
+  // Per-copy rows (data-sources.md 9.7) follow their own subtree and Fields, not the Cloner above.
+  if (document_reset || skipped_revisions || structural) {
+    clone_member_cache_.clear();
+  } else if (!changed.empty() && !clone_member_cache_.empty()) {
+    const bool field_changed = std::ranges::any_of(changed, [&](const Uuid& id) { return document.find_field(id) != nullptr; });
+    prune_clone_members(document, [&](const Uuid& id) { return changed.contains(id); }, field_changed);
+  }
   const bool image_field_changed = std::ranges::any_of(changed, [&](const Uuid& id) {
     const auto* field = document.find_field(id);
     return field && (field->kind == FieldKind::image || field->kind == FieldKind::color_range || field->kind == FieldKind::optical_flow || field->kind == FieldKind::depth_ai);

@@ -4,6 +4,9 @@
 #include "ui_theme_colors.hpp"
 
 #include <QtGui/QContextMenuEvent>
+#ifdef _WIN32
+#include <QtGui/QScreen>
+#endif
 #include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QTabBar>
@@ -121,6 +124,39 @@ WindowHeader* install_title_bar(QWidget& window, const QString& title, bool clos
   return header;
 }
 
+namespace {
+
+bool needs_restore(const QWidget& shell) {
+#ifdef _WIN32
+  // Qt can report a monitor-sized frameless HWND as full screen.
+  if (shell.isFullScreen()) return true;
+#endif
+  return shell.isMaximized();
+}
+
+#ifdef _WIN32
+// A frameless window can be restored from settings already maximized. Qt
+// remembers its normal geometry even when the header never saw a normal move.
+QRect restore_bounds(const QWidget& shell, const QRect& remembered) {
+  const auto* screen = shell.screen();
+  const QRect work = screen ? screen->availableGeometry() : shell.geometry();
+  const auto usable = [&work](const QRect& bounds) {
+    // Allow for the reveal pixel reserved for an auto-hide taskbar and DPI rounding.
+    return bounds.isValid() && bounds.intersects(work) &&
+           !bounds.contains(work.adjusted(2, 2, -2, -2));
+  };
+  const QRect normal = shell.normalGeometry();
+  if (usable(normal)) return normal;
+  if (usable(remembered)) return remembered;
+
+  QRect fallback(QPoint(), (work.size() * 0.8).expandedTo(shell.minimumSize()));
+  fallback.moveCenter(work.center());
+  return fallback;
+}
+#endif
+
+}  // namespace
+
 bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
   if (pinned_ && watched == shell_) {
     if (event->type() == QEvent::Resize) {
@@ -137,7 +173,7 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
     QTimer::singleShot(0, this, [this] { resize_edges_.update(); });
   }
   if (watched == shell_ && (event->type() == QEvent::Resize || event->type() == QEvent::Move) &&
-      !shell_->isMaximized() && !shell_->isFullScreen())
+      !shell_->isMaximized() && !shell_->isFullScreen() && !shell_->isMinimized())
     restore_geometry_ = shell_->geometry();
   if (watched == shell_ && event->type() == QEvent::WindowStateChange)
     update_maximize();
@@ -149,7 +185,7 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
     }
     const QPoint global = mouse->globalPosition().toPoint();
     if (resize_edges_active_) {
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
       resize_updates_.offer(global);
 #else
       resize_from_pointer(global);
@@ -170,12 +206,16 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
     }
     if (!dragging_) {
       dragging_ = true;
-      if (shell_->isMaximized()) {
+      if (needs_restore(*shell_)) {
         // Preserve the horizontal grab fraction across restore. All positions
         // here are Qt logical screen pixels, never X11/native pixel offsets.
         const double fraction = double(drag_offset_.x()) / shell_->width();
+#ifdef _WIN32
+        const QSize restored = restore_bounds(*shell_, restore_geometry_).size();
+#else
         const QSize restored = restore_geometry_.isValid() ? restore_geometry_.size()
                                                            : shell_->size() * 0.8;
+#endif
         shell_->showNormal();
         drag_offset_.setX(qRound(fraction * restored.width()));
         shell_->setGeometry(QRect(global - drag_offset_, restored));
@@ -204,7 +244,7 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
   if ((drag_pending_ || resize_edges_active_) && event->type() == QEvent::MouseButtonRelease &&
       static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
     const bool maximize = double_click_pending_ && !dragging_;
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
     if (resize_edges_active_)
       resize_updates_.flush(static_cast<QMouseEvent*>(event)->globalPosition());
 #endif
@@ -252,7 +292,7 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
       resize_edges_active_ = edges;
       drag_start_ = mouse->globalPosition().toPoint();
       resize_start_ = shell_->geometry();
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
       resize_updates_.begin_gesture();
 #endif
       grabMouse(system_cursor(WindowResizeEdges::cursor_for(edges)));
@@ -355,8 +395,10 @@ void WindowHeader::resize_from_pointer(QPoint global) {
 }
 
 void WindowHeader::end_drag() {
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
   resize_updates_.discard();
+#endif
+#ifdef __linux__
   native_resize_ = false;
   // A release can arrive before the window manager takes over the pointer.
   if (native_move_pending_) linux_platform::cancel_window_move(*shell_);
@@ -370,8 +412,12 @@ void WindowHeader::end_drag() {
 }
 
 void WindowHeader::toggle_maximized() {
-  if (shell_->isMaximized()) {
+  if (needs_restore(*shell_)) {
+#ifdef _WIN32
+    const QRect restored = restore_bounds(*shell_, restore_geometry_);
+#else
     const QRect restored = restore_geometry_;
+#endif
     shell_->showNormal();
     if (restored.isValid()) shell_->setGeometry(restored);
   } else {
@@ -381,7 +427,7 @@ void WindowHeader::toggle_maximized() {
 }
 
 void WindowHeader::update_maximize() {
-  const bool maximized = shell_->isMaximized();
+  const bool maximized = needs_restore(*shell_);
   const QString name = maximized ? QStringLiteral("Restore") : QStringLiteral("Maximize");
   maximize_->setAccessibleName(name);
   maximize_->setToolTip(name);

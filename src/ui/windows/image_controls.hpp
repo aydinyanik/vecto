@@ -5,6 +5,7 @@
 #include "clipboard_image.hpp"
 #include "image_link_job.hpp"
 #include "image_sequence_controls.hpp"
+#include "image_source_controls.hpp"
 #include "vecto/application/image_sequence.hpp"
 #include "vecto/core/timeline_commands.hpp"
 #include "gltf_controls.hpp"
@@ -76,6 +77,7 @@ class ImageControls final : public QScrollArea {
     auto* relink = new QPushButton("Relink Media…"); relink->setObjectName("relinkImage");
     connect(relink,&QPushButton::clicked,this,[this] { relink_selected(); }); commands->addWidget(relink);
     commands->addStretch(1);
+    data_source_ = new ImageSourceControls(editor_, changed_, error_, contents); layout->addWidget(data_source_);
     timing_title_ = new AttributeGroupTitle(QStringLiteral("Timing"), contents); layout->addWidget(timing_title_);
     timing_ = new VideoTimingControls(editor_, changed_, preview, error_); layout->addWidget(timing_);
     gltf_ = new GltfControls(editor_, changed_, preview, error_, contents); layout->addWidget(gltf_);
@@ -345,6 +347,7 @@ class ImageControls final : public QScrollArea {
   void refresh() {
     sync_sources();
     const auto images = selected();
+    data_source_->refresh();
     gltf_->refresh();
     splat_->refresh();
     // Linked 3D scenes and Gaussian Splat captures have no bitmap interpretation controls.
@@ -632,6 +635,7 @@ class ImageControls final : public QScrollArea {
   core::EditorServices& editor_;
   std::function<void()> changed_;
   std::function<void(QString)> error_;
+  ImageSourceControls* data_source_{};
   QLabel* info_{}; QComboBox* input_{}; QComboBox* alpha_{}; QPushButton* native_{}; QPushButton* rasterize_{};
   QPushButton* apply_scale_{}; ProgressDialog* progress_{};
   ReferencePathField* path_{};

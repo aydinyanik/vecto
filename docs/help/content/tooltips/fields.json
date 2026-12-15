@@ -143,7 +143,7 @@
   "layer.probe_position": "Chooses which of the audio clip's Curve Probes samples this Field layer. The first probe is used by default.",
   "layer.point_detail": "Chooses the detail domain for per-point Field evaluation. Available domains depend on the target object.",
   "layer.growth_output": "What this parameter reads from a Growth Field. Use Field Output follows the Field's own Output; the others let one Field drive parameters with different outputs.",
-  "layer.value_type": "Chooses scalar, Vector2 or color output. Only types supported by the selected target attributes are available; Material Position UV supports Vector2 and independent U/V components, in UV units.",
+  "layer.value_type": "Chooses scalar, Vector2, color or text output. Only types supported by the selected target attributes are available; Material Position UV supports Vector2 and independent U/V components, in UV units. Text (a Text object's Text Content) replaces the running text with a Data Source Field's cell where Strength is above 0; the topmost Text layer wins, and numeric layers above it replace it again with a number.",
   "layer.low": "Sets the Value-mode output at zero influence, in the target attribute's units. Mask mode does not use this range.",
   "layer.high": "Sets the Value-mode output at full influence, or the operand for a Math layer, in the target attribute's units.",
   "layer.input_low": "Sets the input value mapped to the start of the output range by this Rescale layer.",

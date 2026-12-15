@@ -82,7 +82,8 @@ QString NodeGraphAddMenuCatalog::hint(std::string_view key) {
     return QStringLiteral("Collects ordered Effectors, each with its own Field input; connect it to a Cloner's Effectors input.");
   if (key == "anchor_info" || key == "shape_info" || key == "geometry_proximity" ||
       key == "points_in_radius" || key == "geometry_raycast" || key == "connect_neighbors" ||
-      key == "random_value" || key == "velocity" || key.starts_with("shader_"))
+      key == "random_value" || key == "velocity" || key.starts_with("shader_") ||
+      key == "data_table" || key == "text_to_choice")
     return attribute_action_tooltip(QStringLiteral("NodeGraphAddNode.") + text(key));
   if (key == "automata")
     return QStringLiteral("Clones its source and keeps cellular state across frames; drive an Effector List with an Automata Data Field to show the cell state.");

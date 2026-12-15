@@ -7,6 +7,8 @@ namespace vecto::ui::windows {
 inline constexpr int kReferenceFolderRole = Qt::UserRole + 5;
 inline constexpr int kReferenceOrderRole = Qt::UserRole + 6;
 inline constexpr int kReferenceColorRole = Qt::UserRole + 7;
+// A Data Source's "Used by" row: the reading object's id.
+inline constexpr int kReferenceReaderRole = Qt::UserRole + 8;
 class ReferenceTree final : public QTreeWidget {
  public:
   explicit ReferenceTree(QWidget* parent = nullptr);

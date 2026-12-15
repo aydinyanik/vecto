@@ -105,7 +105,7 @@ Uuid Document::create_field(FieldKind kind, const HierarchyTarget& target,
       (target.parent && effective_lock(*target.parent, LockScope::hierarchy, true))) return {};
   FieldIntent value;
   value.id = make_uuid_v7(); value.kind = kind; value.transform = std::move(transform);
-  value.name = kind == FieldKind::selection_set ? "Selection Set Field" : kind == FieldKind::particle_property ? "Particle Property Field" : kind == FieldKind::color_range ? "Color Range Field" : kind == FieldKind::optical_flow ? "Optical Flow Field" : kind == FieldKind::depth_ai ? "Depth (AI) Field" : display_name(field_kind_name(kind), "Field");
+  value.name = kind == FieldKind::selection_set ? "Selection Set Field" : kind == FieldKind::particle_property ? "Particle Property Field" : kind == FieldKind::color_range ? "Color Range Field" : kind == FieldKind::optical_flow ? "Optical Flow Field" : kind == FieldKind::depth_ai ? "Depth (AI) Field" : kind == FieldKind::data_source ? "Data Source Field" : display_name(field_kind_name(kind), "Field");
   value.remap = profile(0.0, 1.0);
   // Field Type can be keyed; dormant profile points need stable authored IDs too.
   value.path_along_remap = profile(0.0, 1.0);
@@ -247,10 +247,22 @@ bool Document::set_field_layers(const Uuid& owner, std::vector<FieldAssignment> 
     replacement.splat->fields = std::move(layers);
     return raster.replace_image(owner, std::move(replacement));
   }
+  // Image Source (data-sources.md 6.4).
+  if (const auto* image = raster.find_image(owner)) {
+    auto replacement = *image;
+    replacement.field_assignments = std::move(layers);
+    return raster.replace_image(owner, std::move(replacement));
+  }
   if (const auto* bend = find_bend(owner)) {
     auto replacement = *bend;
     replacement.field_assignments = std::move(layers);
     return replace_bend(owner, std::move(replacement));
+  }
+  // Text Content, size, tracking and colors (data-sources.md 9.6).
+  if (const auto* text = find_text(owner)) {
+    auto replacement = *text;
+    replacement.field_assignments = std::move(layers);
+    return replace_text(owner, std::move(replacement));
   }
   if (const auto* generate = find_generate_modifier(owner)) {
     // Connect Nearest reads no Fields; validation keeps its list empty.

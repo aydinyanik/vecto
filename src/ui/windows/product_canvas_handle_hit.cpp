@@ -25,7 +25,7 @@ return std::nullopt; // A Motion Tracker has no editable transform; its markers 
 if (document.masks.find(id))
 return std::nullopt; // A Mask's box frames its coverage (its manipulation proxy).
 if (const auto* field = document.find_field(id);
-field && (field->kind == core::FieldKind::selection_set || field->kind == core::FieldKind::index || field->kind == core::FieldKind::time || field->kind == core::FieldKind::sound || field->kind == core::FieldKind::point || field->kind == core::FieldKind::object || field->kind == core::FieldKind::curvature || field->kind == core::FieldKind::particle_property)) return std::nullopt;
+field && (field->kind == core::FieldKind::selection_set || field->kind == core::FieldKind::index || field->kind == core::FieldKind::time || field->kind == core::FieldKind::sound || field->kind == core::FieldKind::point || field->kind == core::FieldKind::object || field->kind == core::FieldKind::curvature || field->kind == core::FieldKind::particle_property || field->kind == core::FieldKind::data_source)) return std::nullopt;
 if (!canvas_visible(document, id) ||
 document.find_primitive(id) ||
 document.find_path(id) || document.find_text(id) || document.raster.find_image(id))
@@ -257,7 +257,7 @@ const auto& displayed = graph_field ? *graph_field->document : editor_.session.d
 const auto* field = displayed.find_field(id);
 const auto world = field ? displayed.world_matrix(id)
              : std::optional<core::AffineTransform>{};
-if (!field || !world || field->kind == core::FieldKind::selection_set || field->kind == core::FieldKind::index || field->kind == core::FieldKind::time || field->kind == core::FieldKind::sound || field->kind == core::FieldKind::point || field->kind == core::FieldKind::object || field->kind == core::FieldKind::curvature || field->kind == core::FieldKind::particle_property) return layout;
+if (!field || !world || field->kind == core::FieldKind::selection_set || field->kind == core::FieldKind::index || field->kind == core::FieldKind::time || field->kind == core::FieldKind::sound || field->kind == core::FieldKind::point || field->kind == core::FieldKind::object || field->kind == core::FieldKind::curvature || field->kind == core::FieldKind::particle_property || field->kind == core::FieldKind::data_source) return layout;
 // Read in 3D and shown through a camera: the Field's real volume, projected.
 const auto* volume_board = !graph_field && core::field_read_in_3d(displayed, id) ? displayed.owning_artboard(id) : nullptr;
 const auto volume_view = volume_board ? spatial_editor_view(volume_board->id) : std::nullopt;

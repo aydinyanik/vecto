@@ -133,6 +133,10 @@ class EffectorFieldPropertyControls final : public QScrollArea {
   void build_object_field(QFormLayout& form, const vecto::core::FieldIntent& field);
   void build_curvature_field(QFormLayout& form);
   void build_growth_field(QFormLayout& form);
+  // Data Source Field (data_source_field_controls.cpp): Source, Column Title and the row
+  // settings on the Field tab; Remap, Input and Output ranges and Clamp on the Remap tab.
+  void build_data_source_field(QFormLayout& form, const vecto::core::FieldIntent& field);
+  void build_data_source_remap(QFormLayout& form);
   void add_profile_editor(QVBoxLayout& outer, vecto::core::Uuid owner, QString label,
                           std::string profile_key,
                           const std::vector<vecto::core::SplineProfilePoint>& profile,

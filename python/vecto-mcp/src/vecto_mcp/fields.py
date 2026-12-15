@@ -45,7 +45,16 @@ def register(server, attached, invoke, read, edit):
         mode: selection_aware/normal (artboard root), child (one under each reference, assigned to its
         Field layers or Effector list: Fields under Effectors/modifiers/shapes, Effectors under
         Cloners/Text/Blends), parent (wrap sibling Fields), sibling. attributes (Fields only): the new
-        layer's target properties, default all. The created objects become the selection."""
+        layer's target properties, default all. The created objects become the selection.
+        kind field.data_source reads one row per clone of a Data Source: set field.data_source.source (the
+        source id), field.data_source.column (a column title) and the row settings field.data_source.*
+        with vecto_property_edit; a Color layer uses Output color cells directly. Output text drives a Text
+        object's Text Content per clone: Text objects own a Fields list (targets text.content, text.size,
+        text.tracking, text.fill_color, text.stroke_color); a value_type text layer with clone_space
+        nearest_clone gives each clone its own row. text.field_decimals (auto, 0-6) and
+        text.field_decimal_sign (point/comma) print numeric Text Content. An image owns a list with the
+        target image.source: a text layer shows the file each clone's cell names; the property image.fit
+        (fit, fill, stretch) places it in the frame."""
         return invoke(attached().document.fields.create, kind, mode=mode, references=references, primary=primary,
                       attributes=attributes, expected=expected, operation_id=operation_id)
 
@@ -69,7 +78,8 @@ def register(server, attached, invoke, read, edit):
         invert, echo) and optional key that later layers may use as parent. Omitted layers are removed;
         parent (null = root) must be a group listed earlier. Settings: enabled, name, mode (mask/value),
         blend, strength 0..1, attributes, low, high, input_low, input_high, clone_space,
-        point_sampling, point_detail, growth_output (field or a Growth output), echo_*, remap points.
+        point_sampling, point_detail, growth_output (field or a Growth output), echo_*, remap points,
+        value_type (scalar/vector2/color/text; text replaces a Text object's Text Content or an image's Image Source).
         Changes key enabled tracks/Auto Key."""
         return invoke(attached().document.fields.set_layers, lists, expected=expected, operation_id=operation_id)
 

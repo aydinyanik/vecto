@@ -190,6 +190,7 @@ std::span<const AuthoredProperty> text_table_properties() {
   static const std::vector<AuthoredProperty> properties = [] {
     std::vector<AuthoredProperty> result;
     for (const auto& spec : text_typography_properties()) result.push_back(text_property_of(spec));
+    result.push_back(text_content_property());
     return result;
   }();
   return properties;

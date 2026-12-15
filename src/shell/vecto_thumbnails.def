@@ -1,0 +1,4 @@
+LIBRARY VectoThumbnails
+EXPORTS
+  DllGetClassObject PRIVATE
+  DllCanUnloadNow PRIVATE

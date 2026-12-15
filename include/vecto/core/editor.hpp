@@ -31,6 +31,7 @@
 #include "vecto/core/physics_commands.hpp"
 #include "vecto/core/node_graph_commands.hpp"
 #include "vecto/core/swatch_commands.hpp"
+#include "vecto/core/data_source_commands.hpp"
 #include "vecto/core/material_commands.hpp"
 #include "vecto/core/solid_commands.hpp"
 #include "vecto/core/constraint_commands.hpp"
@@ -81,6 +82,7 @@ class Editor final : public EditorCore {
   PhysicsCommands physics_commands_{*this};
   NodeGraphCommands node_graphs_commands_{*this};
   SwatchCommands swatches_commands_{*this};
+  DataSourceCommands data_sources_commands_{*this};
   MaterialCommands materials_commands_{*this};
   SolidCommands solids_commands_{*this};
   ConstraintCommands constraints_commands_{*this};

@@ -33,6 +33,43 @@
     std::vector<DrawItem> output;
   };
   std::unordered_map<Uuid, RootModifierCacheEntry> root_modifier_cache_;
+  // Per-copy walks of a Cloner source whose Clone-space layers read only Data Source rows
+  // (data-sources.md 9.7), by the copy's final ordinal. They stay valid under the same parent
+  // and walk until a node of the source's subtree or a Field it reads changes (or a cache reset).
+  struct CloneMemberCacheEntry final {
+    AffineTransform parent_matrix;
+    std::optional<Uuid> owner_override;
+    bool include_hidden{};
+    bool paint_visible{};
+    struct Member final {
+      std::uint64_t ordinal{};
+      std::vector<DrawItem> items;
+    };
+    std::unordered_map<std::uint64_t, Member> members;
+  };
+  struct CloneMemberRequest final {
+    Uuid source;
+    AffineTransform parent_matrix;
+    const CloneSpaceChain* link{};
+    std::optional<Uuid> owner_override;
+    bool include_hidden{};
+    bool paint_visible{};
+  };
+  // Parallel root walks share the cache; copies of an evaluator start with their own lock.
+  struct CloneMemberLock final {
+    std::mutex mutex;
+    CloneMemberLock() = default;
+    CloneMemberLock(const CloneMemberLock&) {}
+    CloneMemberLock& operator=(const CloneMemberLock&) { return *this; }
+  };
+  std::unordered_map<Uuid, CloneMemberCacheEntry> clone_member_cache_;
+  CloneMemberLock clone_member_lock_;
+  // The copy's items: reused, or walked and kept when `walk` reports them storable (no new warning).
+  [[nodiscard]] std::vector<DrawItem> clone_member_items(const CloneMemberRequest& request,
+      const std::function<std::vector<DrawItem>(bool& storable)>& walk);
+  // Drops the entries whose source subtree holds a `changed` node or reads a changed Field.
+  void prune_clone_members(const Document& document, const std::function<bool(const Uuid&)>& changed,
+                           bool any_field_changed);
   std::uint64_t subtree_generation_{};
   // Subtrees evaluated as parallel tasks (parallel_walk.hpp) only read the caches; each task
   // records its cache writes in order, replayed after the join. Null `writes`: write directly.

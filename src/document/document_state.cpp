@@ -190,7 +190,7 @@ bool operator==(const Document& left, const Document& right) noexcept {
       (left.style_tags_ == right.style_tags_ || std::ranges::is_permutation(left.style_tags_, right.style_tags_)) &&
       left.style_definitions_ == right.style_definitions_ && left.fx_branch_sources_ == right.fx_branch_sources_ &&
       // Recent colors are session metadata outside undo/redo and intent equality.
-      left.surface_materials_.get() == right.surface_materials_.get() &&
+      left.surface_materials_.get() == right.surface_materials_.get() && left.data_sources_ == right.data_sources_ &&
       left.swatches_->groups == right.swatches_->groups && left.swatches_->swatches == right.swatches_->swatches &&
       left.swatches_->links == right.swatches_->links &&
        left.swatches_->gradient_links == right.swatches_->gradient_links &&

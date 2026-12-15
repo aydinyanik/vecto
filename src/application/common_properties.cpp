@@ -213,6 +213,10 @@ PropertyCommands::common_properties(std::string_view search,
         return std::string(stroke_cap_name(entry->stroke_cap));
       }
       if (const auto* field = editor_.session_.document.find_field(id); field && definition.id == kFieldDepthAiModel) return field->depth_ai_model;
+      if (const auto* field = editor_.session_.document.find_field(id); field && definition.id == kFieldDataSourceSource)
+        return field->data_source.source.text();
+      if (const auto* field = editor_.session_.document.find_field(id); field && definition.id == kFieldDataSourceColumn)
+        return field->data_source.column.title;
       if (const auto* field = editor_.session_.document.find_field(id); field && optical_flow_analysis_property(definition.id)) {
         const auto& analysis = field->optical_flow_analysis;
         if (definition.id == kFieldOpticalFlowSmoothness) return analysis.smoothness;

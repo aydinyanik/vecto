@@ -106,6 +106,26 @@ void write_node_graphs(std::ostream& stream, const Document& document, const std
           if (source.kind == GraphTextureSourceKind::imported) stream << ",\"texture\":" << source.texture;
           stream << '}';
         }
+        // Data Table (data-sources.md 8.4): source, Column and Key Column, written only when set.
+        if (entry.data_cell != GraphDataCell{}) {
+          const auto& cell = entry.data_cell;
+          stream << ",\"data_cell\":{\"source\":\"" << escaped(cell.source.text()) << "\",\"column\":\""
+                 << escaped(cell.column.title) << "\",\"column_position\":" << cell.column.position
+                 << ",\"key_column\":\"" << escaped(cell.key_column.title)
+                 << "\",\"key_column_position\":" << cell.key_column.position;
+          if (cell.factorize) stream << ",\"factorize\":true";
+          stream << '}';
+        }
+        // Text to Choice: the choice family.
+        if (!entry.choices.empty()) {
+          stream << ",\"choices\":[";
+          for (std::size_t at = 0; at < entry.choices.size(); ++at) {
+            const auto& choice = entry.choices[at];
+            stream << (at ? "," : "") << "{\"value\":\"" << escaped(choice.value) << "\",\"label\":\""
+                   << escaped(choice.label) << "\",\"index\":" << choice.index << '}';
+          }
+          stream << ']';
+        }
         // Object Properties · Geometry: Source Look is on unless stored off.
         if (!entry.source_look && graph_has_reference(entry.kind)) stream << ",\"source_look\":false";
         const auto write_ports = [&](const char* name, const std::vector<std::string>& ports) {

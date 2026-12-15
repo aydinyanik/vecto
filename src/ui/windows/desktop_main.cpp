@@ -1,10 +1,15 @@
 #include "desktop_window.hpp"
 #include "crash_notice.hpp"
+#include "launch_files.hpp"
 #include "../desktop/document_backup_service.hpp"
 #ifdef __linux__
 #include "../linux/interface_font.hpp"
 #endif
 #include "vecto/application/document_backups.hpp"
+#if defined(_WIN32) || defined(__linux__)
+#include "renderer/linux/linux_presenter_log.hpp"
+#include <QtCore/QSysInfo>
+#endif
 
 #include <QtCore/QFileInfo>
 #include <QtGui/QAction>

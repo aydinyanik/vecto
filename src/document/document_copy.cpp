@@ -567,8 +567,10 @@ std::vector<Uuid> Document::copy_hierarchy_into(Document& destination,
     mapped_optional(effect.mask_source); mapped_optional(effect.mask_target);
   };
   for (const auto& [source, replacement] : cloned) {
-    if (auto* image = candidate.mutable_find<ImageIntent>(replacement))
+    if (auto* image = candidate.mutable_find<ImageIntent>(replacement)) {
       for (auto& probe : image->audio_probes) { mapped_optional(probe.curve); mapped_optional(probe.beat_source); }
+      for (auto& layer : image->field_assignments) layer.field_id = mapped(layer.field_id);
+    }
     if (auto* group = candidate.mutable_find<GroupIntent>(replacement); group && group->dimension)
       for (auto* point : {&group->dimension->start, &group->dimension->end}) {
         point->object = mapped(point->object);
@@ -742,6 +744,7 @@ std::vector<Uuid> Document::copy_hierarchy_into(Document& destination,
         for (auto& layer : *layers) layer.field_id = mapped(layer.field_id);  // tag-only lists move with their stack
     } else if (auto* text = candidate.mutable_find<TextIntent>(replacement)) {
       for (auto& assignment : text->effectors) assignment.effector_id = mapped(assignment.effector_id);
+      for (auto& layer : text->field_assignments) layer.field_id = mapped(layer.field_id);
       if (text->path_binding)
         text->path_binding->path = mapped(text->path_binding->path);
     } else if (auto* generate = candidate.mutable_find<GenerateModifierIntent>(replacement)) {

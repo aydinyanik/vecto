@@ -402,4 +402,24 @@ void CrashReporter::finish() noexcept {
   session.marker.clear();
 }
 
+bool process_running(int pid, long long written_ms) {
+  if (!process_alive(pid)) return false;
+#ifdef _WIN32
+  if (written_ms <= 0) return true;
+  const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(pid));
+  if (!process) return true;
+  FILETIME created{}, exited{}, kernel{}, user{};
+  const bool known = GetProcessTimes(process, &created, &exited, &kernel, &user);
+  CloseHandle(process);
+  if (!known) return true;
+  // FILETIME counts 100 ns from 1601; 11644473600000 ms separate it from the Unix epoch.
+  const auto ticks = (static_cast<unsigned long long>(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+  const auto started_ms = static_cast<long long>(ticks / 10000ULL) - 11644473600000LL;
+  return started_ms <= written_ms + 1000;
+#else
+  (void)written_ms;
+  return true;
+#endif
+}
+
 }  // namespace vecto::ui::windows

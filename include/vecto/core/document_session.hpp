@@ -5,6 +5,7 @@
 #include "vecto/core/document.hpp"
 #include "vecto/core/audio_fx.hpp"
 #include "vecto/core/document_codec.hpp"
+#include "vecto/core/data_table_store.hpp"
 #include "vecto/core/editor_types.hpp"
 #include "vecto/core/pixel_selection.hpp"
 #include "vecto/core/point_selection_tag.hpp"
@@ -120,6 +121,8 @@ struct DocumentSession final {
   explicit DocumentSession(Document initial) : document(std::move(initial)) {}
   Document document;
   Document saved_document{false};
+  // Data Source tables (data-sources.md 3.2): session runtime state, never part of Document.
+  DataTableStore data_tables;
   DocumentViewSettings view_settings;
   DocumentViewSettings saved_view_settings;
   TransparencyBackground default_transparency_background{TransparencyBackground::checkerboard_dark};

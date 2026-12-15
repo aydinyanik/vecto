@@ -45,6 +45,7 @@ void RectangleEvaluator::prune_to(const Document& document, const std::vector<Uu
     animation_samples_.clear();
     animation_source_revision_ = 0;
     subtree_cache_.clear();
+    clone_member_cache_.clear();
     instance_overlays_.clear();
     root_modifier_cache_.clear();
   }
@@ -56,7 +57,7 @@ void RectangleEvaluator::prune_removed(const Document& document) {
     return !document.find_blend(Uuid{item.first});
   });
   std::erase_if(image_pixels_, [&](const auto& item) {
-    return std::ranges::none_of(document.raster.images(), [&](const auto& image) { return image_content_key(image) == item.first; });
+    return std::ranges::none_of(document.raster.images(), [&](const auto& image) { return image_source_key(image) == item.first; });
   });
   prune_sound_audio(document);
   std::unordered_set<std::string_view> path_owners;
@@ -64,7 +65,7 @@ void RectangleEvaluator::prune_removed(const Document& document) {
   for (const auto& path : document.paths()) path_owners.insert(path.id.text());
   paths_.erase_if([&](const auto&, const auto& entry) { return !path_owners.contains(entry.owner); });
   std::erase_if(active_text_shapes_, [&](const auto& item) {
-    return !document.find_text(item.first) && !dimension_of(document, item.first);
+    return !document.find_text(item.first.text) && !dimension_of(document, item.first.text);
   });
   for (auto item = text_cache_.begin(); item != text_cache_.end();) {
     const bool active = std::ranges::any_of(active_text_shapes_, [&](const auto& shape) {
@@ -109,6 +110,7 @@ void RectangleEvaluator::drop_removed_subtrees(const Document& document) {
       entry = subtree_cache_.erase(entry);
     }
   }
+  std::erase_if(clone_member_cache_, [&](const auto& item) { return !document.contains_node(item.first); });
 }
 
 }  // namespace vecto::core

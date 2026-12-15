@@ -32,8 +32,8 @@ bool VectoWindow::save_document(bool save_as) {
   if (file.isEmpty()) return false;
   const auto snapshot = editor_.session.prepare_save();
   const std::filesystem::path path(file.toStdWString());
-  auto work = std::async(std::launch::async, [snapshot, path, storage] {
-    return vecto::core::DocumentCodec::write_atomic(path, snapshot.document, snapshot.view, storage);
+  auto work = std::async(std::launch::async, [snapshot, path, storage, thumbnail = thumbnail_for_save(path)] {
+    return write_save(path, snapshot, storage, thumbnail);
   });
   ProgressDialog progress(this, QStringLiteral("Saving project"),
       QStringLiteral("Writing a consistent snapshot and committing it to disk…"), QString{});
@@ -163,12 +163,20 @@ std::filesystem::path VectoWindow::workspace_path() const {
          L"workspace-v1.json";
 }
 
+constexpr auto kWindowGeometryKey = "window/geometry";
+
 void VectoWindow::restore_layout() {
   std::string error;
   (void)vecto::application::restore_workspace(workspace_path(), workspace_, error);
   if (canvas_) canvas_->set_snap_preferences(workspace_.snap_preferences);
   QFile panels(QString::fromStdU16String(workspace_path().u16string()) + QStringLiteral(".panels"));
   if (panels.open(QIODevice::ReadOnly)) (void)workspace_docks_->restorePanels(panels.readAll());
+  // Size, position and maximized state from the last session; restoreGeometry keeps the
+  // window on a connected screen when that screen is gone.
+  if (!smoke_) {
+    const auto geometry = vecto::ui::windows::application_settings().value(kWindowGeometryKey).toByteArray();
+    if (!geometry.isEmpty()) (void)restoreGeometry(geometry);
+  }
 }
 
 void VectoWindow::persist_layout() {
@@ -181,6 +189,7 @@ void VectoWindow::persist_layout() {
     panels.write(workspace_docks_->savePanels());
     (void)panels.commit();
   }
+  if (!smoke_) vecto::ui::windows::application_settings().setValue(kWindowGeometryKey, saveGeometry());
 }
 
 void VectoWindow::renderer_error(const QString& error) {

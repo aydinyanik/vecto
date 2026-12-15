@@ -54,6 +54,18 @@
           if (!read_string(*properties, kFieldDepthAiModel, value.depth_ai_model, error)) return invalid(error);
           if (!valid_depth_ai_model_id(value.depth_ai_model)) return invalid("depth model id is invalid");
         }
+        // Data Source Field (DATA-002a): optional, so earlier Fields decode without it.
+        if (properties->member(kFieldDataSourceSource)) {
+          auto& data = value.data_source;
+          double position = -1;
+          if (!read_string(*properties, kFieldDataSourceSource, data.source, error) ||
+              !read_string(*properties, kFieldDataSourceColumn, data.column.title, error) ||
+              !read_number(*properties, kFieldDataSourceColumnPosition, position, error))
+            return invalid(error);
+          if (position < -1 || position > kDataSourceFieldRowLimit || std::floor(position) != position)
+            return invalid("data source column position is invalid");
+          data.column.position = static_cast<std::int32_t>(position);
+        }
         if (value.kind == FieldKind::optical_flow) {
           std::string quality, resolution, drift;
           double reference{};

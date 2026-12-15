@@ -5,6 +5,7 @@
 #include "vecto/core/document.hpp"
 #include "vecto/core/document_algorithms.hpp"
 #include "vecto/core/effect_commands.hpp"
+#include "vecto/core/data_source_commands.hpp"
 #include "vecto/core/editor_core.hpp"
 #include "vecto/core/fx_graph.hpp"
 #include "vecto/core/graph_effects.hpp"
@@ -154,6 +155,21 @@ GraphEditReceipt AutomationCommands::edit_graphs(const AutomationState& expected
     if (!targets) return fail("limit_exceeded", "Name 1 to 16 addresses");
     if (!receipt.refused.empty()) return refused();
     result = kind == K::link ? graphs.link_property(*targets) : graphs.apply_node_preset(*targets, request.preset, request.flag);
+  } else if (kind == K::link_data) {
+    // Link to Data Source (data-sources.md 8): one undo step over every address.
+    if (!document.data.find(request.data_link.source)) return fail("not_found", "No Data Source");
+    const auto targets = addresses(kGraphTargets, [&](const Uuid& id, const std::string& property) {
+      return data_link_target(document, id, property).has_value();
+    });
+    if (!targets) return fail("limit_exceeded", "Name 1 to 16 addresses");
+    if (!receipt.refused.empty()) return refused();
+    std::vector<DataLinkRequest> links;
+    for (const auto& target : *targets) links.push_back({target.owner, target.property});
+    // Fixed Row off (9.8): a Data Source Field by route, the same command as the picker's.
+    result = request.data_rows_per_clone
+        ? editor_.data_sources.link_per_clone(links, request.data_link)
+        : editor_.data_sources.link(links, request.data_link,
+                                    request.data_rows_per_object ? DataLinkRows::one_per_object : DataLinkRows::same);
   } else if (kind == K::set_values) {
     if (request.addresses.empty() || request.addresses.size() > kGraphValueTargets) return fail("limit_exceeded", "Name 1 to 64 addresses");
     if (!request.value) return finish(invalid("set_values needs a value"));

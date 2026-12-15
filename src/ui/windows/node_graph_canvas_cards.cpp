@@ -6,6 +6,7 @@
 #include "node_graph_fx_rows.hpp"
 #include "node_graph_fx_source_rows.hpp"
 #include "node_graph_noise_rows.hpp"
+#include "node_graph_socket_rows.hpp"
 #include "vecto/core/node_graph_lists.hpp"
 #include "vecto/core/property_graph_node_kind.hpp"
 
@@ -218,6 +219,7 @@ void NodeGraphCanvasCards::configure(NodeGraphCanvas& canvas, core::EditorServic
       };
     }
     if (property == "@ramp") binding.widget_factory = [&canvas, id] { return canvas.rampEditor ? canvas.rampEditor(id) : nullptr; };
+    if (property == kNodeGraphDataCell) binding.widget_factory = [&canvas, id] { return canvas.dataEditor ? canvas.dataEditor(id) : nullptr; };
     if (property == kNodeGraphNoiseRemap) binding.widget_factory = [&canvas, id] { return canvas.noiseRemapEditor ? canvas.noiseRemapEditor(id) : nullptr; };
     if (property.starts_with("noise.")) binding.apply = [&canvas, id, field = std::string(property)](const core::AnimationValue& value) {
       const auto patch = node_graph_noise_patch(field, value);

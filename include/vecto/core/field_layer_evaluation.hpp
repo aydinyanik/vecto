@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <limits>
 #include <span>
 
@@ -19,6 +20,9 @@ struct FieldSourceSample {
   double scalar{};
   Point vector{};
   double weight{1.0};
+  // A source that supplies the color itself (Data Source Field, 9.4): a color Value layer uses
+  // it directly instead of mixing its two colors by the scalar.
+  std::optional<Color> color{};
   FieldSourceSample(double value) : scalar(value), vector{value, value} {}
   FieldSourceSample(double value, Point channels, double contribution = 1.0)
       : scalar(value), vector(channels), weight(contribution) {}
@@ -73,6 +77,10 @@ class FieldLayerProgram final {
       if (layers_[i].kind == FieldLayerKind::echo) echoes_[i] = field_echo_coefficients(layers_[i]);
       if (layers_[i].mode == FieldLayerMode::value && layers_[i].kind == FieldLayerKind::source)
         value_types_[static_cast<std::size_t>(layers_[i].value_type)] = true;
+      // Text values replace a Text target's running value (text_field_sampling.hpp); numeric
+      // stacks skip them.
+      if (layers_[i].value_type == FieldValueType::text && layers_[i].kind == FieldLayerKind::source)
+        layers_[i].enabled = false;
     }
   }
   [[nodiscard]] const std::vector<FieldAssignment>& layers() const noexcept { return layers_; }
@@ -257,7 +265,7 @@ class FieldLayerProgram final {
   std::vector<FieldAssignment> layers_;
   std::vector<std::vector<std::size_t>> children_;
   std::vector<FieldEchoCoefficients> echoes_;
-  std::array<bool, 3> value_types_{};
+  std::array<bool, 4> value_types_{};
   // Identifies this compiled content for target_flags; copies share it.
   std::uint64_t id_{next_field_layer_program_id()};
 };

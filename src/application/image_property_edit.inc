@@ -14,6 +14,13 @@
             raster.visibility = std::get<Visibility>(edit.value);
           } else if (edit.id == kNodeEnabled && std::holds_alternative<bool>(edit.value)) {
             raster.enabled = std::get<bool>(edit.value);
+          } else if (edit.id == kImageFit) {
+            if constexpr (std::is_same_v<decltype(raster), ImageIntent>) {
+              const auto* value = std::get_if<std::string>(&edit.value);
+              const auto fit = value ? parse_image_fit(*value) : std::nullopt;
+              if (!fit || !image_source_target(raster)) return false;
+              raster.fit = *fit;
+            } else return false;
           } else return false;
           return replace_intent(candidate, id, std::move(raster));
         };

@@ -65,9 +65,30 @@ std::optional<FieldSourceSample> path_field_source(const PreparedField& prepared
   return prepared.intent && prepared.intent->kind == FieldKind::path &&
       prepared.intent->path_data.output != PathFieldOutput::influence;
 }
+// The row ordinal a Data Source Field reads (9.2). A consumer passing its own members (an
+// Effector's clones) reads their index, flattened under the enclosing copies for Final Clone;
+// a consumer re-evaluated per copy (route B) reads the copy's ordinal from the chain.
+[[nodiscard]] inline std::uint32_t data_source_ordinal(const PreparedField& prepared, FieldSampleIndex member) noexcept {
+  std::uint64_t ordinal = member.index;
+  if (member.count > 1) {
+    if (prepared.clone_ordinal && prepared.clone_final) ordinal = *prepared.clone_ordinal * member.count + member.index;
+  } else if (prepared.clone_ordinal) {
+    ordinal = *prepared.clone_ordinal;
+  }
+  return static_cast<std::uint32_t>(std::min<std::uint64_t>(ordinal, std::numeric_limits<std::uint32_t>::max()));
+}
+// Data Source Field (data-sources.md 9.2-9.4): the member's row, in native units.
+std::optional<FieldSourceSample> data_source_field_source(const PreparedField& prepared, FieldSampleIndex member) noexcept {
+  if (!prepared.data_source) return std::nullopt;
+  return sample_data_source_field(*prepared.data_source, *prepared.intent, data_source_ordinal(prepared, member));
+}
 std::optional<double> field_source_sample(const PreparedField& prepared, Point point,
     std::uint32_t index, SelectionSample sample, FieldSampleIndex member) noexcept {
   if (!prepared.intent || !prepared.intent->enabled || !prepared.assignment.enabled) return std::nullopt;
+  if (prepared.intent->kind == FieldKind::data_source) {
+    const auto sampled = data_source_field_source(prepared, member);
+    return sampled ? std::optional{sampled->scalar} : std::nullopt;
+  }
   if (reads_path_field_data(prepared)) {
     const auto sampled = path_field_source(prepared, point, sample);
     return sampled ? std::optional{sampled->scalar} : std::nullopt;
@@ -90,6 +111,9 @@ std::optional<FieldSourceSample> field_weighted_source_sample(const PreparedFiel
     return object_field_source(prepared, point, sample);
   if (reads_path_field_data(prepared) && prepared.intent->enabled && prepared.assignment.enabled)
     return path_field_source(prepared, point, sample);
+  if (prepared.intent && prepared.intent->kind == FieldKind::data_source && prepared.intent->enabled &&
+      prepared.assignment.enabled)
+    return data_source_field_source(prepared, member);
   // Off the footage an Optical Flow Value keeps its incoming value, as Object Fields do;
   // a Mask reads zero there.
   if (prepared.intent && prepared.intent->kind == FieldKind::optical_flow && prepared.intent->enabled &&
@@ -108,8 +132,10 @@ std::optional<FieldSourceSample> field_vector_source_sample(const PreparedField&
     std::uint32_t index, std::optional<FieldSourceSample> sampled, SelectionSample sample = {}) noexcept {
   if (!sampled) return std::nullopt;
   field_read_site(prepared, point, sample);
-  // Object Fields deliver their own X/Y channels and weight with the scalar.
-  if (prepared.intent->kind == FieldKind::object || reads_path_field_data(prepared)) return sampled;
+  // Object Fields deliver their own X/Y channels and weight with the scalar; a Data Source
+  // Field its number on both axes and its color.
+  if (prepared.intent->kind == FieldKind::object || prepared.intent->kind == FieldKind::data_source ||
+      reads_path_field_data(prepared)) return sampled;
   FieldSourceSample result{sampled->scalar};
   result.weight = sampled->weight;
   if (prepared.assignment.mode != FieldLayerMode::value || prepared.assignment.value_type != FieldValueType::vector2) return result;

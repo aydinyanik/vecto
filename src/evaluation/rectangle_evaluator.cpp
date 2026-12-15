@@ -193,6 +193,8 @@ EvaluationResult RectangleEvaluator::evaluate(const Document& document,
     eval.diagnostics = &diagnostics;
   }
   eval.images = image_resolver();
+  // Pinned Data Source tables (data-sources.md 10.1); a nested pass keeps its outer tables.
+  if (data_tables_) eval.data_tables = data_tables_.get();
   eval.optical_flow = [this](const ImageIntent& image, const OpticalFlowAnalysisKey& key, double seconds, std::uint8_t parts) {
     const auto analysis = request_optical_flow_analysis(image.video_source, key);
     if (!analysis) return std::shared_ptr<const OpticalFlowGrid>{};
@@ -356,6 +358,11 @@ EvaluationResult RectangleEvaluator::evaluate(const Document& document,
     }
     return false;
   };
+  // A Text whose Fields list drives it is sampled by the scene pass (text_field_sampling.hpp).
+  const auto plain_text = [&](const Uuid& id) {
+    const auto* text = document.find_text(id);
+    return text && text->field_assignments.empty();
+  };
   const bool targeted = fx_stage_preview_.empty() && !canvas_isolation_.active() && document.layers_3d.all().empty() && !appearance_reads_other_nodes(document) &&
       std::ranges::none_of(document.effectors(), [](const auto& effector) {
         return effector.kind == EffectorKind::sampler;
@@ -374,7 +381,7 @@ EvaluationResult RectangleEvaluator::evaluate(const Document& document,
           // An object whose graph draws an image is drawn by its graph's carrier, built by the scene pass.
           return !graph_evaluation_.geometry.contains(id.text()) && !graph_geometry_changed_.contains(id.text()) &&
                  !graph_image_graph(document, id) &&
-                 (is_rectangle(document.find_primitive(id)) || document.find_text(id) != nullptr ||
+                 (is_rectangle(document.find_primitive(id)) || plain_text(id) ||
                   document.find_path(id) != nullptr) &&
                    item_index != item_indices_.end() && !current_compositing &&
                    !material_transport_membership_changed(document, scene_.items.view()[item_index->second]) &&
@@ -396,6 +403,7 @@ EvaluationResult RectangleEvaluator::evaluate(const Document& document,
       std::optional<Uuid> cursor{changed};
       while (cursor) {
         subtree_cache_.erase(*cursor);
+        clone_member_cache_.erase(*cursor);
         instance_overlays_.drop_replays(*cursor);
         cursor = document.parent_of(*cursor);
       }
@@ -691,6 +699,7 @@ void RectangleEvaluator::set_quality(EvaluationQuality quality) noexcept {
   // point references instead of publishing an old interactive subtree as Preview.
   structural_revision_ = 0;
   subtree_cache_.clear();
+  clone_member_cache_.clear();
   instance_overlays_.clear();
   appearance_probe_cache_.reset();
 }
@@ -719,6 +728,7 @@ void RectangleEvaluator::set_graph_channel_views(GraphChannelViews views) {
   document_revision_ = 0;
   structural_revision_ = 0;
   subtree_cache_.clear();
+  clone_member_cache_.clear();
 }
 
 void RectangleEvaluator::set_canvas_isolation(CanvasIsolation isolation) {
@@ -729,6 +739,7 @@ void RectangleEvaluator::set_canvas_isolation(CanvasIsolation isolation) {
   document_revision_ = 0;
   structural_revision_ = 0;
   subtree_cache_.clear();
+  clone_member_cache_.clear();
   root_modifier_cache_.clear();
   instance_overlays_.clear();
   appearance_probe_cache_.reset();
@@ -746,6 +757,7 @@ bool RectangleEvaluator::set_view_scale(double scale) noexcept {
   view_scale_ = scale;
   document_revision_ = 0;
   subtree_cache_.clear();
+  clone_member_cache_.clear();
   instance_overlays_.clear();
   bend_cache_.clear();
   return true;

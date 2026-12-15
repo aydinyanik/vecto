@@ -66,7 +66,7 @@
     if constexpr (std::is_same_v<Value, Color>) {
       if (layer.kind != FieldLayerKind::source || layer.value_type != FieldValueType::color || !sampled ||
           (layer.blend_mode != FieldBlendMode::replace && layer.blend_mode != FieldBlendMode::average)) return;
-      const auto value = mix_value(layer.color_low, layer.color_high, sampled->scalar);
+      const auto value = sampled->color ? *sampled->color : mix_value(layer.color_low, layer.color_high, sampled->scalar);
       result.value = mix_value(result.value, value,
           layer.strength * (layer.blend_mode == FieldBlendMode::average ? .5 : 1));
       result.has_value = true;

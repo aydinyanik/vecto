@@ -115,6 +115,38 @@ AuthoredProperty text_property_of(const TextTypographyProperty& spec) {
   return property;
 }
 
+// text.content: the whole text. A different value replaces all of it, the way the
+// Text Content graph write does: the new text takes the first character's style and
+// formatting ranges remap. An equal value keeps the authored styles. Records hold
+// the content themselves, so the descriptor is an alias.
+std::optional<AnimationValue> read_text_content(const PropertyBinding&, const Document& document,
+                                                const Uuid& owner) noexcept {
+  const auto* text = document.find_text(owner);
+  if (!text) return std::nullopt;
+  return text->content;
+}
+
+bool write_text_content(const PropertyBinding&, Document& document, const Uuid& owner,
+                        const AnimationValue& value) {
+  const auto* content = std::get_if<std::string>(&value);
+  if (!content || !valid_utf8(*content)) return false;
+  const auto* source = document.find_text(owner);
+  if (!source) return false;
+  if (source->content == *content) return true;
+  auto replacement = *source;
+  if (!replace_text_range(replacement, 0, replacement.content.size(), *content)) return false;
+  *document.mutable_find<TextIntent>(owner) = std::move(replacement);
+  return true;
+}
+
+AuthoredProperty text_content_property() {
+  AuthoredProperty property{kTextContent, AnimationValueType::text};
+  property.read = read_text_content;
+  property.write = write_text_content;
+  property.alias = true;
+  return property;
+}
+
 // text.range.<range id>.<field>: the field of the text style at the range's start,
 // written as a style override across the range. The range is a persisted
 // formatting range or a start:end:serial id's initial anchors.

@@ -53,7 +53,9 @@ inline std::optional<SpatialPathFrame> spatial_path_frame(const Document& docume
 inline bool spatial_field_nonpositional(FieldKind kind) noexcept {
   return kind == FieldKind::random || kind == FieldKind::index || kind == FieldKind::time ||
       kind == FieldKind::sound || kind == FieldKind::selection_set || kind == FieldKind::particle_property || kind == FieldKind::point ||
-      kind == FieldKind::object || kind == FieldKind::curvature || kind == FieldKind::growth; // samples the artboard XY of each point
+      kind == FieldKind::object || kind == FieldKind::curvature ||
+      kind == FieldKind::growth || // samples the artboard XY of each point
+      kind == FieldKind::data_source; // reads each member's row
 }
 // Fields with a true 3D shape. Each 2D formula is this one at local Z = 0.
 inline bool spatial_field_has_shape(FieldKind kind) noexcept {

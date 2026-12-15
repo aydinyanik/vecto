@@ -132,7 +132,7 @@ void RectangleEvaluator::bind_mask_sources(const Document& evaluated_document, E
         if (auto* object = sampled.mutable_object_of(mask->id)) object->enabled = false;
     }
     RectangleEvaluator capture;
-    capture.quality_ = quality_; capture.image_pixels_ = image_pixels_; capture.sound_audio_ = sound_audio_;
+    capture.quality_ = quality_; capture.image_pixels_ = image_pixels_; capture.sound_audio_ = sound_audio_; capture.data_tables_ = data_tables_;
     capture.trim_frame_ = trim_frame_; capture.available_font_families_ = available_font_families_;
     capture.font_environment_generation_ = font_environment_generation_; capture.output_fonts_ = output_fonts_;
     capture.appearance_probe_depth_ = appearance_probe_depth_ + 1;

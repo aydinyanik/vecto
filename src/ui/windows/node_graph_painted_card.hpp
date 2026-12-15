@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include "authored_field_presentation.hpp"
 #include "node_graph_native_row.hpp"
 #include "node_graph_profile_controls.hpp"
@@ -132,6 +133,7 @@ class NodeGraphPaintedCard final : public QGraphicsObject {
   void layoutFieldSockets();
   const core::GraphFxFieldSocket* fieldSocket(std::size_t port) const;
   void drawNoiseRow(QPainter& painter, const Row& row);
+  void drawDataCellRow(QPainter& painter, const Row& row);
   void damage(QRectF rect);
   void draw(QPainter& painter, QRectF exposed);
   void drawRow(QPainter& painter, const Row& row);
@@ -161,6 +163,7 @@ class NodeGraphPaintedCard final : public QGraphicsObject {
   std::vector<QRectF> output_rects_;
   NodeGraphPropertyView property_view_;
   QString reference_name_;
+  std::array<QString, 3> data_texts_;  // A Data Table's Source, Column and Key Column names.
   std::map<std::string, std::optional<core::GraphValue>> inspections_;
   std::vector<QString> input_types_;
   std::set<std::string> connected_outputs_;

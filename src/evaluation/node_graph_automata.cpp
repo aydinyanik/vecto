@@ -57,7 +57,7 @@ GraphAutomataState* replay(GraphPass& pass, const Context& ctx, GraphAutomataSta
     Document sampled = authored;
     apply_animation_samples(sampled, sample_animation_frame(authored, time * fps, true), authored.mutation_revision() + 1, {});
     (void)evaluate_node_graphs(sampled, time * fps, &authored, replay.history.get(), inspected, pass.geometry_context, {},
-        pass.images, pass.audio, -1, pass.cancellation, pass.outer);
+        pass.images, pass.audio, -1, pass.cancellation, pass.outer, pass.data_tables);
     replay.clock = tick;
   }
   return replay.history->automata.get();

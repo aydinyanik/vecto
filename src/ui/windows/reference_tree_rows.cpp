@@ -13,7 +13,11 @@
 namespace vecto::ui::windows {
 namespace {
 constexpr int row_role = Qt::UserRole, use_role = Qt::UserRole + 1, key_role = Qt::UserRole + 2;
-const std::array<const char*, 6> categories{"3D / Alembic", "Images", "Image Sequences", "Video", "Audio", "Fonts"};
+// One per core::ReferenceKind, in its order.
+constexpr std::size_t kKinds = static_cast<std::size_t>(core::ReferenceKind::data) + 1;
+const std::array<const char*, kKinds> categories{"3D / Alembic", "Images", "Image Sequences", "Video", "Audio", "Fonts",
+                                                 "3D / glTF", "Data"};
+const std::array<const char*, kKinds> badges{"3D", "IMG", "SEQ", "▶", "♪", "Aa", "glTF", "CSV"};
 class OrderedItem final : public QTreeWidgetItem {
  public:
   using QTreeWidgetItem::QTreeWidgetItem;
@@ -56,7 +60,7 @@ void ReferencesPanel::rebuild() {
       if (folder.parent) folders.at(folder.parent->text())->addChild(item); else tree_->addTopLevelItem(item);
     }
   }
-  std::array<QTreeWidgetItem*, 6> groups{}; std::size_t placement{};
+  std::array<QTreeWidgetItem*, kKinds> groups{}; std::size_t placement{};
   for (std::size_t i = 0; i < rows_.size(); ++i) {
     const auto& row = rows_[i]; const auto type = static_cast<std::size_t>(row.kind);
     const auto& location = organization_.placements.at(placement); placement += row.uses.size();
@@ -75,7 +79,7 @@ void ReferencesPanel::rebuild() {
     if (parent) parent->addChild(item); else tree_->addTopLevelItem(item);
     item->setData(0, row_role, int(i)); item->setData(0, use_role, -1); item->setData(0, key_role, QString::fromStdString(row.key));
     item->setData(0, kReferenceOrderRole, organized ? location.order : unsigned(i)); item->setData(0, kHierarchyStyledRole, true);
-    const std::array<const char*, 6> badges{"3D", "IMG", "SEQ", "▶", "♪", "Aa"}; item->setData(0, Qt::UserRole + 4, badges[type]);
+    item->setData(0, Qt::UserRole + 4, badges[type]);
     item->setToolTip(0, "Click the thumbnail to preview · " + QString::fromStdString(row.name));
     item->setToolTip(4, "Resolved: " + QString::fromStdString(row.locator));
     item->setFlags((item->flags() | Qt::ItemIsEditable) & ~Qt::ItemIsDropEnabled);
@@ -88,7 +92,9 @@ void ReferencesPanel::rebuild() {
       child->setData(0, key_role, QString::fromStdString(row.key + '\n' + use.owner.text()));
       child->setToolTip(0, QString::fromStdString(use.owner.text()));
       child->setFlags((child->flags() | Qt::ItemIsEditable) & ~(Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled));
+      if (row.kind == core::ReferenceKind::data) child->setText(0, QStringLiteral("Data Source"));
     }
+    if (row.kind == core::ReferenceKind::data) add_data_readers(item, row);
   }
   tree_->invisibleRootItem()->sortChildren(0, Qt::AscendingOrder);
   const auto restore = [&](const auto& self, QTreeWidgetItem* item, int depth) -> void {

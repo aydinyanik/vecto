@@ -1,3 +1,4 @@
+#include "data_source_codec.hpp"
 #include "layer_3d_export_codec.hpp"
 #include "saved_pixel_selection_codec.hpp"
 #include "surface_material_codec.hpp"
@@ -276,6 +277,7 @@ void DocumentCodec::encode_to(std::ostream& stream, const Document &document, co
     stream << ",\n  \"rendering_space\": \"" << rendering_space_name(document.rendering_space_) << "\"";
   write_icc_profiles(stream, document.artboards_, document.proof_setup_.get(), document.cmyk_profile_.get());
   write_swatches(stream, document, *document.swatches_);
+  write_data_sources(stream, document.data_sources_.values());
   write_node_graphs(stream, document, document.node_groups_, nullptr, "node_groups");
 #include "serialization_references_encode.inc"
 #include "vecto/core/property_graph_node_kind.hpp"
@@ -436,6 +438,7 @@ void DocumentCodec::encode_to(std::ostream& stream, const Document &document, co
     write_text_ranges(text);
     stream << ",\n      \"effector_assignments\": ";
     write_effector_assignments(stream, document, text.id, text.effectors);
+    write_shape_fields(text);
     stream << "\n    }";
     emitted_node = true;
   }

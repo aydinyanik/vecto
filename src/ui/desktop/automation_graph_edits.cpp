@@ -5,9 +5,11 @@
 #include "../windows/node_graph_node.hpp"
 #include "../windows/node_graph_preferences.hpp"
 #include "../windows/material_texture_source.hpp"
+#include "vecto/core/data_json.hpp"
 #include "vecto/core/image_intent.hpp"
 #include "vecto/core/automation_graphs.hpp"
 #include "vecto/core/editor_services.hpp"
+#include "vecto/core/document.hpp"
 #include "vecto/core/node_graph_commands.hpp"
 #include "vecto/core/session_commands.hpp"
 
@@ -28,7 +30,7 @@ constexpr std::array kKinds{"add_graph", "apply_preset", "remove_graph", "move_g
     "delete_nodes", "duplicate_nodes",
     "make_nodes_unique", "arrange_nodes", "group_nodes", "ungroup_nodes", "add_group", "expose_input", "expose_output", "add_list_item",
     "remove_list_item", "move_list_item", "set_gradient", "set_texture_source",
-    "calculate_texture_frames", "reload_texture", "connect", "disconnect", "set_values", "link", "link_source", "link_source_property", "link_mode", "link_reset", "unlink", "link_reverse"};
+    "calculate_texture_frames", "reload_texture", "connect", "disconnect", "set_values", "link", "link_source", "link_source_property", "link_mode", "link_reset", "unlink", "link_reverse", "link_data"};
 constexpr std::array kModes{"replace", "add", "multiply"};
 
 template <std::size_t N>
@@ -57,6 +59,41 @@ std::vector<std::string> strings(const QJsonObject& o, const QString& key, std::
 QJsonObject entry(const QJsonValue& item, const char* shape) {
   if (!item.isObject()) throw Error("invalid_request", shape);
   return item.toObject();
+}
+// link_data: {source (id or name), column, column_position?, row_by?, row?, key_column?, key?, path?,
+// interpolate?, factorize?, remap?, rows? ("same", "one_per_object" or "per_clone": Fixed Row off,
+// one row per clone through a Data Source Field)}.
+std::size_t index(const QJsonObject& o, const QString& key);
+void data_link_of(const QJsonObject& o, const Document& document, GraphEditRequest& request) {
+  auto& settings = request.data_link;
+  const auto source = string(o, "source", 256).toStdString();
+  for (const auto& record : document.data.sources())
+    if (record.id.text() == source || record.name == source) settings.source = record.id;
+  if (settings.source.empty()) throw Error("not_found", ("No Data Source " + source).c_str());
+  const auto column = [&](const char* title, const char* position, GraphDataColumn& out) {
+    if (present(o, title)) out.title = string(o, title, 1024).toStdString();
+    if (present(o, position)) out.position = static_cast<std::int32_t>(index(o, position));
+  };
+  column("column", "column_position", settings.column);
+  column("key_column", "key_column_position", settings.key_column);
+  if (present(o, "row_by")) {
+    const auto mode = string(o, "row_by", 16);
+    if (mode != "index" && mode != "key" && mode != "path") throw Error("invalid_request", "row_by is index, key or path");
+    settings.row_by = mode == "key" ? DataRowMode::key : mode == "path" ? DataRowMode::path : DataRowMode::index;
+  }
+  if (present(o, "row")) settings.row = number(o, "row");
+  if (present(o, "key")) settings.key = string(o, "key", 65536).toStdString();
+  if (present(o, "path")) settings.path = string(o, "path", static_cast<int>(kDataJsonMaxPath)).toStdString();
+  if (present(o, "interpolate")) settings.interpolate = o.value("interpolate").toBool();
+  if (present(o, "factorize")) settings.factorize = o.value("factorize").toBool();
+  if (present(o, "remap")) settings.remap = o.value("remap").toBool();
+  if (present(o, "rows")) {
+    const auto rows = string(o, "rows", 32);
+    if (rows != "same" && rows != "one_per_object" && rows != "per_clone")
+      throw Error("invalid_request", "rows is same, one_per_object or per_clone");
+    request.data_rows_per_object = rows == "one_per_object";
+    request.data_rows_per_clone = rows == "per_clone";
+  }
 }
 GraphRefSpec ref(const QJsonObject& o) {
   return {string(o, "owner").toStdString(), string(o, "graph").toStdString(), strings(o, "path", 16)};
@@ -126,6 +163,7 @@ QJsonObject graph_mutation(const QJsonObject& params, EditorServices& editor) {
   if (present(params, "index")) request.index = index(params, "index");
   if (present(params, "port")) request.index = index(params, "port");
   if (params.contains("value")) request.value = graph_value(params.value("value"));
+  if (present(params, "data")) data_link_of(object(params, "data"), editor.session.document(), request);
   // set_gradient (shader-graph.md 12): {id?, offset, color, interpolation?, midpoint?}, the
   // shape `particle set_gradient` takes; colors parse like graph values.
   for (const auto& item : array(params, "stops", 64)) {

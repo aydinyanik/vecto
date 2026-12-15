@@ -44,6 +44,10 @@ struct PropertyLink final {
   TrackLinkOutput output{TrackLinkOutput::position};
   TrackSampleSpace space{TrackSampleSpace::destination_parent};
   Uuid mix;
+  // Link to Data Source (data_link.hpp): set for a data link. `read` is then its Data Table,
+  // `choice` its Text to Choice (choice targets), `curve` its Curve Map when Remap is on.
+  bool data{};
+  Uuid choice;
   friend bool operator==(const PropertyLink&, const PropertyLink&) = default;
 };
 

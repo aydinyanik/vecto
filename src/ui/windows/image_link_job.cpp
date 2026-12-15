@@ -1,4 +1,5 @@
 #include "image_link_job.hpp"
+#include "vecto/core/references.hpp"
 #include "vecto/core/compact_image_pixels.hpp"
 #include "gltf_link_job.hpp"
 #include "splat_link_job.hpp"
@@ -640,6 +641,18 @@ void ImageLinkJob::start_audio(core::ImageIntent image) {
     std::lock_guard lock(mutex_); result_ = std::move(result);
   });
 }
+std::shared_ptr<const core::ImagePixels> ImageLinkJob::decode_still(const std::filesystem::path& path,
+                                                                    std::stop_token stop) {
+  return pixels_of(image_io::decode(path, image_io::InputSpace::automatic, decode_limits(), stop,
+                                    core::reference_utf8_path(path), image_io::PixelStorage::half));
+}
+
+std::shared_ptr<const core::ImagePixels> ImageLinkJob::decode_still(std::span<const std::uint8_t> bytes,
+                                                                    const std::string& name, std::stop_token stop) {
+  return pixels_of(image_io::decode(bytes, image_io::InputSpace::automatic, decode_limits(), stop, name,
+                                    image_io::PixelStorage::half));
+}
+
 std::optional<ImageJobResult> ImageLinkJob::take() {
   std::lock_guard lock(mutex_); return std::exchange(result_,std::nullopt);
 }

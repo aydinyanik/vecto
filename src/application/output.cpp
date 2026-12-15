@@ -4,6 +4,7 @@
 #include "vecto/core/compact_image_pixels.hpp"
 #include "vecto/application/output_memory.hpp"
 #include "vecto/core/playback_cache_scene.hpp"
+#include "vecto/core/data_source_commands.hpp"
 #include "vecto/core/editor_services.hpp"
 #include "vecto/core/session_commands.hpp"
 #include "vecto/core/evaluation_commands.hpp"
@@ -216,6 +217,7 @@ static OutputSnapshot capture_output_values(const core::EditorServices& editor, 
   snapshot.artboard = id;
   snapshot.source_revision = document.mutation_revision();
   snapshot.frame = editor.timeline.current_frame();
+  snapshot.data_tables = editor.data_sources.output_tables();
   snapshot.preset = preset;
   snapshot.size = size;
   // Solo is an audition: a render always contains the full mix.
@@ -339,6 +341,7 @@ const core::EvaluatedScene& evaluate_complete_output_frame(core::RectangleEvalua
   const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(120);
   // Cancel also ends waits for Depth (AI) and Optical Flow inside evaluate_frame.
   evaluator.set_video_analysis_stop(stop);
+  auto tables = snapshot.data_tables;
   std::vector<core::Uuid> replay_geometry;
   if(snapshot.simulation_replay)
     for(const auto& fluid:snapshot.document.physics.fluids())replay_geometry.push_back(fluid.owner);
@@ -355,6 +358,17 @@ const core::EvaluatedScene& evaluate_complete_output_frame(core::RectangleEvalua
       // Poll only the worker publication, never accept its interactive stale frame.
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
       continue;
+    }
+    // Images named by Data Source cells load on demand: wait for them, then show them.
+    if (tables) {
+      bool timed_out{};
+      if (auto loaded = core::DataTableSnapshot::with_requested_images(*tables, stop, deadline, timed_out)) {
+        tables = std::move(loaded);
+        evaluator.set_data_tables(tables, snapshot.document);
+        continue;
+      }
+      cancelled(stop);
+      if (timed_out) throw std::runtime_error("Images named by a Data Source took longer than 120 seconds to load");
     }
     if (evaluated.warning) {
       // Name the frame and object: the detail alone does not say what to fix in a long render.
@@ -420,6 +434,7 @@ core::EvaluatedScene evaluate_output(OutputSnapshot& snapshot, std::stop_token s
     fresh.set_appearance_probe_renderer(std::move(appearance_probe));
     fresh.set_quality(quality);
     fresh.set_output_fonts(snapshot.fonts);
+    fresh.set_data_tables(snapshot.data_tables, snapshot.document);
     // Upscale enlarges finished pixels; evaluation detail follows the rendered grid.
     (void)fresh.set_view_scale(snapshot.size.scale / std::max<std::uint32_t>(snapshot.size.upscale, 1) *
         (snapshot.preset.format==OutputFormat::svg?snapshot.preset.svg_raster_scale:1));

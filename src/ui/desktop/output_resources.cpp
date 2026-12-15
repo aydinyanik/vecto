@@ -3,9 +3,11 @@
 #include "../windows/reference_jobs.hpp"
 #include "vecto/application/output.hpp"
 #include "vecto/core/artboard_dependencies.hpp"
+#include "vecto/core/data_source_commands.hpp"
 #include "vecto/core/document_intents.hpp"
 #include "vecto/core/editor.hpp"
 #include "vecto/core/image_limits.hpp"
+#include "vecto/core/references.hpp"
 #include <QtGui/QGuiApplication>
 #include <algorithm>
 #include <stdexcept>
@@ -123,6 +125,15 @@ std::unique_ptr<core::Editor> prepare_output_editor(core::Document document,
 
   cancelled(stop);
   auto editor = std::make_unique<core::Editor>(std::move(document));
+  // Files named by Data Source cells (data-sources.md 6.4). A command-line render reads files only.
+  editor->data_sources.set_image_decoder([](const std::string& file, std::stop_token loading) {
+    core::DataImageLoad load;
+    if (file.find("://") != std::string::npos)
+      load.message = "Image addresses are not downloaded by command-line rendering: " + file;
+    else
+      load.pixels = windows::ImageLinkJob::decode_still(core::reference_file_path(file), loading);
+    return load;
+  }, {});
   for (auto& [key, data] : pixels) {
     cancelled(stop);
     editor->images.publish_image(key, std::move(data));

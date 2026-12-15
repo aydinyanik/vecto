@@ -51,6 +51,14 @@ std::optional<std::uint64_t> content_length(HINTERNET request) {
   return ok ? std::optional<std::uint64_t>{result} : std::nullopt;
 }
 
+// The validators and naming headers of a response (docs/features/data-sources.md 4.2).
+void read_headers(HINTERNET request, HttpResult& result) {
+  result.etag = header_string(request, WINHTTP_QUERY_ETAG);
+  result.last_modified = header_string(request, WINHTTP_QUERY_LAST_MODIFIED);
+  result.content_disposition = header_string(request, WINHTTP_QUERY_CONTENT_DISPOSITION);
+  result.retry_after = header_string(request, WINHTTP_QUERY_RETRY_AFTER);
+}
+
 }  // namespace
 
 HttpResult bounded_https_get(const HttpsRequest& options, std::uint64_t maximum_bytes,
@@ -67,27 +75,34 @@ HttpResult bounded_https_get(const HttpsRequest& options, std::uint64_t maximum_
     result.error = windows_error(QStringLiteral("The network session could not be opened."));
     return result;
   }
-  WinHttpSetTimeouts(session.get(), 15000, 15000, 15000, 15000);
+  WinHttpSetTimeouts(session.get(), options.timeout_ms, options.timeout_ms, options.timeout_ms, options.timeout_ms);
   QString current = options.url;
   for (int redirects = 0; redirects <= 2; ++redirects) {
     if (canceled.load()) { result.error = QStringLiteral("The transfer was canceled."); return result; }
     const QUrl url(current);
+    const bool secure = url.scheme() == QStringLiteral("https");
+    if (!secure && !(options.allow_http && url.scheme() == QStringLiteral("http"))) {
+      result.error = QStringLiteral("The provider attempted an unsafe request.");
+      return result;
+    }
     InternetHandle connection(WinHttpConnect(session.get(),
         reinterpret_cast<LPCWSTR>(url.host().utf16()),
-        static_cast<INTERNET_PORT>(url.port(443)), 0));
+        static_cast<INTERNET_PORT>(url.port(secure ? 443 : 80)), 0));
     if (!connection) { result.error = windows_error(QStringLiteral("The provider could not be reached.")); return result; }
     QString target = url.path(QUrl::FullyEncoded);
     const QString query = url.query(QUrl::FullyEncoded);
     if (!query.isEmpty()) target += u'?' + query;
     InternetHandle request(WinHttpOpenRequest(connection.get(), L"GET",
         reinterpret_cast<LPCWSTR>(target.utf16()), nullptr, WINHTTP_NO_REFERER,
-        WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
+        WINHTTP_DEFAULT_ACCEPT_TYPES, secure ? WINHTTP_FLAG_SECURE : 0));
     if (!request) { result.error = windows_error(QStringLiteral("The provider request could not be created.")); return result; }
     DWORD redirect_policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
     WinHttpSetOption(request.get(), WINHTTP_OPTION_REDIRECT_POLICY, &redirect_policy,
                      sizeof(redirect_policy));
-    const QString accept = "Accept: " + options.accept + "\r\n";
-    if (!WinHttpSendRequest(request.get(), reinterpret_cast<LPCWSTR>(accept.utf16()), static_cast<DWORD>(-1L),
+    QString headers = "Accept: " + options.accept + "\r\n";
+    if (!options.if_none_match.isEmpty()) headers += "If-None-Match: " + options.if_none_match + "\r\n";
+    if (!options.if_modified_since.isEmpty()) headers += "If-Modified-Since: " + options.if_modified_since + "\r\n";
+    if (!WinHttpSendRequest(request.get(), reinterpret_cast<LPCWSTR>(headers.utf16()), static_cast<DWORD>(-1L),
                             WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
         !WinHttpReceiveResponse(request.get(), nullptr)) {
       result.error = canceled.load() ? QStringLiteral("The transfer was canceled.")
@@ -99,11 +114,15 @@ HttpResult bounded_https_get(const HttpsRequest& options, std::uint64_t maximum_
         WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size,
         WINHTTP_NO_HEADER_INDEX);
     result.status = static_cast<int>(status);
+    result.final_url = current;
+    read_headers(request.get(), result);
+    if (status == 304) return result;  // Not Modified: the caller's copy is current.
     if (status >= 300 && status < 400) {
       if (redirects == 2) { result.error = QStringLiteral("The provider redirected too many times."); return result; }
       const QString location = header_string(request.get(), WINHTTP_QUERY_LOCATION);
       const QString redirected = url.resolved(QUrl(location)).toString(QUrl::FullyEncoded);
       if (!options.allowed_url(redirected)) {
+        result.final_url = redirected;
         result.error = QStringLiteral("The provider attempted an unsafe redirect."); return result;
       }
       current = redirected;

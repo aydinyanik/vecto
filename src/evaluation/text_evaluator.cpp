@@ -258,9 +258,9 @@ std::optional<DrawItem> RectangleEvaluator::make_text_item(
     resolved = cached->second;
     has_resolved = true;
     ++update.text_cache_hits;
-    if (active_text_shapes_[text.id] == fingerprint)
+    if (active_text_shapes_[text_shape_slot(text.id)] == fingerprint)
       ++update.text_transform_reuses;
-  } else if (active_text_shapes_[text.id] == fingerprint) {
+  } else if (active_text_shapes_[text_shape_slot(text.id)] == fingerprint) {
     const auto active_item = item_indices_.find(text.id);
     if (active_item != item_indices_.end() &&
         active_item->second < scene_.items.size()) {
@@ -378,7 +378,7 @@ std::optional<DrawItem> RectangleEvaluator::make_text_item(
               : "text shaping failed";
       vecto_text_shape_result_free(&result);
       warning = EvaluationWarning{text.id, detail,
-                                  active_text_shapes_.contains(text.id)};
+                                  active_text_shapes_.contains(text_shape_slot(text.id))};
       return std::nullopt;
     }
     ShapeResultOwner result_owner(result);
@@ -513,7 +513,7 @@ std::optional<DrawItem> RectangleEvaluator::make_text_item(
     ++update.text_cache_misses;
     enforce_text_cache_budget(&update);
   }
-  active_text_shapes_[text.id] = fingerprint;
+  active_text_shapes_[text_shape_slot(text.id)] = fingerprint;
   auto generated_layout = prepared ? map_text_effector_layout(*prepared, *reference, *resolved.layout) : resolved.layout;
   auto generated_path = prepared ? joined_path(generated_layout->glyphs, 0, generated_layout->glyphs.size()) : resolved.path;
   const auto base_color = base_paint(document, authored_text.id).fill.color;
@@ -643,8 +643,13 @@ std::optional<DrawItem> RectangleEvaluator::make_text_item(
   return item;
 }
 
+RectangleEvaluator::TextShapeSlot RectangleEvaluator::text_shape_slot(const Uuid& text) const noexcept {
+  const auto* chain = eval_context().clone_space;
+  return {text, chain ? clone_space_ordinal(*chain, true) + 1 : 0};
+}
+
 TextFontResources RectangleEvaluator::accepted_text_fonts(const Uuid& text) const {
-  if (const auto active=active_text_shapes_.find(text); active!=active_text_shapes_.end()) {
+  if (const auto active=active_text_shapes_.find(TextShapeSlot{text}); active!=active_text_shapes_.end()) {
     for (const auto& item : scene_.items)
       if (item.source==text && item.text_layout && item.text_layout->fingerprint==active->second)
         return item.text_layout->fonts;
@@ -655,7 +660,7 @@ TextFontResources RectangleEvaluator::accepted_text_fonts(const Uuid& text) cons
 void RectangleEvaluator::set_output_fonts(std::unordered_map<std::string, TextFontResources> resources) {
   clear_text_cache(); active_text_shapes_.clear();
   ++font_environment_generation_;
-  document_revision_=0; structural_revision_=0; subtree_cache_.clear(); instance_overlays_.clear();
+  document_revision_=0; structural_revision_=0; subtree_cache_.clear(); clone_member_cache_.clear(); instance_overlays_.clear();
   output_fonts_ = std::move(resources);
 }
 
@@ -704,9 +709,8 @@ void RectangleEvaluator::refresh_fonts(
   if (!available_families.empty())
     available_font_families_ = std::move(available_families);
   pending_text_invalidations_ = std::move(affected_texts);
-  for (const auto &id : pending_text_invalidations_) {
-    active_text_shapes_.erase(id);
-  }
+  for (const auto &id : pending_text_invalidations_)
+    std::erase_if(active_text_shapes_, [&](const auto& item) { return item.first.text == id; });
 }
 
 void RectangleEvaluator::set_text_cache_budget(std::size_t bytes) noexcept {

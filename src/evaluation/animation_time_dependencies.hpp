@@ -309,6 +309,10 @@ inline bool detail::playback_clocks(const Document& document,
     if (in(bend.id) && history(bend.field_assignments)) return true;
   for (const auto& primitive : document.primitives())
     if (in(primitive.id) && history(primitive.field_assignments)) return true;
+  for (const auto& text : document.texts())
+    if (in(text.id) && history(text.field_assignments)) return true;
+  for (const auto& image : document.raster.images())
+    if (in(image.id) && history(image.field_assignments)) return true;
   for (const auto& effector : document.effectors()) {
     if (!in(effector.id)) continue;
     if (history(effector.fields) || time_driven_effector(effector)) return true;

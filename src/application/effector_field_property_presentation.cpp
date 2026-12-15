@@ -64,6 +64,17 @@ NumberSpec effector_field_number(std::string_view id) {
 #undef VECTO_GROWTH_RANGE_NUMBER
 #undef VECTO_GROWTH_RANGE_CHOICE
 #undef VECTO_GROWTH_RANGE_BOOL
+  // Rows step one at a time and show no decimals unless fractional; integers stay whole.
+#define VECTO_DATA_SOURCE_RANGE_NUMBER(S, M, LABEL, LOW, HIGH) \
+  if (id == "field.data_source." S) return {LOW, HIGH, DataSourceFieldSettings{}.M, 1.0, 3, false};
+#define VECTO_DATA_SOURCE_RANGE_INTEGER(S, M, LABEL, LOW, HIGH) \
+  if (id == "field.data_source." S) return {LOW, HIGH, double(DataSourceFieldSettings{}.M), 1.0, 0, true};
+#define VECTO_DATA_SOURCE_RANGE_OTHER(S, M, LABEL, ...)
+  VECTO_DATA_SOURCE_FIELD_PROPERTIES(VECTO_DATA_SOURCE_RANGE_NUMBER, VECTO_DATA_SOURCE_RANGE_INTEGER,
+                                     VECTO_DATA_SOURCE_RANGE_OTHER, VECTO_DATA_SOURCE_RANGE_OTHER)
+#undef VECTO_DATA_SOURCE_RANGE_NUMBER
+#undef VECTO_DATA_SOURCE_RANGE_INTEGER
+#undef VECTO_DATA_SOURCE_RANGE_OTHER
   // Distances step one unit, Falloff 0.1 and percentages one point (displayed units).
 #define VECTO_CURVATURE_NUMBER(S, M, LABEL, LOW, HIGH, SCALE) \
   if (id == "field.curvature." S) return {LOW * SCALE, HIGH * SCALE, CurvatureSettings{}.M * SCALE, \

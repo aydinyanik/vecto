@@ -189,6 +189,14 @@ bool Document::finish_hierarchy_transfer(const Document& source, const CopyIds& 
       error = "An authored swatch dependency could not be transferred"; return false;
     }
   }
+  // Data Sources travel with the objects whose graphs read them, matched by path or URL (12).
+  if (&source != this && !source.data.sources().empty()) {
+    std::vector<Uuid> copied;
+    for (const auto& [from, to] : ids) { (void)from; copied.push_back(to); }
+    if (!transfer_data_sources(source, *this, copied)) {
+      error = "A Data Source could not be transferred"; return false;
+    }
+  }
   for (const auto& track_id : copied_tracks) {
     const auto* track = find_base_animation_track(track_id);
     if (!track || animatable_property_type(*this, track->owner, track->property) != track->value_type) {

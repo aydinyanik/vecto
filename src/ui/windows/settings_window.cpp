@@ -7,6 +7,8 @@
 #include "theme_settings_page.hpp"
 
 #include "attribute_help.hpp"
+#include "file_type_registration.hpp"
+#include "product_dialog.hpp"
 #include "color_key_preferences.hpp"
 #include "interface_preferences.hpp"
 #include "object_manager_flow_preferences.hpp"
@@ -162,6 +164,39 @@ SettingsWindow::SettingsWindow(QWidget* parent, std::function<std::uint64_t()> c
     });
   }
 #endif
+  if (file_type_registration_available()) {
+    // Zip copies only; the Store package declares the .vecto file type itself.
+    auto* files_row = new QHBoxLayout;
+    files_row->setSpacing(12);
+    auto* files_label = new QLabel(QStringLiteral("Windows Explorer"), page);
+    auto* register_files = new QPushButton(QStringLiteral("Open .vecto Files with This Copy"), page);
+    register_files->setObjectName(QStringLiteral("RegisterVectoFileType"));
+    register_files->setAccessibleName(QStringLiteral("Open .vecto files with this copy of Vecto"));
+    register_files->setAutoDefault(false);
+    bind_attribute_help(register_files);
+    files_label->setBuddy(register_files);
+    files_row->addWidget(files_label);
+    files_row->addWidget(register_files);
+    files_row->addStretch();
+    attributes->addLayout(files_row);
+    auto* files_help = new QLabel(page);
+    files_help->setObjectName(QStringLiteral("SettingsHelp"));
+    files_help->setWordWrap(true);
+    attributes->addWidget(files_help);
+    const auto describe = [files_help] {
+      files_help->setText(file_type_registered_here()
+          ? QStringLiteral("Double-clicked .vecto files open in this copy of Vecto, and Explorer shows "
+                           "the thumbnail each file got when it was last saved.")
+          : QStringLiteral("Explorer does not open .vecto files with this copy yet. Press the button to open "
+                           "them here and to show their saved thumbnails in Explorer."));
+    };
+    describe();
+    connect(register_files, &QPushButton::clicked, this, [this, describe] {
+      if (const auto error = register_file_type(); !error.isEmpty())
+        show_message(this, DialogTone::warning, QStringLiteral("Windows Explorer"), error);
+      describe();
+    });
+  }
   attributes->addStretch();
   scroll->setWidget(page);
   pages->addWidget(scroll);

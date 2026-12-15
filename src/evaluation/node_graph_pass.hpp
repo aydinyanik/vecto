@@ -101,6 +101,10 @@ struct GraphPass final {
   std::stop_token cancellation;
   const EvalContext* outer;
   GraphEvaluation& result;
+  // Pinned Data Source tables (data-sources.md 3.2); when null, pass_data_tables parses the
+  // document's embedded data once per pass into `embedded_tables`.
+  const DataTableSnapshot* data_tables{};
+  std::shared_ptr<const DataTableSnapshot> embedded_tables;
   std::uint64_t pass{};  // GraphEvaluationCache::passes of this pass
   bool retained{};       // the cache outlives the call
   std::size_t used_expansions{};               // retained expansions this pass evaluated
@@ -158,6 +162,8 @@ struct GraphPass final {
   GraphLoopRuntime loops;
 };
 
+// The pass's Data Source tables: the pinned snapshot, or the document's embedded data.
+const DataTableSnapshot* pass_data_tables(GraphPass& pass);
 void pass_diagnose(GraphPass&, const Context&, std::string text);
 // A diagnostic without a node context (compile and expansion problems).
 void pass_diagnose(GraphPass&, GraphDiagnostic diagnostic);

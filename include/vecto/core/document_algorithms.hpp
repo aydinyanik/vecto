@@ -32,6 +32,9 @@ void migrate_packing_field_references(GenerateModifierIntent& value);
 [[nodiscard]] bool replace_text_range(TextIntent& value, std::size_t start,
                                       std::size_t end, std::string_view replacement,
                                       TextStyleOverride typing = {});
+// Sets the whole content, replacing only the changed middle so the unchanged start
+// and end keep their styles (the inspector's Text field).
+[[nodiscard]] bool edit_text_content(TextIntent& value, std::string_view content);
 [[nodiscard]] bool apply_text_style(TextIntent& value, std::size_t start,
                                     std::size_t end, TextStyleOverride style);
 [[nodiscard]] std::string_view text_alignment_name(TextAlignment value) noexcept;

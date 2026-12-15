@@ -39,6 +39,8 @@ ActionResult extraction_preflight(const Document& document, const std::vector<Uu
   for (const auto& object : document.instances()) crossing |= crosses(object.id, object.source);
   for (const auto& object : document.bends()) fields(object.id, object.field_assignments);
   for (const auto& object : document.primitives()) fields(object.id, object.field_assignments);
+  for (const auto& object : document.texts()) fields(object.id, object.field_assignments);
+  for (const auto& object : document.raster.images()) fields(object.id, object.field_assignments);
   for (const auto& object : document.effectors()) fields(object.id, object.fields);
   for (const auto& object : document.groups()) fields(object.id, object.layout_fields);
   for (const auto& object : document.texts()) if (object.path_binding) crossing |= crosses(object.id, object.path_binding->path);

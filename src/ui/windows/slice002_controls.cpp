@@ -8,6 +8,7 @@
 #include "vecto/core/text_commands.hpp"
 #include "vecto/core/reference_commands.hpp"
 #include "file_browser_dialog.hpp"
+#include "qr_payload_field.hpp"
 
 #include <cmath>
 
@@ -84,6 +85,8 @@ Slice002Controls::Slice002Controls(core::EditorServices& editor, bool compact, s
     row->addStretch(); scroll->setWidget(contents); column->addWidget(scroll);
   } else {
     column->setSpacing(4); column->setAlignment(Qt::AlignTop); column->setSizeConstraint(QLayout::SetMinimumSize);
+    column->addWidget(new AttributeGroupTitle(QStringLiteral("Text"), this));
+    column->addWidget(content_field());
     column->addWidget(new AttributeGroupTitle(QStringLiteral("Font"), this));
     family_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     column->addWidget(labeled(QStringLiteral("Family"), family_));
@@ -277,6 +280,49 @@ QWidget* Slice002Controls::draw_order_row() {
   auto* rows = new QWidget(this); auto* layout = new QVBoxLayout(rows); layout->setContentsMargins(0,0,0,0); layout->setSpacing(4);
   layout->addWidget(labeled(QStringLiteral("Draw Order"), combo)); layout->addWidget(seed);
   return rows;
+}
+
+// The whole text of the selected Text objects (text.content), keyed with stepped
+// keys. Enter adds a line; Ctrl+Enter or leaving the field commits one undo step;
+// Escape restores the shown value. Several selected objects get the same text.
+QWidget* Slice002Controls::content_field() {
+  const auto id = std::string(core::kTextContent);
+  auto* field = new QrPayloadField<QPlainTextEdit>(this);
+  field->setObjectName(QString::fromStdString(id));
+  field->setAccessibleName(QStringLiteral("Text"));
+  field->setFixedHeight(82);
+  field->setTabChangesFocus(true);
+  field->submitted = [this, id](std::string value) {
+    apply({{id, std::move(value)}}, "Edit Text");
+  };
+  refresh_fields_.push_back([this, field, id](const Properties& values) {
+    const auto value = std::ranges::find(values, id, &core::PropertyDescriptor::id);
+    const bool present = value != values.end();
+    field->setEnabled(present);
+    QString shown;
+    if (present && !value->mixed && value->common_value) {
+      if (const auto* content = std::get_if<std::string>(&*value->common_value)) {
+        shown = QString::fromStdString(*content);
+      }
+    }
+    field->refresh(shown, present && value->mixed,
+                   InspectorRefresh::preserve_pending_input(field, editor_));
+  });
+  auto* key = bindings_.leading(editor_, field, {.animatable = true, .addresses = [this, id] {
+    std::vector<core::AnimationPropertyAddress> result;
+    for (const auto& owner : editor_.properties.animation_property_targets(id)) {
+      result.push_back({owner, id});
+    }
+    return result;
+  }, .property = id}, changed_, failed_, this);
+  if (key) {
+    key->setBeforeCommand([field] { field->commit(); });
+    key->hide();
+  }
+  bind_property_default(field, std::string{}, [this, id](const std::string& value) {
+    apply({{id, value}}, "Reset Text");
+  });
+  return field;
 }
 
 QWidget* Slice002Controls::labeled(QString label, QWidget* field) {

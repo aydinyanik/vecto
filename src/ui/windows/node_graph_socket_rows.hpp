@@ -44,6 +44,8 @@ inline constexpr std::string_view kNodeGraphImageMain = "@image-main";
 inline constexpr std::string_view kNodeGraphImagePrecision = "@image-precision";
 inline constexpr std::string_view kNodeGraphImageSourceInterpretation = "@image-source-interpretation";
 inline constexpr std::string_view kNodeGraphRasterizeAttributeName = "@rasterize-attribute";
+// A Data Table card's Source, Column and Key Column (data-sources.md 8.4): one row, three dropdowns.
+inline constexpr std::string_view kNodeGraphDataCell = "@data";
 // `data`: the output is a Data output and also lists Precision.
 std::vector<core::NativeGraphProperty> node_graph_image_output_fields(bool data = false);
 core::NativeGraphProperty node_graph_image_source_field();

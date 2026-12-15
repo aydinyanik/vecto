@@ -6,6 +6,8 @@
 #include "vecto/core/image_commands.hpp"
 #include <QtGui/QHideEvent>
 #include <QtGui/QShowEvent>
+#include "data_source_panel.hpp"
+#include "data_source_watcher.hpp"
 #include "reference_preview.hpp"
 #include "reference_thumbnail_delegate.hpp"
 #include "file_thumbnails.hpp"
@@ -35,6 +37,7 @@ QString type_name(core::ReferenceKind kind) {
     case core::ReferenceKind::audio: return "Audio";
     case core::ReferenceKind::font: return "Fonts";
     case core::ReferenceKind::gltf: return "3D / glTF";
+    case core::ReferenceKind::data: return "Data";
   }
   return {};
 }
@@ -58,7 +61,8 @@ ReferencesPanel::ReferencesPanel(core::EditorServices& editor, std::function<voi
   search_ = new QLineEdit; search_->setObjectName("referenceSearch"); search_->setPlaceholderText("Search name, path or owner…");
   search_->setAccessibleName("Search references"); search_->setClearButtonEnabled(true);
   types_ = new QComboBox; types_->addItem("All types", -1);
-  for (int i = 0; i < 6; ++i) types_->addItem(type_name(static_cast<core::ReferenceKind>(i)), i);
+  for (int i = 0; i <= static_cast<int>(core::ReferenceKind::data); ++i)
+    types_->addItem(type_name(static_cast<core::ReferenceKind>(i)), i);
   types_->setAccessibleName("Reference type filter");
   actions_ = new QToolButton; actions_->setText("Actions ▾"); actions_->setAccessibleName("Reference actions");
   search_row->addWidget(search_, 1); search_row->addWidget(types_); search_row->addWidget(actions_); layout->addLayout(search_row);
@@ -82,6 +86,7 @@ ReferencesPanel::ReferencesPanel(core::EditorServices& editor, std::function<voi
   thumbnails_ = new FileThumbnails(this, 1); thumbnails_->updated = [this] { tree_->viewport()->update(); };
   delegate->thumbnail = [this](int row, int side) {
     if (row < 0 || std::size_t(row) >= rows_.size() || !thumbnail_document_) return QPixmap{};
+    if (rows_[std::size_t(row)].kind == core::ReferenceKind::data) return data_thumbnail(side);
     const auto input = preview_input(std::size_t(row));
     auto key = QString::fromStdString(document_.text() + rows_[std::size_t(row)].key);
     if (!input.reference.uses.empty()) if (const auto* image = input.document->raster.find_image(input.reference.uses.front().owner))
@@ -91,6 +96,10 @@ ReferencesPanel::ReferencesPanel(core::EditorServices& editor, std::function<voi
   };
   delegate->preview = [this](int row, QPoint position) {
     if (row < 0 || std::size_t(row) >= rows_.size()) return;
+    if (rows_[std::size_t(row)].kind == core::ReferenceKind::data) {
+      open_data_preview(std::size_t(row), position + QPoint(12, 8));
+      return;
+    }
     if (!preview_) preview_ = new ReferencePreview(this);
     preview_->open(preview_input(std::size_t(row)), position + QPoint(12, 8));
   };
@@ -118,6 +127,7 @@ ReferencesPanel::ReferencesPanel(core::EditorServices& editor, std::function<voi
   connect(new_folder, &QToolButton::clicked, this, [this] { create_folder(); });
   connect(scope_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { update_selection(); });
   connect(tree_, &QTreeWidget::itemSelectionChanged, this, [this] { if (!updating_) update_selection(); });
+  connect(tree_, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item) { if (!updating_) select_reader(item); });
   connect(tree_, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint& point) { menu(tree_->viewport()->mapToGlobal(point)); });
   connect(actions_, &QToolButton::clicked, this, [this] { menu(actions_->mapToGlobal(QPoint(0, actions_->height()))); });
   connect(cancel_, &QToolButton::clicked, this, [this] { pending_.reset(); job_.cancel(); });
@@ -137,6 +147,16 @@ ReferencesPanel::ReferencesPanel(core::EditorServices& editor, std::function<voi
   // document refreshes, so an idle panel causes no periodic wakeups.
   clock_.start(); timer_.setInterval(100); connect(&timer_, &QTimer::timeout, this, [this] { poll(); });
   scan_timer_.setSingleShot(true); connect(&scan_timer_, &QTimer::timeout, this, [this] { idle_work(); });
+  // Data Source reloads (7): file watching, Always On reloads and Reload requests.
+  data_watcher_ = new DataSourceWatcher(editor_, [this] {
+    update_data_rows();
+    if (changed_) changed_();
+  }, this);
+  data_watcher_->touched = [this] {
+    scan_after_ = 0;
+    idle_work();
+  };
+  data_watcher_->message = [this](const QString& text) { message(text); };
   refresh();
 }
 void ReferencesPanel::message(const QString& text) { status_->setText(text); }
@@ -174,6 +194,8 @@ void ReferencesPanel::refresh() {
     }
   }
   if (selection_ != editor_.session.selection().ordered) { selection_ = editor_.session.selection().ordered; filter(); update_selection(); }
+  data_watcher_->refresh();
+  update_data_rows();
   idle_work();
 }
 void ReferencesPanel::update_health() {
@@ -186,6 +208,7 @@ void ReferencesPanel::update_health() {
     item->setText(1, state_name(found == health_.end() ? ReferenceState::loading : found->second.state));
     if (found != health_.end()) item->setToolTip(1, QString::fromStdString(found->second.message));
   }
+  update_data_rows();
 }
 std::vector<core::ReferenceUse> ReferencesPanel::selected_uses() const {
   std::vector<core::ReferenceUse> result;
@@ -259,14 +282,22 @@ void ReferencesPanel::poll() {
           (result->collected_folder.empty() ? QString{} : " Copied assets remain in " + QString::fromStdString(result->collected_folder)));
     }
     else if (!result->error.empty()) { message(QString::fromStdString(result->error)); path_->error(QString::fromStdString(result->error)); }
-    else if (task == Task::scan) { health_ = std::move(result->health); update_health(); filter(); message(QString("%1 external sources · hidden and disabled objects included").arg(rows_.size())); }
+    else if (task == Task::scan) {
+      health_ = std::move(result->health);
+      for (const auto& key : outdated_health_) health_.erase(key);
+      update_health();
+      filter();
+      message(QString("%1 external sources · hidden and disabled objects included").arg(rows_.size()));
+    }
     else if (task == Task::find) choose_matches(std::move(result->matches));
     else {
       for (auto& [key, pixels] : result->pixels) editor_.images.publish_image(key, std::move(pixels));
-      const auto applied = editor_.references.apply_reference_changes(std::move(result->changes), job_label_.toUtf8().toStdString(), task == Task::restore);
+      auto applied = editor_.references.apply_reference_changes(std::move(result->changes), job_label_.toUtf8().toStdString(), task == Task::restore);
+      if (applied.ok && !result->data_edits.empty() && !prepare_data(result->data_edits, job_label_)) applied = {false, "Data Sources were not relinked"};
       if (!applied.ok) { message(QString::fromStdString(applied.message) + (result->collected_folder.empty() ? QString{} : " Copied assets remain in " + QString::fromStdString(result->collected_folder))); path_->error(QString::fromStdString(applied.message)); }
       else { path_->error({}); health_.clear(); force_rebuild_ = true; changed_(); message(result->collected_folder.empty() ? job_label_ + " complete" : "Assets collected to " + QString::fromStdString(result->collected_folder) + ". Save the document to persist its links."); }
     }
+    if (task == Task::scan) outdated_health_.clear();
     scan_after_ = clock_.elapsed() + 2500; update_selection();
   }
   if (task_ == Task::idle) timer_.stop();

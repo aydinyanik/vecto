@@ -73,6 +73,7 @@ class AssignmentControls final : public QScrollArea {
   std::vector<ModifierTargetOption> modifier_targets(
       const vecto::core::Uuid& owner) const;
   const std::vector<vecto::core::FieldAssignment>* assignments(const vecto::core::Uuid& owner) const;
+  void build_text_number_settings(QVBoxLayout& layout);
 #include "field_layer_edit_controls.inc"
 #include "field_layer_properties.inc"
 #include "field_layer_typed_controls.inc"

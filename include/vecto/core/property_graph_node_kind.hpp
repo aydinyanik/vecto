@@ -65,7 +65,10 @@ enum class PropertyGraphNodeKind : std::uint8_t {
   shader_image_texture, shader_canvas_texture, shader_mapping, shader_camera_projection, shader_normal_map, shader_bump, shader_bevel,
   shader_fresnel, shader_layer_weight, shader_checker_texture, shader_brick_texture, shader_gradient_texture,
   shader_flakes, shader_texture_coordinate, shader_light_path, shader_ray_switch, shader_particle_info,
-  shader_clone_info, shader_wireframe
+  shader_clone_info, shader_wireframe,
+  // Data Sources (data-sources.md 8.4): Data Table reads one cell; Text to Choice maps text to
+  // an enum choice. Kept after the Material block so graph_is_shader stays one range.
+  data_table, text_to_choice
 };
 
 }  // namespace vecto::core

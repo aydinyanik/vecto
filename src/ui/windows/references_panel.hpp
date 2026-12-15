@@ -5,11 +5,15 @@
 #include "vecto/core/references.hpp"
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QTimer>
+#include <QtGui/QPixmap>
 #include <QtWidgets/QWidget>
+#include <set>
+#include <string>
 
 class QCheckBox;
 class QHideEvent;
 class QShowEvent;
+class QAction;
 class QComboBox;
 class QLabel;
 class QToolButton;
@@ -17,6 +21,8 @@ class QMenu;
 class QTreeWidget;
 class QTreeWidgetItem;
 namespace vecto::ui::windows {
+class DataSourcePanel;
+class DataSourceWatcher;
 class FileThumbnails;
 class ReferencePreview;
 class ReferenceTree;
@@ -67,7 +73,30 @@ class ReferencesPanel final : public QWidget {
   ReferenceFontResources fonts() const;
   void message(const QString&);
   ReferencePreviewInput preview_input(std::size_t) const;
+  // Data Sources (docs/features/data-sources.md 5, 7), in reference_data_sources.cpp.
+  void add_data_file();
+  // Paste URL (4.2, 4.3): an http(s) address or a Google Sheets link becomes a source.
+  void paste_data_url();
+  // Collect to CSV (5): saves a URL source's data as a file and relinks the source to it.
+  void collect_data_csv();
+  // Relink to a web address typed in the path field; false when `path` is not one.
+  bool relink_data_url(const std::vector<core::ReferenceUse>& uses, const QString& path);
+  void remove_data_sources();
+  void data_menu(QMenu&, const std::function<QAction*(const QString&, const char*, bool, std::function<void()>)>& add);
+  [[nodiscard]] std::vector<core::Uuid> selected_data_sources() const;
+  // Moves the Data Source relinks out of `edits` and applies them (one undo step, then a reload).
+  bool prepare_data(std::vector<core::ReferencePathEdit>& edits, const QString& label);
+  void add_data_readers(QTreeWidgetItem* item, const core::ExternalReference& row);
+  // "Missing files (n)" under a Data Source: names in its cells that cannot be shown (6.4).
+  void update_missing_images(QTreeWidgetItem* item, const core::ExternalReference& row);
+  void update_data_rows();
+  void open_data_preview(std::size_t row, QPoint position);
+  void select_reader(QTreeWidgetItem* item);
+  [[nodiscard]] bool data_changed_on_disk(const core::Uuid&) const;
+  [[nodiscard]] QPixmap data_thumbnail(int side) const;
   FileThumbnails* thumbnails_{};
+  DataSourceWatcher* data_watcher_{};
+  DataSourcePanel* data_panel_{};
   ReferencePreview* preview_{};
   std::shared_ptr<const core::Document> thumbnail_document_;
   core::EditorServices& editor_;
@@ -91,6 +120,8 @@ class ReferencesPanel final : public QWidget {
   std::vector<core::ExternalReference> rows_;
   core::ReferenceOrganization saved_organization_, organization_;
   ReferenceHealthMap health_;
+  // Data rows whose data changed while a check ran: its result compared the file with older data.
+  std::set<std::string> outdated_health_;
   std::set<std::string> attempted_fonts_;
   ReferenceJob job_;
   Task task_{Task::idle};

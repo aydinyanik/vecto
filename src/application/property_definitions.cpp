@@ -1,4 +1,5 @@
 #include "vecto/core/property_definitions.hpp"
+#include "vecto/core/image_source_target.hpp"
 #include "property_presentation.hpp"
 #include "gltf_property_definitions.hpp"
 #include "splat_property_definitions.hpp"

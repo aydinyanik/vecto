@@ -88,6 +88,12 @@ ReferenceJobResult scan_references(const core::Document& document, const std::ve
       if (resolved.empty()) health.message += health.state == ReferenceState::available ? family : "Fallback (requested family unavailable)";
       continue;
     }
+    if (row.kind == core::ReferenceKind::data && row.locator.empty()) {
+      // A URL source (DATA-001b) has no file to check; it shows its saved data.
+      health.state = ReferenceState::available;
+      health.message = row.details;
+      continue;
+    }
     try {
       std::string stamp;
       for (const auto& path : reference_files(document, row)) {
@@ -105,7 +111,9 @@ ReferenceJobResult scan_references(const core::Document& document, const std::ve
       const auto digest = reference_digest(document, row, stop);
       health.stamp = stamp;
       health.state = digest == row.digest ? ReferenceState::available : ReferenceState::changed;
-      health.message = health.state == ReferenceState::changed ? "Source changed — Reload to accept; accepted source retained" : row.details;
+      health.message = health.state != ReferenceState::changed ? row.details
+          : row.kind == core::ReferenceKind::data ? "File changed — Reload"
+                                                  : "Source changed — Reload to accept; accepted source retained";
       if (!row.uses.empty()) if (const auto* image = document.raster.find_image(row.uses.front().owner); image && image->video && !image->video->input_digest.empty()) {
         const auto directory = core::reference_file_path(row.locator).parent_path();
         QFile manifest(QString::fromStdString(core::reference_utf8_path(directory / "take.json")));

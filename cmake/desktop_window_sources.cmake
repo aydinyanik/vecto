@@ -46,6 +46,7 @@ set(VECTO_DESKTOP_WINDOW_SOURCES
   src/ui/desktop/automation_media.cpp
   src/ui/desktop/automation_splat_points.cpp
   src/ui/desktop/automation_swatches.cpp
+  src/ui/desktop/automation_data_sources.cpp  # DATA-001
   src/ui/desktop/automation_materials.cpp
   src/ui/desktop/automation_libraries.cpp
   src/ui/desktop/automation_graphs.cpp
@@ -131,6 +132,7 @@ set(VECTO_DESKTOP_WINDOW_SOURCES
   src/ui/desktop/snap_control.cpp
   src/ui/windows/desktop_file_io.cpp
   src/ui/windows/desktop_document_files.cpp
+  src/ui/windows/launch_files.cpp
   src/ui/windows/desktop_font_manager.cpp
   src/ui/windows/desktop_history.cpp
   src/ui/windows/desktop_layout.cpp

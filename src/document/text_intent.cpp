@@ -241,6 +241,26 @@ bool replace_text_range(TextIntent& value, std::size_t start, std::size_t end,
   return valid_text_intent(value);
 }
 
+bool edit_text_content(TextIntent& value, std::string_view content) {
+  if (!valid_utf8(content)) return false;
+  const std::string_view current = value.content;
+  if (current == content) return true;
+  // Replace only the changed middle, on code point boundaries, so the unchanged
+  // start and end keep their styles and formatting ranges.
+  std::size_t prefix = 0;
+  const auto shortest = std::min(current.size(), content.size());
+  while (prefix < shortest && current[prefix] == content[prefix]) ++prefix;
+  while (prefix > 0 && !utf8_boundary(current, prefix)) --prefix;
+  std::size_t suffix = 0;
+  while (suffix < shortest - prefix &&
+         current[current.size() - 1 - suffix] == content[content.size() - 1 - suffix]) {
+    ++suffix;
+  }
+  while (suffix > 0 && !utf8_boundary(current, current.size() - suffix)) --suffix;
+  const auto replacement = content.substr(prefix, content.size() - prefix - suffix);
+  return replace_text_range(value, prefix, current.size() - suffix, replacement);
+}
+
 bool apply_text_style(TextIntent& value, std::size_t start, std::size_t end,
                       TextStyleOverride style) {
   if (start >= end || end > value.content.size() ||

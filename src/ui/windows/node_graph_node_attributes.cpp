@@ -1,4 +1,5 @@
 #include "node_graph_node_attributes.hpp"
+#include "data_cell_fields.hpp"
 #include "shader_ramp_controls.hpp"
 #include "attribute_help.hpp"
 #include "attribute_tooltips.hpp"
@@ -56,7 +57,7 @@ bool card_row_settings(K kind) {
 
 // One entry of a card's row model as Attributes shows it.
 struct CardEntry final {
-  enum class Kind : std::uint8_t { title, row, remap, reference, track };
+  enum class Kind : std::uint8_t { title, row, remap, reference, track, data };
   Kind kind{Kind::row};
   core::NativeGraphProperty spec;
   // A title's text, or a row's help (its socket's) when the row's own help is not enough.
@@ -95,6 +96,10 @@ std::vector<CardEntry> card_entries(const core::Document& document, const core::
   for (auto& [spec, port] : node_graph_socket_card_rows(node, sockets)) {
     if (spec.id == "@reference" || spec.id == "@track") {
       entries.push_back({spec.id == "@track" ? E::track : E::reference, std::move(spec), {}});
+      continue;
+    }
+    if (spec.id == kNodeGraphDataCell) {
+      entries.push_back({E::data, std::move(spec), {}});
       continue;
     }
     if (spec.id.starts_with('@') && !node_graph_structure_row(spec.id)) continue;
@@ -535,6 +540,21 @@ void NodeGraphNodeAttributes::buildCardRows(const core::PropertyGraphNode& node)
         };
         refresh(node);
         addExtra(picker, refresh, at);
+        break;
+      }
+      case E::data: {
+        // Source, Column and Key Column: every selected Data Table node takes a pick, in one undo step.
+        auto* fields = new DataCellFields(editor_, this);
+        fields->changed = [this](core::GraphDataCell cell) {
+          const auto nodes = selectedOfKind(K::data_table);
+          editGraph([&](core::NodeGraphTag& graph) {
+            for (const auto& id : nodes)
+              if (auto* settings = core::graph_node_settings(graph, id)) settings->data_cell = cell;
+          });
+        };
+        const auto refresh = [fields](const core::PropertyGraphNode& shown) { fields->refresh(shown.data_cell); };
+        refresh(node);
+        addExtra(fields, refresh, at);
         break;
       }
     }

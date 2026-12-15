@@ -61,7 +61,7 @@ std::optional<GraphValue> evaluate_graph_cloner_effectors(GraphPass& pass, const
   EvalDiagnostics diagnostics;
   EvalContext eval;
   eval.authored = pass.authored ? pass.authored : &pass.document; eval.sampled = list.document.get();
-  eval.frame = pass.frame; eval.images = pass.images; eval.audio = pass.audio; eval.diagnostics = &diagnostics;
+  eval.frame = pass.frame; eval.images = pass.images; eval.audio = pass.audio; eval.data_tables = pass.data_tables; eval.diagnostics = &diagnostics;
   const auto owner = list.document->world_matrix(ctx.graph().owner).value_or(AffineTransform{});
   const auto owner_inverse = inverse(owner).value_or(AffineTransform{});
   const auto effected = evaluate_cloner_effectors(eval, *list.document, intent, owner_inverse, placements.transforms,

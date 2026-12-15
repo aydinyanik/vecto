@@ -1,3 +1,4 @@
+#include "vecto/core/data_table_store.hpp"
 #include "vecto/core/playback_cache_scene.hpp"
 #include "vecto/core/evaluation_after_job.hpp"
 #include "vecto/core/layer_3d_scene.hpp"
@@ -103,6 +104,8 @@ void RectangleEvaluator::prepare_playback(const Document& document, double frame
   auto evaluation = document.id().text() + "|" + (board ? board->text() : "") + "|" +
       std::to_string(std::bit_cast<std::uint64_t>((board ? document.timeline(*board) : document.timeline()).fps)) + "|" +
       std::to_string(font_environment_generation_);
+  // Reloaded Data Sources are new frames (data-sources.md 10.1).
+  if (data_tables_) evaluation += "|data:" + std::to_string(data_tables_->identity());
   if (workspace_playback_) evaluation += "|workspace:" + std::to_string(workspace_generation_);
   // Frames of objects showing another graph output or the Viewer are their own frames.
   if (!graph_channel_views_.empty()) {
@@ -341,7 +344,7 @@ void RectangleEvaluator::cache_playback_range(const Document& source, std::int32
   if (!prepare_readers(*seed)) range->independent = false;
   seed->evaluator.paths_ = paths_; seed->evaluator.image_pixels_ = image_pixels_;
   seed->evaluator.image_trace_cache_ = image_trace_cache_;
-  seed->evaluator.sound_audio_ = sound_audio_; seed->evaluator.output_fonts_ = output_fonts_;
+  seed->evaluator.sound_audio_ = sound_audio_; seed->evaluator.data_tables_ = data_tables_; seed->evaluator.output_fonts_ = output_fonts_;
   seed->evaluator.available_font_families_ = available_font_families_; seed->evaluator.font_environment_generation_ = font_environment_generation_;
   seed->evaluator.set_quality(static_cast<EvaluationQuality>(range->context.quality)); (void)seed->evaluator.set_view_scale(scale);
   copy_workspace_stills_to(seed->evaluator);
@@ -487,7 +490,7 @@ void RectangleEvaluator::cache_playback_range(const Document& source, std::int32
         if (!prepare_readers(*sibling)) break;
         auto& other = sibling->evaluator;
         other.paths_ = evaluator.paths_;
-        other.image_pixels_ = evaluator.image_pixels_; other.sound_audio_ = evaluator.sound_audio_;
+        other.image_pixels_ = evaluator.image_pixels_; other.sound_audio_ = evaluator.sound_audio_; other.data_tables_ = evaluator.data_tables_;
         other.image_trace_cache_ = evaluator.image_trace_cache_;
         other.output_fonts_ = evaluator.output_fonts_; other.available_font_families_ = evaluator.available_font_families_;
         other.font_environment_generation_ = evaluator.font_environment_generation_;

@@ -23,6 +23,7 @@ std::optional<core::PropertyValue> effector_field_default_value(
     return result;
   }();
   if (id == kFieldDepthAiModel) return std::string(kDefaultDepthAiModel);
+  if (id == kFieldDataSourceSource || id == kFieldDataSourceColumn) return std::string{};
   // Optical Flow analysis inputs are not authored records.
   if (optical_flow_analysis_property(id)) {
     const OpticalFlowAnalysisSettings analysis;

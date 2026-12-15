@@ -196,6 +196,19 @@
           if (!text_value || !valid_procedural_reference(candidate, id, edit.id, AnimationValue{*text_value}))
             return failure("Select a point source, path or Particle System on this artboard");
           field.point_reference = text_value->empty() ? std::nullopt : std::optional<Uuid>{Uuid{*text_value}};
+        } else if (edit.id == kFieldDataSourceSource) {
+          // Structural, like a Data Table node's source: an edit always changes the base value.
+          if (!text_value || (!text_value->empty() && !candidate.data.find(Uuid{*text_value})))
+            return failure("Choose a Data Source of this document");
+          field.data_source.source = text_value->empty() ? Uuid{} : Uuid{*text_value};
+        } else if (edit.id == kFieldDataSourceColumn) {
+          // The title wins; the position, from the loaded table, is the fallback after a rename.
+          if (!text_value) return failure("Column Title requires a column title");
+          field.data_source.column = {*text_value, -1};
+          const auto* entry = session_.data_tables.find(field.data_source.source);
+          if (entry && entry->table)
+            if (const auto column = entry->table->column(*text_value))
+              field.data_source.column.position = static_cast<std::int32_t>(*column);
         } else if (edit.id == kFieldDepthAiModel) {
           // An analysis input, not animatable: an edit always changes the base value.
           if (!text_value || !valid_depth_ai_model_id(*text_value)) return failure("Invalid depth model");
@@ -223,7 +236,7 @@
             if (!parsed) return failure("Invalid analysis resolution");
             analysis.resolution = *parsed;
           }
-        } else if (edit.id.starts_with("field.color_range.") || edit.id.starts_with("field.optical_flow.") || edit.id.starts_with("field.time.") || edit.id.starts_with("field.point.") || edit.id.starts_with("field.particle.") || edit.id == kFieldPathClosed) {
+        } else if (edit.id.starts_with("field.color_range.") || edit.id.starts_with("field.data_source.") || edit.id.starts_with("field.optical_flow.") || edit.id.starts_with("field.time.") || edit.id.starts_with("field.point.") || edit.id.starts_with("field.particle.") || edit.id == kFieldPathClosed) {
           const auto current = procedural_animation_base(field, edit.id);
           const auto next = current ? edited_procedural_animation_value(*current, edit, candidate, session, id, primitive_keys) : std::nullopt;
           if (!next || !apply_procedural_animation_value(field, edit.id, *next))

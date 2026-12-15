@@ -1,5 +1,6 @@
 #include "file_thumbnails.hpp"
 #include "vecto/application/native_asset.hpp"
+#include "../../document/project_thumbnail.hpp"
 #include <QtCore/QDir>
 
 #include <QtCore/QDateTime>
@@ -243,8 +244,14 @@ QImage load(const QString& path, const QString& suffix, int bucket, [[maybe_unus
 #endif
     if (suffix == QStringLiteral("vecto")) {
       const auto directory = QFileInfo(path).absolutePath();
-      if (!QFileInfo::exists(directory + "/selection.info")) return {};
-      return read_qt(directory + "/preview.png", bucket);
+      if (QFileInfo::exists(directory + "/selection.info")) return read_qt(directory + "/preview.png", bucket);
+      // A saved document shows the Thumbnail.png its last save rendered.
+      const auto png = core::project_storage::read_thumbnail(std::filesystem::path(path.toStdU16String()));
+      if (!png) return {};
+      QImage image = QImage::fromData(reinterpret_cast<const uchar*>(png->data()), static_cast<int>(png->size()), "PNG");
+      if (!image.isNull() && (image.width() > bucket || image.height() > bucket))
+        image = image.scaled(bucket, bucket, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+      return image;
     }
     return read_qt(path, bucket);
   } catch (...) {
@@ -413,6 +420,7 @@ FileThumbnails::~FileThumbnails() {
 bool FileThumbnails::supported(const QFileInfo& info) {
   if (!info.isFile()) return false;
   const QString suffix = info.suffix().toLower();
+  if (suffix == QStringLiteral("vecto")) return true;  // Library assets and saved thumbnails.
 #ifdef VECTO_LINKED_IMAGES
   if (svg_suffix(suffix) || codec_suffix(suffix)) return true;
 #endif

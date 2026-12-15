@@ -5,6 +5,7 @@
 #include "timeline_drawing_lane.hpp"
 #include "character_template_controls.hpp"
 #include "desktop_window.hpp"
+#include <QtGui/QScreen>
 #include "lens_designer_panel.hpp"
 #include "fx_stage_preview.hpp"
 #include "../desktop/color_mixer_bar.hpp"
@@ -43,7 +44,21 @@ namespace vecto_desktop {
 
 VectoWindow::VectoWindow(bool smoke, StartupProgress progress)
     : VectoWindow(Startup{.smoke = smoke, .document = vecto::core::Document::make_new(),
-                         .progress = std::move(progress)}) {}
+                         .progress = std::move(progress)}) {
+#ifdef _WIN32
+  // The initial 1920 x 1080 size is in logical pixels. On a scaled display
+  // even the window buttons can end up outside the work area before first show.
+  if (smoke || isMaximized() || isFullScreen() || !screen()) return;
+  const QRect available = screen()->availableGeometry();
+  if (!available.isValid() || size().boundedTo(available.size()) == size()) return;
+
+  // Give Restore a reachable normal window and let Qt perform the maximize.
+  QRect normal(QPoint(), size().boundedTo(available.size() * 0.9).expandedTo(minimumSize()));
+  normal.moveCenter(available.center());
+  setGeometry(normal);
+  setWindowState(Qt::WindowMaximized);
+#endif
+}
 
 VectoWindow::VectoWindow(Startup startup)
     : editor_(std::move(startup.document)), smoke_(startup.smoke) {

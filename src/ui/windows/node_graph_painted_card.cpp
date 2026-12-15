@@ -18,6 +18,9 @@
 #include "node_graph_fx_source_rows.hpp"
 #include "color_picker_support.hpp"
 #include "node_graph_node_attributes.hpp"
+#include "data_cell_fields.hpp"
+#include "data_source_ui.hpp"
+#include "vecto/core/data_source_commands.hpp"
 #include "node_graph_preferences.hpp"
 #include "vecto/core/node_graph_commands.hpp"
 #include "vecto/core/editor_services.hpp"
@@ -212,6 +215,7 @@ QString NodeGraphPaintedCard::fieldHelp(const Row& row) const {
     return attribute_tooltip(node_graph_material_noise_socket_help(*port));
   if (socket_rows_ && row.port && *row.port < socket_rows_->inputs.size()) return node_graph_socket_help(socket_rows_->inputs[*row.port]);
   if (row.spec.id == "@geometry-property") return "Choose the property to read. This changes the output socket schema.";
+  if (row.spec.id == kNodeGraphDataCell) return attribute_tooltip(QStringLiteral("data.node.cell"));
   if (node_graph_image_structure_row(row.spec.id)) return node_graph_image_structure_help(row.spec.id);
   if (const auto* reference = core::graph_modifier_reference(node_); reference && row.spec.id == "@reference")
     return reference->role == core::GraphModifierReferenceRole::image
@@ -399,7 +403,12 @@ void NodeGraphPaintedCard::layoutRows(const core::PropertyGraphNode& effective) 
       row.listed = compact_;
       row.visible = !compact_ && (!fields || (row.port && field_port(*row.port)));
       row.rect = {};
-      if (row.visible && !row.port) { below_outputs(); row.rect = {20, y, 196, 34}; y += 40; }
+      if (row.visible && !row.port) {
+        below_outputs();
+        const double height = row.spec.id == kNodeGraphDataCell ? DataCellFields::kHeight : 34;
+        row.rect = {20, y, 196, height};
+        y += height + 6;
+      }
     }
     // The Fields tab follows the FX's parameter order; the Node tab its ports.
     std::vector<std::size_t> order;
@@ -621,6 +630,17 @@ void NodeGraphPaintedCard::refreshValues(core::EditorServices& editor,
       row.enabled = row.spec.id == kNodeGraphNoiseRemap; continue;
     }
     if (node_graph_fx_card_row(row.spec.id) && row.spec.id.starts_with('@')) { row.enabled = true; continue; }
+    if (row.spec.id == kNodeGraphDataCell) {
+      // The Source, Column and Key Column names; the compact summary lists them joined.
+      row.enabled = true;
+      const auto texts = data_cell_texts(editor.session.displayed_document(), editor.data_sources.store(), node_.data_cell);
+      if (texts != data_texts_) {
+        data_texts_ = texts;
+        row.value = core::AnimationValue{data_texts_[0].toStdString() + " · " + data_texts_[1].toStdString()};
+        damage(row.rect);
+      }
+      continue;
+    }
     // FX source rows read their object from the socket rows (node_graph_fx_source_row).
     if (socket_rows_ && node_graph_fx_source_of(socket_rows_->fx_rows, row.spec.id)) { row.enabled = true; continue; }
     if (node_graph_structure_row(row.spec.id)) {
@@ -982,6 +1002,25 @@ QString NodeGraphPaintedCard::summary() const {
   return parts.join(QStringLiteral(" · "));
 }
 
+void NodeGraphPaintedCard::drawDataCellRow(QPainter& p, const Row& row) {
+  // Three dropdown faces (Source, Column, Key Column); a click opens DataCellFields over them.
+  static const std::array<const char*, 3> labels{"Source", "Column", "Key Column"};
+  for (std::size_t index = 0; index < labels.size(); ++index) {
+    core::NativeGraphProperty spec;
+    spec.id = "@data." + std::to_string(index);
+    spec.label = labels[index];
+    spec.choices = "value";
+    spec.choice_labels = data_texts_[index].isEmpty() ? std::string("None")
+                                                      : data_texts_[index].toStdString();
+    std::ranges::replace(spec.choice_labels, '|', '/');
+    p.save();
+    p.translate(row.rect.topLeft() + QPointF(0, double(index) * 36));
+    row_painter_.paint(p, QRect(0, 0, int(row.rect.width()), 30), spec, core::AnimationValue{std::string("value")},
+                       row.enabled, false, false, {});
+    p.restore();
+  }
+}
+
 void NodeGraphPaintedCard::drawRow(QPainter& p, const Row& row) {
   if ((node_.kind == core::PropertyGraphNodeKind::noise || core::graph_is_list(node_.kind)) && row.spec.id.starts_with('@')) { drawNoiseRow(p, row); return; }
   if (row.spec.id.starts_with(kNodeGraphFxSectionPrefix)) { drawNoiseRow(p, row); return; }
@@ -990,6 +1029,7 @@ void NodeGraphPaintedCard::drawRow(QPainter& p, const Row& row) {
     row_painter_.paintFxSource(p, row.rect.toRect(), *source); return;
   }
   if (row.spec.id == "@track") { row_painter_.paintTrack(p, row.rect.toRect(), core::graph_track_of(node_), reference_name_); return; }
+  if (row.spec.id == kNodeGraphDataCell) { drawDataCellRow(p, row); return; }
   if (row.spec.id == "@outputs") {
     auto& probe = row_painter_.propertyProbe(node_, connected_outputs_, property_view_, int(row.rect.width()), socket_rows_->properties);
     p.save(); p.translate(row.rect.topLeft()); probe.paintControl(p); p.restore(); return;

@@ -1,5 +1,7 @@
 #include "node_fx_controls.hpp"
+#include "data_link_controls.hpp"
 #include "property_link_controls.hpp"
+#include "vecto/core/data_link.hpp"
 #include "track_link_controls.hpp"
 #include "tracking_field_link.hpp"
 #include "vecto/core/track_link.hpp"
@@ -276,6 +278,14 @@ void NodeFxStackControls::rebuild(const std::vector<Section>& stack) {
       }, failed_, card);
       refresh_.bind_sampled([link] { link->refresh(); });
       column->addWidget(link); controls = true;
+    } else if (section.link && core::data_link_tag(*tag)) {
+      // Link to Data Source: the source, column and keyable Data Table rows (data-sources.md 8.4).
+      auto* link = new DataLinkControls(editor_, [this, ref] { return links(ref); }, [this] {
+        changed_();
+        QTimer::singleShot(0, this, [this] { refresh(); });
+      }, failed_, card);
+      refresh_.bind_sampled([link] { link->refresh(); });
+      column->addWidget(link); controls = true;
     } else if (section.link) {
       // Rewiring changes the Curve Map ranges and the card title: refresh the stack too.
       auto* link = new PropertyLinkControls(editor_, [this, ref] { return links(ref); }, [this] {
@@ -415,7 +425,14 @@ void NodeFxFlyout::showFor(QWidget& anchor, std::vector<core::AnimationPropertyA
   stack_->layout()->activate(); layout()->activate();
   auto* window = anchor.window();
   if (parentWidget() != window) {
+#ifdef Q_OS_WIN
+    // The canvas, timeline and node editor present through their own GPU windows, which
+    // draw over child windows; like the reference preview, a frameless tool window above
+    // the application window stays visible.
+    setParent(window, Qt::Tool | Qt::FramelessWindowHint);
+#else
     setParent(window);
+#endif
 #ifdef __linux__
     // Like the appearance popover: its own native layer so raise() puts it above the
     // native canvas, without promoting the shell's other widgets.
@@ -438,6 +455,9 @@ void NodeFxFlyout::showFor(QWidget& anchor, std::vector<core::AnimationPropertyA
   }
   at.setX(std::clamp(at.x(), area.left(), std::max(area.left(), area.right() - width())));
   at.setY(std::clamp(at.y(), area.top(), std::max(area.top(), area.bottom() - height())));
+#ifdef Q_OS_WIN
+  at = window->mapToGlobal(at);
+#endif
   move(at); show(); raise(); setFocus(Qt::OtherFocusReason);
 }
 

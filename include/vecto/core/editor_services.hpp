@@ -36,6 +36,7 @@ class ColorCommands;
 class PhysicsCommands;
 class NodeGraphCommands;
 class SwatchCommands;
+class DataSourceCommands;
 class MaterialCommands;
 class SolidCommands;
 class ConstraintCommands;
@@ -83,6 +84,7 @@ struct EditorServices {
   MaskCommands& masks;
   AutomationCommands& automation;
   SplatPointCommands& splat_points;
+  DataSourceCommands& data_sources;
 };
 
 }  // namespace vecto::core

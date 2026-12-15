@@ -62,6 +62,7 @@ bool Document::finite(std::stop_token stop, const std::unordered_set<Uuid>* intr
   if (!valid_saved_pixel_selections(saved_pixel_selections_.values())) return false;
   if (!valid_camera_scene(*this) || !valid_alembic_references(*this) || !valid_gltf_hierarchy(*this)) return false;
   if(!attachments.valid_attachments() || !valid_swatches(*this) || !valid_graph_groups(*this))return false;
+  if (!valid_data_sources(*this)) return false;
   if (stop.stop_requested()) return false;
   for (const auto& board : artboards_)
     if (!valid_render_settings(board) || (board.editorial && !valid_editorial(*board.editorial)) ||
@@ -387,6 +388,12 @@ bool Document::finite(std::stop_token stop, const std::unordered_set<Uuid>* intr
     return true;
   };
   for(const auto& tag:surface_materials.all().tags)if(!valid_field_assignments(tag.fields))return false;
+  // Text Fields lists (data-sources.md 9.6) and their number printing settings.
+  for (const auto& text : texts_)
+    if (!valid_field_assignments(text.field_assignments) || text_field_decimals_name(text.field_decimals).empty() ||
+        text.field_decimal_sign > DataDecimal::comma) return false;
+  for (const auto& image : images_)
+    if (!valid_field_assignments(image.field_assignments) || image_fit_name(image.fit).empty()) return false;
   for (const auto& group : groups_)
     if ((!group_owns_fields(group) && !group.layout_fields.empty()) || !valid_field_assignments(group.layout_fields) ||
         (group.recording && (!valid_recording_overlay(*group.recording) || group.layout || group.filter_layer)) ||
@@ -475,7 +482,7 @@ bool Document::finite(std::stop_token stop, const std::unordered_set<Uuid>* intr
   std::unordered_map<Uuid,std::string> image_assets;
   for (const auto& value : images_) {
     if (!validate_common(value) || !valid_image(value)) return false;
-    const auto key=value.locator+'|'+image_content_key(value);
+    const auto key=value.locator+'|'+image_source_key(value);
     const auto [found,inserted]=image_assets.emplace(value.asset,key);
     if (!inserted && found->second!=key) return false;
   }

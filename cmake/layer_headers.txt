@@ -42,6 +42,7 @@ src/application/particle_3d_property_definitions.hpp
 src/application/particle_3d_property_definitions.cpp
 src/document/project_storage.hpp
 src/document/project_paint.hpp
+src/document/project_thumbnail.hpp
 include/vecto/image_io/texture_pixels.hpp
 include/vecto/core/gltf_source.hpp
 include/vecto/core/gaussian_splat_source.hpp
@@ -732,6 +733,22 @@ include/vecto/core/surface_map_fields.inc
 include/vecto/core/swatch.hpp
 include/vecto/core/swatch_exchange.hpp
 include/vecto/core/swatch_family.hpp
+include/vecto/core/data_format.hpp
+include/vecto/core/data_json.hpp
+include/vecto/core/data_table.hpp
+include/vecto/core/data_cell_conversion.hpp
+include/vecto/core/data_source.hpp
+include/vecto/core/data_image_cache.hpp
+include/vecto/core/data_image_files.hpp
+include/vecto/core/data_table_store.hpp
+include/vecto/core/data_url.hpp
+include/vecto/core/data_link.hpp
+include/vecto/core/data_source_field.hpp
+include/vecto/core/text_field_targets.hpp
+include/vecto/core/image_source_target.hpp
+include/vecto/core/graph_data_cell.hpp
+include/vecto/core/node_graph_data.hpp
+src/document/data_source_codec.hpp
 include/vecto/core/swatch_presets.hpp
 include/vecto/core/temporal_shift.hpp
 include/vecto/core/temporal_shift_fields.inc
@@ -1007,6 +1024,7 @@ include/vecto/core/session_commands.hpp
 include/vecto/core/solid_commands.hpp
 include/vecto/core/style_commands.hpp
 include/vecto/core/swatch_commands.hpp
+include/vecto/core/data_source_commands.hpp
 include/vecto/core/material_commands.hpp
 include/vecto/core/text_commands.hpp
 include/vecto/core/text_typography_edit.hpp
@@ -1153,6 +1171,8 @@ src/alembic/
 src/audio/
 src/otio/
 src/render/
+# Windows Explorer thumbnail handler (VectoThumbnails.dll), Windows builds only.
+src/shell/
 src/ui/
 include/vecto/application/command_search.hpp
 include/vecto/application/game_character_export.hpp

@@ -712,6 +712,24 @@ class TagOwner:
         return [g for g in self.graphs if g.id in created] or [Graph(self, {"owner": self.id, "graph": id, "id": id})
                                                                  for id in receipt.get("created") or ()]
 
+    def link_data(self, source, *properties, column: str | None = None, row: float = 0, row_by: str = "index",
+                  key_column: str | None = None, key: str | None = None, path: str | None = None,
+                  interpolate: bool = False, remap: bool = False, **settings) -> list:
+        """Link to Data Source (DATA-001): each property reads one cell of ``source`` (a ``DataSource``, ID or
+        name) in ``column``, at Row Index ``row`` or by ``key`` in ``key_column``;
+        ``row_by="path"`` reads the single value at ``path`` of a JSON source instead. One link ``Graph`` each.
+        ``rows="per_clone"`` (Fixed Row off, DATA-002b) adds a Data Source Field instead, so each clone reads its
+        own row; it returns no Graph."""
+        from .graph import Graph  # noqa: PLC0415
+        source = getattr(source, "id", source)
+        addresses = [{"target": self.id, "property": self.address(p)} for p in properties]
+        receipt = self.session.mutate(self.session.rpc.document.graphs.link_data, addresses, source, column=column,
+                                      row=row, row_by=row_by, key_column=key_column, key=key, path=path,
+                                      interpolate=interpolate, remap=remap, **settings)
+        created = set(receipt.get("created") or ())
+        return [g for g in self.graphs if g.id in created] or [Graph(self, {"owner": self.id, "graph": id, "id": id})
+                                                                 for id in receipt.get("created") or ()]
+
     def apply_graph_preset(self, preset: str, *properties, component_only: bool = False):
         """A Node FX preset on Number/Vec2D addresses of this node."""
         addresses = [{"target": self.id, "property": self.address(p)} for p in properties]

@@ -50,6 +50,14 @@ int main(int argc, char** argv) {
   vecto::core::set_cmyk_converter_factory(vecto::ui::windows::make_desktop_cmyk_converter_factory());
   auto application_owner = vecto::ui::windows::motion_path_evidence_application(argc, argv);
   auto& application = *application_owner;
+#ifndef VECTO_DESKTOP_HARNESS
+  // Explorer double-click, "Open with" and files dropped on Vecto.exe.
+  const auto launch_files = launch_documents(application.arguments());
+#ifdef _WIN32
+  // A Vecto from this executable is already open: it opens the files in new tabs.
+  if (forward_to_running_instance(launch_files)) return 0;
+#endif
+#endif
 #ifdef __linux__
   vecto::ui::windows::install_interface_font();
 #endif
@@ -123,6 +131,17 @@ int main(int argc, char** argv) {
 #ifndef VECTO_DESKTOP_HARNESS
   // Reports name the exact binary, so their stacks can be symbolized later.
   const QFileInfo executable(QCoreApplication::applicationFilePath());
+#if defined(_WIN32) || defined(__linux__)
+  const auto data_root = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+  if (!data_root.isEmpty()) {
+    const auto logs = QDir(data_root).filePath(QStringLiteral("Vecto/logs"));
+    const auto build = QStringLiteral("Vecto %1 (built %2) | %3 | %4")
+        .arg(QCoreApplication::applicationVersion(), executable.lastModified().toUTC().toString(Qt::ISODate),
+             QSysInfo::prettyProductName(), QGuiApplication::platformName());
+    vecto::renderer::linux_platform::configure_presenter_log(
+        std::filesystem::path(logs.toStdU16String()), build.toStdString());
+  }
+#endif
   const auto crash_directory = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
                                    .filePath(QStringLiteral("Vecto/crashes"));
   const auto crash_endings = vecto::ui::windows::CrashReporter::start(
@@ -188,6 +207,13 @@ int main(int argc, char** argv) {
     const auto ready = application.arguments()[ready_argument + 1];
     QTimer::singleShot(0, &window, [&window, ready] { window.begin_linux_validation(false, ready, {}); });
   }
+#endif
+#ifndef VECTO_DESKTOP_HARNESS
+#ifdef _WIN32
+  accept_forwarded_documents(window);
+#endif
+  if (!launch_files.isEmpty())
+    QTimer::singleShot(0, &window, [&window, launch_files] { window.open_launch_documents(launch_files); });
 #endif
   if (application.arguments().contains(QStringLiteral("--open-font-manager")))
     QTimer::singleShot(0, &window, [&window] { window.show_font_manager(); });

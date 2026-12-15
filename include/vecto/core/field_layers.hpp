@@ -67,10 +67,14 @@ template <class D> [[nodiscard]] match_const_t<D, std::vector<FieldAssignment>>*
   if (auto* value = find_in<FieldIntent>(doc, owner)) return &value->fields;
   if (auto* value = find_in<BendIntent>(doc, owner)) return &value->field_assignments;
   if (auto* value = find_in<GenerateModifierIntent>(doc, owner)) return &value->field_assignments;
+  // Text Content, size, tracking and colors (text_field_targets.hpp).
+  if (auto* value = find_in<TextIntent>(doc, owner)) return &value->field_assignments;
   if (auto* value = find_in<PhysicsForceIntent>(doc, owner)) return &value->fields;
   if (auto* value = find_in<PhysicsConstraintIntent>(doc, owner)) return &value->fields;
   // Gaussian Splat Opacity, Splat Size and Offset targets (gaussian-splats.md 8).
-  if (auto* value = find_in<ImageIntent>(doc, owner); value && value->splat) return &value->splat->fields;
+  // Other images own the Image Source list (image_source_target.hpp).
+  if (auto* value = find_in<ImageIntent>(doc, owner))
+    return value->splat ? &value->splat->fields : &value->field_assignments;
   // QR Code and Barcode primitives have no Field targets; constraint layers stay with the tags.
   if (auto* value = find_in<PrimitiveIntent>(doc, owner); value && value->kind != PrimitiveKind::qr_code &&
       value->kind != PrimitiveKind::barcode)

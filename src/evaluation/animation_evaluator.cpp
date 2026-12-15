@@ -170,6 +170,8 @@ EvaluationResult RectangleEvaluator::evaluate_frame(
     for (const auto& item : document.effectors()) echo_owner(item.id, item.fields);
     for (const auto& item : document.bends()) echo_owner(item.id, item.field_assignments);
     for (const auto& item : document.primitives()) echo_owner(item.id, item.field_assignments);
+    for (const auto& item : document.texts()) echo_owner(item.id, item.field_assignments);
+    for (const auto& item : document.raster.images()) echo_owner(item.id, item.field_assignments);
     for (const auto& item : document.generate_modifiers()) echo_owner(item.id, item.field_assignments);
     for (const auto& item : document.groups()) echo_owner(item.id, item.layout_fields);
     for (const auto& style : document.appearance.style_definitions())
@@ -245,6 +247,7 @@ EvaluationResult RectangleEvaluator::evaluate_frame(
   // frame revision must not hide them from scene invalidation.
   if (source_gap && !gap_changes) {
     subtree_cache_.clear();
+    clone_member_cache_.clear();
     instance_overlays_.clear();
     structural_revision_ = 0;
   }
@@ -258,7 +261,7 @@ EvaluationResult RectangleEvaluator::evaluate_frame(
   graph_cache_.rendered_images = appearance_probe_renderer_.image;
   auto graph_evaluation = evaluate_node_graphs(*animation_document_, frame, &document, &graph_cache_, {},
       {quality_, {view_scale_, 0, 0, view_scale_, 0, 0}, {}}, include_owner, image_resolver(), sound_audio_resolver(),
-      -1, {}, outer);
+      -1, {}, outer, data_tables_.get());
   if (graph_evaluation.pending) optical_flow_pending_.value = true;
   graph_geometry_changed_.clear();
   bool geometry_changed = false;

@@ -35,7 +35,7 @@ from .tags import AudioEffect as AudioEffect, AudioFX as AudioFX, AudioFieldLaye
 from .timeline import Key as Key, Timeline as Timeline, Track as Track
 from .values import Choice as Choice, Color as Color, Vec2 as Vec2
 
-__all__ = ['AlembicReference', 'Align', 'Anchor', 'Anchor3D', 'AngleSnap', 'AppearanceEntry', 'Arc', 'Arrow', 'ArrowPrimitive', 'Artboard', 'Asset', 'Audio', 'AudioEffect', 'AudioFX', 'AudioFieldLayer', 'AudioProbe', 'Automata', 'AutomataDataField', 'Avoid', 'Background', 'Barcode', 'BeadedLoop', 'Bend', 'BezierHandles', 'Blend', 'Bone', 'Bridge', 'BulgePinch', 'CameraSolve', 'Capsule', 'CapsulePrimitive', 'ChangeGroup', 'Choice', 'Circle', 'CircleInversion', 'CirclePacking', 'Cloner', 'CloseGaps', 'Cloud', 'Collide', 'Color', 'ColorManagement', 'ColorRangeField', 'Condition', 'ConeFrustum', 'Connect', 'ConnectNearest', 'ConstraintTag', 'Contour', 'Contour3D', 'ConvexHull', 'Crescent', 'Cross', 'CrossCut', 'CubeBox', 'Curl', 'CurvatureField', 'Cylinder', 'Deformer', 'Delaunay', 'DeleteEffector', 'DepthAIField', 'DifferentialGrowth', 'DiffusionLimitedAggregation', 'Dimension', 'DiscAnnulus', 'Document', 'Donut', 'DrawingLayer', 'EdenGrowth', 'EdgeHighlight', 'Effect', 'Effector', 'EffectorEntry', 'EllipseField', 'Ellipsoid', 'Emitter', 'Entity', 'Envelope', 'ExtendCurve', 'Extrude', 'FXLayer', 'FacetedCrystal', 'Field', 'FieldLayer', 'FitToCurve', 'Flock', 'FlowTrails', 'FlowerRosette', 'Fluid', 'FocusBlur', 'FollowPath', 'FollowSurface', 'Form', 'FractalCurve', 'FxBaker', 'FxGraph', 'GaussianSplat', 'Gear', 'GearCog', 'Generator', 'GltfScene', 'Granular', 'Graph', 'GraphListItem', 'GraphNode', 'GridFlow', 'GridSnap', 'GridSplit', 'GridWarp', 'Group', 'GrowthField', 'Halftone', 'Heart', 'HelixSpring', 'HemisphereDome', 'Hypocycloid', 'IKChain', 'Image', 'ImageField', 'ImageTrace', 'IndexField', 'Inflate', 'InflatedSymbol', 'Instance', 'Interpolate', 'Job', 'Julia', 'Kaleidoscope', 'Key', 'Kill', 'Landmark', 'LandmarkTag', 'Launch', 'Layer3D', 'Layout', 'LayoutVariant', 'Lenia', 'LensFlare', 'LensFlareElement', 'LensFlareGroup', 'Libraries', 'Line', 'LineGrid', 'LinearField', 'Lissajous', 'LiveBoolean', 'Marker', 'Mask', 'Material', 'MaterialObject', 'MaterialPrimitive', 'MaterialTag', 'Materials', 'MaurerRose', 'Maze', 'MazeSolution', 'Media', 'MinimumSpanningTree', 'Mobius', 'Modifier', 'Morph', 'MotionTracker', 'Node', 'NodeSet', 'Noise', 'NoiseEffector', 'NoiseField', 'Null', 'ObjectField', 'OpticalFlowField', 'OrbitalCage', 'OutcomeUnknown', 'OutlineShape', 'OverlapTrim', 'Packing', 'Paint', 'PaintField', 'PaintLayer', 'Parallelogram', 'ParticleGroup', 'ParticlePropertyField', 'ParticleSystem', 'ParticleSystem3D', 'Particles', 'Path', 'PathField', 'PathOffset', 'PathOutline', 'Pattern', 'PatternGrid', 'PerforatedBlock', 'Perspective', 'Physarum', 'Physics', 'PhysicsForce', 'PhysicsJoint', 'Pie', 'PipeElbow', 'PlainEffector', 'PlaneSlab', 'PlatonicSolid', 'PointCloud', 'PointField', 'PointGenerator', 'PointLoom', 'PointTag', 'Polygon', 'PosesTag', 'Primitive', 'Prism', 'Props', 'Puzzle', 'Pyramid', 'QRCode', 'RadialField', 'RandomEffector', 'RandomField', 'ReactionDiffusion', 'Record', 'Rectangle', 'RectangleField', 'Reference', 'Refused', 'RemapPoint', 'Repeat', 'Repel', 'Resampler', 'RibbedFlutedForm', 'Rig', 'RigBinding', 'RigidBody', 'Rope', 'Rose', 'RoundedCluster', 'Rounding', 'Sampled', 'SamplerEffector', 'Scan', 'SdfBlend', 'Segmentize', 'Selection', 'SelectionObject', 'SelectionSetField', 'Session', 'Shape', 'ShortestPath', 'Shot', 'SliceExtend', 'SoftBody', 'SolvedCamera', 'SoundEffector', 'SoundField', 'SpaceColonization', 'SpeechBubble', 'Speed', 'SpeedLines', 'Sphere', 'Spin', 'Spiral', 'SpiralCoil', 'Spirograph', 'Spline', 'Spline3D', 'SplineEffector', 'SpoolHourglass', 'Sprite', 'StackedForms', 'StaleState', 'Star', 'StarSolid', 'StepEffector', 'StrokeWidth', 'StyleTag', 'Subdivide', 'SurfaceTrack', 'Swatch', 'SwatchGroup', 'Swatches', 'Symmetry', 'Tag', 'TankBarrel', 'Taper', 'TargetEffector', 'Teardrop', 'Tetromino', 'Text', 'TextEffector', 'TimeField', 'Timeline', 'TorusKnot', 'TorusRing', 'Track', 'TrackPoint', 'TrackTag', 'Trail', 'TrailParticles', 'Transform', 'TransformGenerator', 'Trapezoid', 'Triangulate', 'Trim', 'Tube', 'Twist', 'TwistedSolid', 'Vec2', 'VectoError', 'VertexBevel', 'Video', 'Wave', 'WavyStrip', 'Wedge', 'Weld', 'WireframeSolid', 'WorldTransform', 'connect', 'instances', 'rpc']
+__all__ = ['AlembicReference', 'Align', 'Anchor', 'Anchor3D', 'AngleSnap', 'AppearanceEntry', 'Arc', 'Arrow', 'ArrowPrimitive', 'Artboard', 'Asset', 'Audio', 'AudioEffect', 'AudioFX', 'AudioFieldLayer', 'AudioProbe', 'Automata', 'AutomataDataField', 'Avoid', 'Background', 'Barcode', 'BeadedLoop', 'Bend', 'BezierHandles', 'Blend', 'Bone', 'Bridge', 'BulgePinch', 'CameraSolve', 'Capsule', 'CapsulePrimitive', 'ChangeGroup', 'Choice', 'Circle', 'CircleInversion', 'CirclePacking', 'Cloner', 'CloseGaps', 'Cloud', 'Collide', 'Color', 'ColorManagement', 'ColorRangeField', 'Condition', 'ConeFrustum', 'Connect', 'ConnectNearest', 'ConstraintTag', 'Contour', 'Contour3D', 'ConvexHull', 'Crescent', 'Cross', 'CrossCut', 'CubeBox', 'Curl', 'CurvatureField', 'Cylinder', 'DataSourceField', 'Deformer', 'Delaunay', 'DeleteEffector', 'DepthAIField', 'DifferentialGrowth', 'DiffusionLimitedAggregation', 'Dimension', 'DiscAnnulus', 'Document', 'Donut', 'DrawingLayer', 'EdenGrowth', 'EdgeHighlight', 'Effect', 'Effector', 'EffectorEntry', 'EllipseField', 'Ellipsoid', 'Emitter', 'Entity', 'Envelope', 'ExtendCurve', 'Extrude', 'FXLayer', 'FacetedCrystal', 'Field', 'FieldLayer', 'FitToCurve', 'Flock', 'FlowTrails', 'FlowerRosette', 'Fluid', 'FocusBlur', 'FollowPath', 'FollowSurface', 'Form', 'FractalCurve', 'FxBaker', 'FxGraph', 'GaussianSplat', 'Gear', 'GearCog', 'Generator', 'GltfScene', 'Granular', 'Graph', 'GraphListItem', 'GraphNode', 'GridFlow', 'GridSnap', 'GridSplit', 'GridWarp', 'Group', 'GrowthField', 'Halftone', 'Heart', 'HelixSpring', 'HemisphereDome', 'Hypocycloid', 'IKChain', 'Image', 'ImageField', 'ImageTrace', 'IndexField', 'Inflate', 'InflatedSymbol', 'Instance', 'Interpolate', 'Job', 'Julia', 'Kaleidoscope', 'Key', 'Kill', 'Landmark', 'LandmarkTag', 'Launch', 'Layer3D', 'Layout', 'LayoutVariant', 'Lenia', 'LensFlare', 'LensFlareElement', 'LensFlareGroup', 'Libraries', 'Line', 'LineGrid', 'LinearField', 'Lissajous', 'LiveBoolean', 'Marker', 'Mask', 'Material', 'MaterialObject', 'MaterialPrimitive', 'MaterialTag', 'Materials', 'MaurerRose', 'Maze', 'MazeSolution', 'Media', 'MinimumSpanningTree', 'Mobius', 'Modifier', 'Morph', 'MotionTracker', 'Node', 'NodeSet', 'Noise', 'NoiseEffector', 'NoiseField', 'Null', 'ObjectField', 'OpticalFlowField', 'OrbitalCage', 'OutcomeUnknown', 'OutlineShape', 'OverlapTrim', 'Packing', 'Paint', 'PaintField', 'PaintLayer', 'Parallelogram', 'ParticleGroup', 'ParticlePropertyField', 'ParticleSystem', 'ParticleSystem3D', 'Particles', 'Path', 'PathField', 'PathOffset', 'PathOutline', 'Pattern', 'PatternGrid', 'PerforatedBlock', 'Perspective', 'Physarum', 'Physics', 'PhysicsForce', 'PhysicsJoint', 'Pie', 'PipeElbow', 'PlainEffector', 'PlaneSlab', 'PlatonicSolid', 'PointCloud', 'PointField', 'PointGenerator', 'PointLoom', 'PointTag', 'Polygon', 'PosesTag', 'Primitive', 'Prism', 'Props', 'Puzzle', 'Pyramid', 'QRCode', 'RadialField', 'RandomEffector', 'RandomField', 'ReactionDiffusion', 'Record', 'Rectangle', 'RectangleField', 'Reference', 'Refused', 'RemapPoint', 'Repeat', 'Repel', 'Resampler', 'RibbedFlutedForm', 'Rig', 'RigBinding', 'RigidBody', 'Rope', 'Rose', 'RoundedCluster', 'Rounding', 'Sampled', 'SamplerEffector', 'Scan', 'SdfBlend', 'Segmentize', 'Selection', 'SelectionObject', 'SelectionSetField', 'Session', 'Shape', 'ShortestPath', 'Shot', 'SliceExtend', 'SoftBody', 'SolvedCamera', 'SoundEffector', 'SoundField', 'SpaceColonization', 'SpeechBubble', 'Speed', 'SpeedLines', 'Sphere', 'Spin', 'Spiral', 'SpiralCoil', 'Spirograph', 'Spline', 'Spline3D', 'SplineEffector', 'SpoolHourglass', 'Sprite', 'StackedForms', 'StaleState', 'Star', 'StarSolid', 'StepEffector', 'StrokeWidth', 'StyleTag', 'Subdivide', 'SurfaceTrack', 'Swatch', 'SwatchGroup', 'Swatches', 'Symmetry', 'Tag', 'TankBarrel', 'Taper', 'TargetEffector', 'Teardrop', 'Tetromino', 'Text', 'TextEffector', 'TimeField', 'Timeline', 'TorusKnot', 'TorusRing', 'Track', 'TrackPoint', 'TrackTag', 'Trail', 'TrailParticles', 'Transform', 'TransformGenerator', 'Trapezoid', 'Triangulate', 'Trim', 'Tube', 'Twist', 'TwistedSolid', 'Vec2', 'VectoError', 'VertexBevel', 'Video', 'Wave', 'WavyStrip', 'Wedge', 'Weld', 'WireframeSolid', 'WorldTransform', 'connect', 'instances', 'rpc']
 
 
 class Align(Particles):
@@ -4770,6 +4770,84 @@ class Cylinder(Primitive):
     """Sweep: ``primitive3d.sweep_angle``, number, 1 … 360."""
     visibility: int
     """Visibility: ``node.visibility``, visibility."""
+
+
+class DataSourceField(Field):
+    """Data Source Field (``field.data_source``, field family)."""
+    blend_mode: str
+    """Blend Mode: ``node.blend_mode``, string."""
+    clamp: bool
+    """Clamp: ``field.data_source.clamp``, boolean."""
+    column: str
+    """Column Title: ``field.data_source.column``, string."""
+    every_nth: float
+    """Use Every Nth Row: ``field.data_source.every_nth``, number, 1 … 1000000."""
+    factorize: bool
+    """Factorize: ``field.data_source.factorize``, boolean."""
+    fixed_row: bool
+    """Fixed Row: ``field.data_source.fixed_row``, boolean."""
+    guide: bool
+    """Guide: ``node.guide``, boolean."""
+    ignore_clip: str
+    """Ignore clip: ``node.ignore_clip``, string."""
+    input_high: float
+    """Input Max: ``field.data_source.input_high``, number, -1000000000000 … 1000000000000."""
+    input_low: float
+    """Input Min: ``field.data_source.input_low``, number, -1000000000000 … 1000000000000."""
+    interpolate: bool
+    """Interpolate: ``field.data_source.interpolate``, boolean."""
+    invert: bool
+    """Invert: ``field.invert``, boolean."""
+    kind: str
+    """Field Type: ``field.kind``, string."""
+    opacity: float
+    """Opacity: ``node.opacity``, number, 0 … 1."""
+    origin_x: float
+    """Origin X: ``transform.origin.x``, number, -1000000 … 1000000."""
+    origin_y: float
+    """Origin Y: ``transform.origin.y``, number, -1000000 … 1000000."""
+    origin_z: float
+    """Origin Z: ``transform.origin.z``, number, -100000000 … 100000000."""
+    output: str
+    """Output: ``field.data_source.output``, string."""
+    output_high: float
+    """Output Max: ``field.data_source.output_high``, number, -1000000000000 … 1000000000000."""
+    output_low: float
+    """Output Min: ``field.data_source.output_low``, number, -1000000000000 … 1000000000000."""
+    position_x: float
+    """Position X: ``transform.position.x``, number, -1000000 … 1000000."""
+    position_y: float
+    """Position Y: ``transform.position.y``, number, -1000000 … 1000000."""
+    position_z: float
+    """Position Z: ``transform.position.z``, number, -100000000 … 100000000."""
+    remap: bool
+    """Remap: ``field.data_source.remap``, boolean."""
+    rotation: float
+    """Rotation: ``transform.rotation``, number, -1000000 … 1000000."""
+    rotation_x: float
+    """Rotation X: ``transform.rotation.x``, number, -100000000 … 100000000."""
+    rotation_y: float
+    """Rotation Y: ``transform.rotation.y``, number, -100000000 … 100000000."""
+    row_count: float
+    """Row Count: ``field.data_source.row_count``, number, 0 … 4000000."""
+    row_index: float
+    """Row Index: ``field.data_source.row_index``, number, 0 … 4000000."""
+    row_offset: float
+    """Row Offset: ``field.data_source.row_offset``, number, -4000000 … 4000000."""
+    scale_x: float
+    """Scale X: ``transform.scale.x``, number, -1000000 … 1000000."""
+    scale_y: float
+    """Scale Y: ``transform.scale.y``, number, -1000000 … 1000000."""
+    scale_z: float
+    """Scale Z: ``transform.scale.z``, number, -1000000 … 1000000."""
+    source: str
+    """Source: ``field.data_source.source``, string."""
+    spatial_enabled: bool
+    """3D: ``spatial.enabled``, boolean."""
+    visibility: int
+    """Visibility: ``node.visibility``, visibility."""
+    wrap_rows: bool
+    """Wrap Rows: ``field.data_source.wrap_rows``, boolean."""
 
 
 class Delaunay(Modifier):

@@ -2,6 +2,7 @@
 #include "vecto/core/audio_fx.hpp"
 #include "vecto/core/document_primitives.hpp"
 #include "vecto/core/half_float.hpp"
+#include "vecto/core/image_source_target.hpp"
 #include "vecto/core/video_intent.hpp"
 #include "vecto/core/gltf_intent.hpp"
 #include "vecto/core/gaussian_splat_intent.hpp"
@@ -60,6 +61,13 @@ struct ImageIntent final : VectoObjectIntent {
   // scene object. It is left out of the Object Manager, stays in References while linked, and
   // is removed with the last Material use (remove_unused_texture_images).
   bool material_texture{};
+  // Data Source images (data-sources.md 6.4): how a file named by a cell sits in this frame, and
+  // the Fields list that picks it per clone (optional when read, empty on every older file).
+  ImageFit fit{ImageFit::fit};
+  std::vector<FieldAssignment> field_assignments;
+  // The resolved file a link or Field layer chose, on disposable evaluation copies only: never
+  // authored and never serialized. Empty shows the authored image.
+  std::string data_file;
   std::shared_ptr<const ImageOriginal> original;
   std::optional<VideoIntent> video;
   std::optional<GltfReferenceIntent> gltf;
@@ -81,7 +89,8 @@ struct ImageIntent final : VectoObjectIntent {
         a.asset == b.asset && a.locator == b.locator && a.digest == b.digest && a.relative_path == b.relative_path && a.embedded == b.embedded &&
         a.layer == b.layer && a.pass == b.pass && a.streamed == b.streamed && a.material_texture == b.material_texture &&
         a.input_space == b.input_space && a.alpha == b.alpha && a.interpretation == b.interpretation &&
-        a.width == b.width && a.height == b.height && a.video == b.video && a.gltf == b.gltf && a.splat == b.splat && a.audio_probes == b.audio_probes;
+        a.width == b.width && a.height == b.height && a.video == b.video && a.gltf == b.gltf && a.splat == b.splat && a.audio_probes == b.audio_probes &&
+        a.fit == b.fit && a.field_assignments == b.field_assignments && a.data_file == b.data_file;
   }
 };
 inline bool is_editorial_audio(const ImageIntent& image) noexcept {
@@ -158,9 +167,14 @@ using ImagePixelResolver = std::function<std::shared_ptr<const ImagePixels>(cons
   return std::to_string(static_cast<int>(image.input_space)) +
       (image.alpha == ImageAlpha::automatic ? std::string() : "a" + std::to_string(static_cast<int>(image.alpha)));
 }
-[[nodiscard]] inline std::string image_content_key(const ImageIntent& image) {
+// The authored source's pixels.
+[[nodiscard]] inline std::string image_source_key(const ImageIntent& image) {
   return image.digest + ":" + image_decode_settings(image) +
       (image.layer ? "#" + std::to_string(image.layer) : std::string()) +
       (image.pass.empty() ? std::string() : "@" + image.pass);
+}
+// The pixels an evaluated image shows: a file chosen by a Data Source, or the authored source.
+[[nodiscard]] inline std::string image_content_key(const ImageIntent& image) {
+  return image.data_file.empty() ? image_source_key(image) : "data-file:" + image.data_file;
 }
 } // namespace vecto::core

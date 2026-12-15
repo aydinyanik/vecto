@@ -58,7 +58,7 @@ ActionResult RectangleEvaluator::capture_collapse_branch(
   capture.image_pixels_ = image_pixels_;
   capture.image_trace_cache_ = image_trace_cache_;
   capture.trim_frame_ = trim_frame_;
-  capture.sound_audio_ = sound_audio_;
+  capture.sound_audio_ = sound_audio_; capture.data_tables_ = data_tables_;
   capture.appearance_probe_renderer_ = appearance_probe_renderer_;
   capture.available_font_families_ = available_font_families_;
   capture.font_environment_generation_ = font_environment_generation_;

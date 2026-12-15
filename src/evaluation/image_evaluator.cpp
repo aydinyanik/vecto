@@ -1,3 +1,4 @@
+#include "vecto/core/data_table_store.hpp"
 #include "vecto/core/evaluator.hpp"
 #include "vecto/core/image_limits.hpp"
 #include <stdexcept>
@@ -24,12 +25,12 @@ void RectangleEvaluator::publish_images(
   const bool indexed = items.size() > 1;
   std::unordered_map<std::string, std::vector<const ImageIntent*>> images_by_key;
   if (indexed)
-    for (const auto& image : document.raster.images()) images_by_key[image_content_key(image)].push_back(&image);
+    for (const auto& image : document.raster.images()) images_by_key[image_source_key(image)].push_back(&image);
   std::optional<std::unordered_set<std::string>> displayed_keys;
   const auto displayed = [&](const std::string& key) {
     if (!indexed) {
       return std::ranges::any_of(document.raster.images(), [&](const ImageIntent& image) {
-        return !image_pass_deferred(document, image) && image_content_key(image) == key; });
+        return !image_pass_deferred(document, image) && image_source_key(image) == key; });
     }
     if (!displayed_keys) {
       displayed_keys.emplace();
@@ -83,7 +84,7 @@ void RectangleEvaluator::publish_images(
         for (const auto* image : found->second) published(*image);
     } else {
       for (const auto& image : document.raster.images())
-        if (image_content_key(image) == key) published(image);
+        if (image_source_key(image) == key) published(image);
     }
   }
 }
@@ -99,7 +100,12 @@ void RectangleEvaluator::video_frame_ready(const Document& document, const Uuid&
   if (echo_evaluator_) echo_evaluator_->video_frame_ready(document, image);
 }
 std::shared_ptr<const ImagePixels> RectangleEvaluator::image_pixels(const ImageIntent& image) const {
-  const auto it = image_pixels_.find(image_content_key(image));
+  // A file chosen by a Data Source lives in the session's image cache (data-sources.md 6.4).
+  if (!image.data_file.empty()) {
+    const auto chosen = data_tables_ ? data_tables_->image(image.data_file) : nullptr;
+    return chosen ? chosen->pixels : nullptr;
+  }
+  const auto it = image_pixels_.find(image_source_key(image));
   return it == image_pixels_.end() ? nullptr : it->second;
 }
 } // namespace vecto::core

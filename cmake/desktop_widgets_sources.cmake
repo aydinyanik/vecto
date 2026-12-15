@@ -73,6 +73,19 @@ set(VECTO_DESKTOP_WIDGET_SOURCES
   src/ui/windows/attribute_field_binding.cpp
   src/ui/windows/node_fx_controls.cpp
   src/ui/windows/property_link_controls.cpp
+  # DATA-001 desktop UI (docs/features/data-sources.md 5, 7, 8).
+  src/ui/windows/data_source_ui.cpp
+  src/ui/windows/data_table_view.cpp
+  src/ui/windows/data_source_panel.cpp
+  src/ui/windows/data_source_watcher.cpp
+  src/ui/windows/data_source_url.cpp
+  src/ui/windows/data_image_loader.cpp
+  src/ui/windows/data_cell_fields.cpp
+  src/ui/windows/data_link_picker.cpp
+  src/ui/windows/data_link_controls.cpp
+  src/ui/windows/image_source_controls.cpp
+  # DATA-002a: the Data Source Field's inspector rows.
+  src/ui/windows/data_source_field_controls.cpp
   src/ui/windows/attribute_group_header.cpp
   src/ui/windows/attribute_list_row.cpp
   src/ui/windows/audio_clip_controls.cpp

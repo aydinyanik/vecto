@@ -22,6 +22,7 @@
 #include "paint_layer_tile_codec.hpp"
 #include "project_paint.hpp"
 #include "icc_profile_codec.hpp"
+#include "data_source_codec.hpp"
 #include "vecto/core/modifier_input.hpp"
 #include "vecto/core/artboard_render_settings.hpp"
 #include "vecto/core/mobius_deformer.hpp"
@@ -32,6 +33,7 @@
 #include "vecto/core/spirograph_deformer.hpp"
 #include "vecto/core/rig_binding_weights.hpp"
 #include "vecto/core/document.hpp"
+#include "vecto/core/field_layers.hpp"
 #include "vecto/core/graph_effects.hpp"
 #include "vecto/core/graph_image_outputs.hpp"
 #include "vecto/core/material_object.hpp"
@@ -753,6 +755,11 @@ ActionResult DocumentCodec::decode(std::string_view text, Document &output, Docu
   }
 #include "serialization_swatches_decode.inc"
 #include "serialization_references_decode.inc"
+  {
+    std::vector<DataSourceIntent> sources;
+    if (!read_data_sources(root, sources, error)) return invalid(error);
+    if (!sources.empty()) decoded.data_sources_ = std::move(sources);
+  }
   if (const auto* overwrite = root.member("overwrite_sequences_without_asking")) {
     if (overwrite->kind != Json::Kind::boolean) return invalid("Invalid overwrite confirmation choice");
     decoded.overwrite_sequences_without_asking_ = overwrite->boolean;
@@ -898,6 +905,18 @@ ActionResult DocumentCodec::decode(std::string_view text, Document &output, Docu
     return invalid(error.empty() ? "invalid motion tracking data" : error);
   if (const auto* custom = root.member("custom_properties"); custom && !decode_custom_properties(decoded, *custom, error)) return invalid(error);
   if (!decode_rig_records(decoded, root, error)) return invalid(error);
+  // Text and Image objects own a Fields list since Data Sources (data-sources.md 6.4, 9.6). Files
+  // written before that kept their constraint Strength layers with the tags; move them over.
+  for (std::size_t index = 0; index < decoded.object_constraints_.size(); ++index) {
+    const auto owner = decoded.object_constraints_.values()[index].owner;
+    if (decoded.object_constraints_.values()[index].fields.empty()) continue;
+    const auto* image = decoded.raster.find_image(owner);
+    if (!decoded.find_text(owner) && !(image && !image->splat)) continue;
+    auto* layers = mutable_field_layers(decoded, owner);
+    auto& stored = decoded.object_constraints_[index].fields;
+    layers->insert(layers->end(), stored.begin(), stored.end());
+    stored.clear();
+  }
   for (const auto& record : records)
     if (!store_authored_record(decoded, record, error)) return invalid(error);
   for (const auto& stack : decoded.object_constraints_)

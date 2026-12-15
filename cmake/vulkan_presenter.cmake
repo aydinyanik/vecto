@@ -6,6 +6,7 @@ find_package(Vulkan REQUIRED)
 add_library(vecto_product_presenter STATIC
   src/renderer/linux/linux_acquire_timeout.cpp
   src/renderer/linux/linux_composition_presenter.cpp
+  src/renderer/linux/linux_presenter_log.cpp
   src/renderer/linux/linux_presenter_resources.cpp
   src/renderer/linux/linux_presentation_feedback.cpp
   src/renderer/linux/linux_hdr_output.cpp

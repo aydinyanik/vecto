@@ -368,10 +368,11 @@ ActionResult FieldCommands::create_field(FieldKind kind, CreationMode mode, std:
       const bool layer_3d = candidate.layers_3d.find(root) != nullptr;
       const bool host = candidate.physics.find_physics_constraint(root) ||
           candidate.physics.find_physics_force(root) || candidate.find_effector(root) ||
-          modifier || splat || layer_3d;
+          modifier || splat || layer_3d || candidate.find_text(root) ||  // Text: its own Fields list (9.6)
+          (image && image_source_target(*image));  // Image Source (6.4)
       if (!host || candidate.effective_lock(root, LockScope::hierarchy))
         return failure("child Fields require an unlocked Time or spatial Field, Layout, Effector, modifier, "
-                       "shape, Gaussian Splat or 3D Layer selection");
+                       "shape, Text, Image, Gaussian Splat or 3D Layer selection");
     }
   }
   const auto dispatched = creation_dispatch::dispatch(mode, roots, nodes, [&](Uuid& id) {

@@ -8,6 +8,7 @@
 #include "vecto/core/geometry_evaluation_context.hpp"
 #include "vecto/core/object_motion.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -19,6 +20,7 @@
 namespace vecto::core {
 
 class CmykConverter;
+class DataTableSnapshot;
 class Document;
 class PointFieldIndex;
 struct CanonicalPath;
@@ -67,11 +69,22 @@ struct GraphCaptureChain final {
 // Cloner members whose sources evaluate for one copy, innermost first. `to_source` maps the
 // copy's world placement back onto its authored source, so Clone-space Field layers sample
 // their Field where the copy is. Identity: the Cloner's shared (Document) source pass.
+// `ordinal` is the copy's distribution order before Effectors and `count` the Cloner's copies
+// (data-sources.md 9.2); the shared pass reads ordinal 0 of 1.
 struct CloneSpaceChain final {
   const CloneSpaceChain* outer{};
   Uuid cloner;
   AffineTransform to_source;
+  std::uint32_t ordinal{};
+  std::uint32_t count{1};
 };
+// The member ordinal a Clone-space layer reads (9.2): the innermost copy's for Nearest Clone,
+// the flattened `outer x inner count + inner` over every enclosing Cloner for Final Clone.
+[[nodiscard]] inline std::uint64_t clone_space_ordinal(const CloneSpaceChain& chain, bool final_clone) noexcept {
+  if (!final_clone) return chain.ordinal;
+  const auto outer = chain.outer ? clone_space_ordinal(*chain.outer, true) : 0U;
+  return outer * chain.count + chain.ordinal;
+}
 struct CloneMemberSources;
 
 // An Instance whose source subtree is evaluated at the Instance's placement. `source_to_instance`
@@ -139,6 +152,8 @@ struct EvalContext final {
   std::optional<double> shutter_center;
   Images images;
   Audio audio;
+  // Borrowed pinned Data Source tables (data-sources.md 3.2); null reads embedded data.
+  const DataTableSnapshot* data_tables{};
   Drawings drawings;
   RenderedSources rendered_sources;
   Points points;

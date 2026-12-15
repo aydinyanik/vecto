@@ -1,6 +1,7 @@
 #ifdef VECTO_SCREEN_RECORDING
 #include "../windows/recording_panel.hpp"
 #endif
+#include "../windows/crash_reporter.hpp"
 #include "automation_server.hpp"
 #include "automation_documents.hpp"
 #include "automation_protocol.hpp"
@@ -35,6 +36,7 @@
 #include "automation_media.hpp"
 #include "automation_libraries.hpp"
 #include "automation_swatches.hpp"
+#include "automation_data_sources.hpp"
 #include "automation_materials.hpp"
 #include "automation_graphs.hpp"
 #include "automation_paint.hpp"
@@ -152,6 +154,23 @@ QString private_directory() {
 #endif
   return path;
 }
+// A launch that crashed or was killed never removes its record. Remove those of
+// processes that have ended, with their socket, so clients only find running ones.
+void remove_ended_records(const QString& directory) {
+  const QDir folder(directory);
+  for (const auto& name : folder.entryList({QStringLiteral("*.json")}, QDir::Files)) {
+    QFile file(folder.filePath(name));
+    if (file.size() > 4096 || !file.open(QIODevice::ReadOnly)) continue;
+    const auto record = QJsonDocument::fromJson(file.readAll()).object();
+    file.close();
+    bool numeric = false;
+    const int pid = record.value("pid").toString().toInt(&numeric);
+    const auto written = QFileInfo(file).lastModified().toMSecsSinceEpoch();
+    if (!numeric || pid <= 0 || vecto::ui::windows::process_running(pid, written)) continue;
+    QFile::remove(folder.filePath(name));
+    QFile::remove(folder.filePath(QFileInfo(name).completeBaseName() + ".sock"));
+  }
+}
 QJsonObject failure(const QString& code, const QString& message) {
   return {{"error", QJsonObject{{"code", code}, {"message", message}}}};
 }
@@ -162,7 +181,7 @@ bool mutation(const QString& method) {
       reference_method(method) || generator_method(method) || deformer_method(method) ||
       field_method(method) || path_method(method) || stroke_method(method) || text_method(method) ||
       appearance_method(method) || effect_method(method) || lens_flare_method(method) || fx_graph_method(method) || timeline_method(method) ||
-      method == "output_edit" || method == "export" || media_method(method) || swatch_method(method) ||
+      method == "output_edit" || method == "export" || media_method(method) || swatch_method(method) || data_source_method(method) ||
       library_method(method) || graph_method(method) || paint_method(method) || drawing_method(method) ||
       motion_method(method) || editorial_method(method) || scene_method(method) || rig_method(method) || character_method(method) || retarget_map_method(method) ||
       physics_method(method) || tracking_method(method) || particle_method(method) || audio_method(method) ||
@@ -224,6 +243,7 @@ struct AutomationServer::Impl final {
         splat_points(desktop.editor(), [this] { shell.sync_panels({}); }) {
     clock.start();
     const auto directory = private_directory();
+    remove_ended_records(directory);
 #ifdef _WIN32
     const auto endpoint = "vecto-" + instance;
 #else
@@ -333,7 +353,7 @@ struct AutomationServer::Impl final {
     const auto params = object(input, "params");
     if (method == "hello") return {{"capabilities", QJsonArray{"rectangle_batch", "properties", "inspect", "preview", "guarded_history", "operation_recovery", "document_lifecycle", "document_backups", "project_storage", "query", "catalog", "changes", "selection", "property_describe", "property_edit", "custom_interface_describe", "custom_interface_edit", "transform_arrange", "object_edit", "artboard_edit", "storyboard_describe", "storyboard_pdf", "storyboard_html", "storyboard_voice", "tool_settings", "creation_catalog", "create", "hierarchy_move", "reference_describe", "reference_edit", "generator_catalog", "generator_describe", "generator_create", "generator_edit", "deformer_describe", "deformer_edit", "field_catalog", "field_create", "field_describe", "field_edit", "path_describe", "path_regions", "path_edit", "stroke_catalog", "stroke_describe", "stroke_edit", "text_catalog", "text_fonts", "text_describe", "text_edit", "appearance_describe", "appearance_edit", "effect_catalog", "style_describe", "effect_describe", "effect_profiles", "style_edit", "effect_edit", "lens_flare_describe", "lens_flare_edit", "fx_graph_describe", "fx_graph_edit", "lens_flare_presets", "lens_flare_preset_edit", "lens_flare_textures", "timeline_status", "timeline_describe", "timeline_transport", "timeline_settings", "timeline_key_edit", "timeline_track_edit", "output_describe", "output_edit", "output_separations", "export",
         "print_describe", "print_refresh", "print_prepare", "print_prepare_test", "print_prepare_preset", "print_preset", "print_preview", "print_submit", "print_status", "print_cancel", "print_report", "print_reprint",
-        "recording_status", "recording_control", "preset_inputs_describe", "media_describe", "media_scan_defects", "media_place", "media_relink", "media_reset_size", "media_interpret", "media_single_pass", "media_single_frame", "splat_points", "swatch_describe", "swatch_edit", "material_describe", "material_edit",
+        "recording_status", "recording_control", "preset_inputs_describe", "media_describe", "media_scan_defects", "media_place", "media_relink", "media_reset_size", "media_interpret", "media_single_pass", "media_single_frame", "splat_points", "swatch_describe", "swatch_edit", "data_source_describe", "data_source_cells", "data_source_values", "data_source_push", "data_source_hold", "data_source_add", "data_source_set", "data_source_remove", "data_source_reload", "data_source_collect", "material_describe", "material_edit",
         "depth_model_list", "depth_status", "depth_model_install", "depth_model_remove",
         "library_query", "library_save", "library_place", "library_tag", "graph_catalog", "graph_describe", "graph_edit", "paint_describe", "paint_create", "paint_edit", "mask_describe", "mask_edit", "drawing_describe", "drawing_create", "drawing_edit", "motion_catalog", "motion_describe", "motion_edit", "editorial_describe", "editorial_edit", "editorial_import", "editorial_export", "scene_describe", "scene_create", "scene_edit", "constraint_describe", "constraint_edit", "rig_describe", "rig_edit", "point_tag_describe", "point_tag_edit", "physics_describe", "physics_create", "physics_edit", "physics_bake", "tracking_describe", "tracking_samples", "tracking_edit", "tracking_track", "tracking_solve", "tracking_camera", "tracking_calibrate", "particle_describe", "particle_create", "particle_edit", "audio_catalog", "audio_describe", "audio_edit", "fx_bake_describe", "particle_cache_describe", "particle_cache_bake", "particle_cache_export", "particle_cache_clear", "layer_3d_export_describe", "layer_3d_export", "fx_bake", "fx_bake_clear", "paint_content_fill", "color_describe", "color_edit", "dimension_describe", "dimension_create", "dimension_attach", "selection_object_create", "bone_describe", "bone_edit", "pose_describe", "pose_edit", "library_apply_pose",
         "character_describe", "character_suggest", "character_edit", "retarget_map_describe", "retarget_map_edit"}},
@@ -496,6 +516,9 @@ struct AutomationServer::Impl final {
     if (automation::splat_points_read(method, params)) return splat_points.read(params);
     if (method == "material_describe") return automation::describe_materials(shell.editor(), params);
     if (method == "swatch_describe") return automation::describe_swatches(shell.editor(), params);
+    if (method == "data_source_describe") return automation::describe_data_sources(shell.editor(), params);
+    if (method == "data_source_cells") return automation::data_source_cells(shell.editor(), params);
+    if (method == "data_source_values") return automation::data_source_values(shell.editor(), params);
     if (method == "graph_catalog") return automation::graph_catalog(params);
     if (method == "graph_describe") return automation::describe_graphs(shell.editor(), params);
     if (method == "paint_describe" || method == "mask_describe") return automation::describe_paint(shell.editor(), params);
@@ -707,6 +730,9 @@ struct AutomationServer::Impl final {
         refresh = result.value("committed").toBool();
       } else if (pending.method == "material_edit") {
         result = automation::material_mutation(pending.params, editor);
+        refresh = !result.contains("error");
+      } else if (data_source_method(pending.method)) {
+        result = automation::data_source_mutation(pending.method, pending.params, editor);
         refresh = !result.contains("error");
       } else if (swatch_method(pending.method)) {
         result = automation::swatch_mutation(pending.params, editor);

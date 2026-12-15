@@ -104,7 +104,7 @@ const std::map<std::string, TrailHistory>* replay(GraphPass& pass, GraphTrailSta
     Document sampled = authored;
     apply_animation_samples(sampled, sample_animation_frame(authored, sample, true), authored.mutation_revision() + 1, {});
     (void)evaluate_node_graphs(sampled, sample, &authored, replay.history.get(), {}, pass.geometry_context, {},
-        pass.images, pass.audio, -1, pass.cancellation, pass.outer);
+        pass.images, pass.audio, -1, pass.cancellation, pass.outer, pass.data_tables);
     replay.frame = sample;
     if (history_bytes(replay.history->trail->generators) > kByteBudget) {
       clear();

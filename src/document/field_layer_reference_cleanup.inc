@@ -11,6 +11,8 @@
   for(auto& tag:surface_materials_->tags)erase_field_sources(tag.fields);
   for (auto& bend : bends_) erase_field_sources(bend.field_assignments);
   for (auto& primitive : primitives_) erase_field_sources(primitive.field_assignments);
+  for (auto& text : texts_) erase_field_sources(text.field_assignments);
+  for (auto& image : images_) erase_field_sources(image.field_assignments);
   for (auto& group : groups_) erase_field_sources(group.layout_fields);
   for (auto& effector : effectors_) erase_field_sources(effector.fields);
   for (auto& field : fields_) {

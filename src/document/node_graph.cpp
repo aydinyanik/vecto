@@ -1,4 +1,5 @@
 #include "vecto/core/node_graph.hpp"
+#include "vecto/core/node_graph_data.hpp"
 #include "vecto/core/graph_effects.hpp"
 #include "vecto/core/graph_node_fields.hpp"
 #include "vecto/core/authored_property.hpp"
@@ -129,6 +130,7 @@ bool valid_node_graph(const NodeGraphTag& graph) noexcept {
         !node.value_socket || int(node.value_socket->type) != node.integer || node.group_values[0].socket != node.value_socket->id ||
         node.group_values[0].value.index() != node.value_socket->initial.index())) return false;
     if (graph_is_modeling(node.kind) && !valid_graph_modeling(node)) return false;
+    if (graph_is_data(node.kind) && !valid_graph_data_node(node)) return false;
     // An Image Output's Interpretation: 0 Color, 1 Data, 2 Data RGB (graph_image_outputs.hpp).
     if (node.kind == PropertyGraphNodeKind::fx_output && (node.integer < 0 || node.integer > 2)) return false;
     if ((node.kind == PropertyGraphNodeKind::fx_stage || node.kind == PropertyGraphNodeKind::fx_rasterize) &&

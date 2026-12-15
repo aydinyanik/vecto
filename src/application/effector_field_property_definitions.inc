@@ -127,6 +127,16 @@
 #undef VECTO_GROWTH_DEFINITION_NUMBER
 #undef VECTO_GROWTH_DEFINITION_CHOICE
 #undef VECTO_GROWTH_DEFINITION_BOOL
+      {kFieldDataSourceSource, "Source", PropertyType::string},
+      {kFieldDataSourceColumn, "Column Title", PropertyType::string},
+#define VECTO_DATA_SOURCE_DEFINITION_NUMBER(S, M, LABEL, ...) {"field.data_source." S, LABEL, PropertyType::number},
+#define VECTO_DATA_SOURCE_DEFINITION_CHOICE(S, M, LABEL, TYPE) {"field.data_source." S, LABEL, PropertyType::string},
+#define VECTO_DATA_SOURCE_DEFINITION_BOOL(S, M, LABEL) {"field.data_source." S, LABEL, PropertyType::boolean},
+      VECTO_DATA_SOURCE_FIELD_PROPERTIES(VECTO_DATA_SOURCE_DEFINITION_NUMBER, VECTO_DATA_SOURCE_DEFINITION_NUMBER,
+                                         VECTO_DATA_SOURCE_DEFINITION_CHOICE, VECTO_DATA_SOURCE_DEFINITION_BOOL)
+#undef VECTO_DATA_SOURCE_DEFINITION_NUMBER
+#undef VECTO_DATA_SOURCE_DEFINITION_CHOICE
+#undef VECTO_DATA_SOURCE_DEFINITION_BOOL
 #define VECTO_CURVATURE_NUMBER(S, M, LABEL, ...) {"field.curvature." S, LABEL, PropertyType::number},
 #define VECTO_CURVATURE_CHOICE(S, M, LABEL, TYPE) {"field.curvature." S, LABEL, PropertyType::string},
 #include "vecto/core/curvature_properties.inc"

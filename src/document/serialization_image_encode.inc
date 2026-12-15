@@ -12,6 +12,11 @@
     if (image.layer) stream << ",\n      \"layer\":" << image.layer;
     if (!image.pass.empty()) stream << ",\n      \"pass\":\"" << escaped(image.pass) << "\"";
     if (image.streamed) stream << ",\n      \"streamed\": true";
+    if (image.fit != ImageFit::fit) stream << ",\n      \"fit\":\"" << image_fit_name(image.fit) << "\"";
+    if (!image.field_assignments.empty()) {
+      stream << ",\n      \"field_assignments\": ";
+      write_field_assignments(stream, document, image.id, image.field_assignments);
+    }
     stream << ",\n      \"input_space\":\""
            << (image.input_space == ImageInputSpace::srgb ? "srgb" :
                image.input_space == ImageInputSpace::linear_srgb ? "linear-srgb" : "automatic")

@@ -25,6 +25,7 @@
 #include "artboard_manager_controls.hpp"
 #include "artboard_context_menu.hpp"
 #include "frame_image_export.hpp"
+#include "document_thumbnails.hpp"
 #include "hierarchy_tree.hpp"
 #include "hierarchy_animation_menu.hpp"
 #include "creation_category_button.hpp"
@@ -198,6 +199,10 @@ class VectoWindow : public QWidget, public DesktopShell, public DocumentFiles {
   ~VectoWindow() override;
 
   void show_font_manager();
+  // Documents from Explorer, the command line or another Vecto launch: each opens in its
+  // own tab (an already open file selects its tab), replacing an untouched Untitled start
+  // project. Waits while a modal dialog is open.
+  void open_launch_documents(const QStringList& files);
 
  protected:
   // How the window starts. The harness supplies its own document and size, and
@@ -220,6 +225,10 @@ class VectoWindow : public QWidget, public DesktopShell, public DocumentFiles {
   void inputMethodEvent(QInputMethodEvent* event) override;
   bool eventFilter(QObject* watched, QEvent* event) override;
   void closeEvent(QCloseEvent* event) override;
+#ifdef _WIN32
+  // Documents forwarded by a second Vecto launch (launch_files.hpp).
+  bool nativeEvent(const QByteArray& type, void* message, qintptr* result) override;
+#endif
 
  private:
   friend class DesktopHarnessWindow;
@@ -252,6 +261,13 @@ class VectoWindow : public QWidget, public DesktopShell, public DocumentFiles {
   void focus_hovered_panel(QWidget* widget);
   void navigate_history(bool redo, QWidget* focus = nullptr);
   bool save_document(bool save_as = false);
+  // UI thread, with the save snapshot: produces the Thumbnail.png bytes for a save to
+  // `path` on any thread (desktop_document_files.cpp). Empty in builds without output.
+  [[nodiscard]] std::function<std::string()> thumbnail_for_save(const std::filesystem::path& path);
+  // Writes the prepared snapshot with its thumbnail; the worker part of every save.
+  [[nodiscard]] static vecto::core::ActionResult write_save(const std::filesystem::path& path,
+      const vecto::core::ProjectSaveSnapshot& snapshot, vecto::core::ProjectStorage storage,
+      const std::function<std::string()>& thumbnail);
   // API lifecycle reuse of the File menu handlers (desktop_document_files.cpp): no prompts.
   [[nodiscard]] std::vector<Project> open_projects() const override;
   [[nodiscard]] std::uint64_t active_project() const override;
@@ -320,6 +336,9 @@ class VectoWindow : public QWidget, public DesktopShell, public DocumentFiles {
   AttributesPanel* attributes_panel_{};
   std::unique_ptr<ArtboardContextMenu> artboard_menu_;
   std::unique_ptr<FrameImageExport> frame_image_export_;
+#ifdef VECTO_LINKED_IMAGES
+  std::unique_ptr<vecto::ui::windows::DocumentThumbnails> document_thumbnails_;
+#endif
   CreationBar* creation_bar_{};
   MotionPresetPanel* motion_panel_{};
   BrushPanel* brush_panel_{};

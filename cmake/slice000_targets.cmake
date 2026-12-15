@@ -734,7 +734,7 @@ if(TARGET Qt6::Widgets)
     src/ui/windows/memory_cache_page.cpp
     src/ui/windows/video_settings_page.cpp src/ui/windows/backup_settings_page.cpp
     src/ui/windows/automation_settings_page.cpp src/ui/windows/settings_window.cpp
-    src/ui/windows/rigging_settings_page.cpp)
+    src/ui/windows/rigging_settings_page.cpp src/ui/windows/file_type_registration.cpp)
   qt6_wrap_cpp(vecto_automation_preferences_moc src/ui/windows/automation_settings_page.hpp TARGET vecto_interface_settings)
   target_sources(vecto_interface_settings PRIVATE ${vecto_automation_preferences_moc})
   include(cmake/hotkeys.cmake)

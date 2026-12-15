@@ -21,6 +21,7 @@
 #include "node_fx_controls.hpp"
 #include "solved_camera_field.hpp"
 #include "tracking_field_link.hpp"
+#include "data_link_picker.hpp"
 #include "../field_menu_command.hpp"
 #include <QtCore/QSignalBlocker>
 #include <QtCore/QTimer>
@@ -105,7 +106,9 @@ void AnimationKeyButton::addLinkActions(QMenu& parent) {
     if(std::ranges::find(preferred,pair)==preferred.end()) preferred.push_back(pair);
     whole_vector=true;
   }
-  if(unlinked.empty() && links.empty()) return;
+  // Link to Data Source (data-sources.md 8.1): every keyable field a data link can drive.
+  auto data_targets=data_link_requests(document,graphTargets(targets()));
+  if(unlinked.empty() && links.empty() && data_targets.empty()) return;
   parent.setToolTipsVisible(true);
   const auto add_link=[&](const QString& text,const QString& name,std::vector<core::AnimationPropertyAddress> chosen) {
     auto* link=parent.addAction(text);
@@ -130,6 +133,10 @@ void AnimationKeyButton::addLinkActions(QMenu& parent) {
   // Link to Track (motion tracking): the sampler arms as the link controls open.
   add_track_link_actions(parent,editor_,graphTargets(targets()),bound_field_,this,isEnabled(),changed_,failed_,
       [this] { QTimer::singleShot(0,this,[this] { showLinkControls(); }); });
+  const QPointer<AnimationKeyButton> alive(this);
+  add_data_link_action(parent,editor_,std::move(data_targets),bound_field_,isEnabled(),changed_,failed_,[alive] {
+    if(alive) QTimer::singleShot(0,alive,[alive] { if(alive) alive->showLinkControls(); });
+  });
   if(links.empty()) return;
   auto* settings=parent.addAction(QStringLiteral("Link Settings…"));
   settings->setObjectName(QStringLiteral("linkPropertySettings"));

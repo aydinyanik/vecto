@@ -19,7 +19,7 @@ class ObjectManagerFlowPreferences final : public QObject {
  signals:
   void changed();
  private:
-  HierarchyFlow flow_{HierarchyFlow::top_down};
+  HierarchyFlow flow_{HierarchyFlow::bottom_up};
 };
 
 ObjectManagerFlowPreferences& object_manager_flow_preferences();

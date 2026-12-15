@@ -21,6 +21,7 @@ namespace vecto::core {
   if (property.starts_with("field.optical_flow.")) return kind == FieldKind::optical_flow;
   if (property == kFieldDepthAiModel) return kind == FieldKind::depth_ai;
   if (property.starts_with("field.automata.")) return kind == FieldKind::automata_data;
+  if (property.starts_with("field.data_source.")) return kind == FieldKind::data_source;
   if (property.starts_with("field.path_data.")) return kind == FieldKind::path;
   if (property.starts_with("field.object.") || property.starts_with(kFieldObjectsPrefix)) {
     return kind == FieldKind::object;

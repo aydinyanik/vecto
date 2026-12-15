@@ -10,7 +10,9 @@
 namespace vecto::core {
 // FX fields sample spatial positions, never pretend pixels are generated members.
 inline bool spatial_effect_field(FieldKind kind) noexcept {
-  return kind != FieldKind::index && kind != FieldKind::random && kind != FieldKind::selection_set;
+  // Data Source Fields read clones by their order (route A, data-sources.md 9.1); FX have none.
+  return kind != FieldKind::index && kind != FieldKind::random && kind != FieldKind::selection_set &&
+      kind != FieldKind::data_source;
 }
 // Index Fields give FX one value for the whole raster: per pass of a repeating FX Group
 // when they count Repeat Iteration (fx_repeat.hpp), otherwise their first member's.

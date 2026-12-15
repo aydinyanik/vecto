@@ -33,6 +33,13 @@ std::string resolve_reference_path(std::string_view input, const std::filesystem
 }
 ReferencePathEdit reference_path_edit(const Document& document, const ReferenceUse& use) {
   ReferencePathEdit result{use, {}, true};
+  if (use.kind == ReferenceKind::data) {
+    // A Data Source is its own owner (data-sources.md 5).
+    if (const auto* source = document.data.find(use.owner)) {
+      result.locator = source->locator; result.relative_path = source->relative_path;
+    }
+    return result;
+  }
   if (const auto* image = document.raster.find_image(use.owner)) {
     result.locator = image->locator; result.relative_path = image->relative_path;
   } else if (use.kind == ReferenceKind::alembic) {
@@ -94,6 +101,22 @@ std::vector<ExternalReference> external_references(const Document& document) {
           "Requested: " + family + " · " + style + " · Resolved: " + link->resolved_family);
     }
   }
+  // Every Data Source is listed, used or not; it is its own owner (data-sources.md 5).
+  for (const auto& source : document.data.sources()) {
+    const auto key = std::to_string(static_cast<int>(ReferenceKind::data)) + '\n' + source.id.text();
+    auto& row = rows[key];
+    row.key = key; row.kind = ReferenceKind::data;
+    // A URL source has no file: file actions (checks, collection, relative paths) skip it.
+    row.locator = source.locator;
+    row.digest = std::string(source.data.digest()); row.relative_path = source.relative_path;
+    row.name = source.name.empty() ? data_source_default_name(source) : source.name;
+    row.details = (!source.url.empty() ? "Data URL · " + source.url : std::string(source.locator.empty() ? "Pushed data" : "Data file")) + " · " +
+        std::string(data_format_name(source.format)) +
+        (source.format == DataFormat::json
+             ? source.records_path.empty() ? std::string{} : " · " + source.records_path
+             : " · " + std::string(data_delimiter_name(source.delimiter)) + (source.header ? " · header" : ""));
+    row.uses.push_back({source.id, ReferenceKind::data, {}});
+  }
   std::vector<ExternalReference> result;
   for (auto& [key, row] : rows) { (void)key; result.push_back(std::move(row)); }
   return result;
@@ -104,7 +127,14 @@ ActionResult edit_reference_paths(Document& document, const std::vector<Referenc
     if (candidate.effective_lock(edit.use.owner, LockScope::full_branch) || edit.locator.empty() ||
         !reference_file_path(edit.locator).is_absolute()) return {false, "Reference is locked or its resolved path is invalid"};
     bool changed = false;
-    if (const auto* source = candidate.raster.find_image(edit.use.owner)) {
+    if (edit.use.kind == ReferenceKind::data) {
+      // Relinking a Data Source edits the shared record; its runtime data reloads separately.
+      if (const auto* source = candidate.data.find(edit.use.owner)) {
+        auto value = *source; value.locator = edit.locator; value.relative_path = edit.relative_path; value.url.clear();
+        follow_relinked_format(value);
+        changed = candidate.data.replace(std::move(value));
+      }
+    } else if (const auto* source = candidate.raster.find_image(edit.use.owner)) {
       auto value = *source; value.locator = edit.locator; value.relative_path = edit.relative_path;
       changed = candidate.raster.replace_image(edit.use.owner, std::move(value));
     } else if (edit.use.kind == ReferenceKind::alembic) {

@@ -394,6 +394,8 @@ std::vector<NodeGraphSocketCardRow> node_graph_socket_card_rows(const core::Prop
   }
   if (node.kind == core::PropertyGraphNodeKind::geometry_property)
     rows.push_back({node_graph_geometry_property_field(), std::nullopt});
+  if (node.kind == core::PropertyGraphNodeKind::data_table)
+    rows.push_back({{std::string(kNodeGraphDataCell), "Data Source", std::string{}}, std::nullopt});
   if (sockets.image_output_settings)
     for (auto& field : node_graph_image_output_fields(sockets.image_output_data)) rows.push_back({std::move(field), std::nullopt});
   if (sockets.rasterize_attribute)

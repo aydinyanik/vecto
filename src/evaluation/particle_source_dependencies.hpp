@@ -329,6 +329,7 @@ struct Dependencies final {
     if(const auto* value=document.find_text(id)) {
       if(value->path_binding)add(value->path_binding->path,flags);
       effectors(value->effectors,flags);
+      fields(value->field_assignments);
     }
     if(const auto* value=document.find_bend(id)){ref(value->spline,flags);ref(value->rail,flags);fields(value->field_assignments);}
     if(const auto* value=document.find_blend(id)) {

@@ -17,7 +17,9 @@ for (const auto& id : changed) {
     compositing_changed = expected_scope != has_scope;
     if (expected_scope && has_scope) {
       const auto scope = std::ranges::find(existing->composite_scopes, id, &ObjectCompositeScope::object);
+      // A generated image's scope also carries Effector opacity, so it cannot be compared.
       compositing_changed = scope == existing->composite_scopes.end() ||
+          (existing->generated_instance && composites_effector_opacity(*existing)) ||
           scope->opacity != object->opacity || scope->linear_blend != linear ||
           (scope->blend_mode != object->blend_mode &&
            !(linear && object->blend_mode == BlendMode::pass_through && scope->blend_mode == BlendMode::normal));

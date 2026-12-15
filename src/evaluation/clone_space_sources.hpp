@@ -45,9 +45,12 @@ struct CloneSourcePlan final {
     Uuid id;
     AffineTransform parent;
     bool reaches{};
+    // Its Clone-space layers all read Data Source rows: copies differ by ordinal only.
+    bool rows_only{};
   };
   CloneSpaceChain shared_link;
   std::vector<std::pair<Uuid, bool>> child_reaches;
+  std::vector<Uuid> rows_only_children;
   bool leaf_reaches{};          // one of the Cloner's leaf modifiers holds such a layer
   std::vector<Source> sources;  // per source index, in walk order
   bool include_hidden{};
@@ -57,6 +60,9 @@ struct CloneSourcePlan final {
   using Leaf = std::function<std::vector<DrawItem>(std::vector<DrawItem>)>;
   void add_source(const Uuid& child, AffineTransform parent, bool hidden);
   [[nodiscard]] std::vector<Uuid> roots() const;
+  [[nodiscard]] bool rows_only(std::uint32_t index) const noexcept {
+    return index < sources.size() && sources[index].rows_only;
+  }
   // A member's sources, evaluated under the member's link bound by the caller: its source
   // re-walked uncached when it reaches the Cloner, then the leaf modifiers (if any) over every
   // source, as the shared pass does.
@@ -67,13 +73,14 @@ struct CloneSourcePlan final {
                                                                const CloneSpaceChain* outer);
 
 // Owners whose Field layers can sample a Clone space: hierarchy consumers the walk evaluates with
-// its context (Generate modifiers other than Cloners and Particle Systems, deformers, rectangles
-// and primitives).
+// its context (Generate modifiers other than Cloners and Particle Systems, deformers, rectangles,
+// primitives and Text).
 [[nodiscard]] bool clone_space_owner(const Document& document, const Uuid& owner);
 // The Cloner nearest above `node`, if any.
 [[nodiscard]] std::optional<Uuid> nearest_cloner(const Document& document, const Uuid& node);
 // Whether the subtree at `root` holds an enabled Clone-space layer that differs between members
 // of `cloner`: Final Clone anywhere, Nearest Clone when `cloner` is the owner's nearest Cloner.
+// A nested Cloner whose Effectors read Final Clone Data Source rows also differs.
 [[nodiscard]] bool clone_space_reaches(const Document& document, const Uuid& cloner, const Uuid& root);
 // The world mapping a Clone-space layer applies to its consumer before sampling: the innermost
 // member for Nearest Clone, every enclosing member for Final Clone.

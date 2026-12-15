@@ -275,8 +275,11 @@ EditorCore::eligible_targets(std::string_view property,
         (property == kNodeClipChildren && session_.document.supports_child_clipping(target)) ||
         ((property == kNodeIgnoreClip || property == kNodeOpacity ||
           property == kNodeBlendMode) && session_.document.object_of(target)) ||
-        ((text_typography_property(property) || property == kTextDrawOrder || property == kTextDrawOrderSeed) &&
+        ((text_typography_property(property) || property == kTextDrawOrder || property == kTextDrawOrderSeed ||
+          property == kTextContent || property == kTextFieldDecimals || property == kTextFieldDecimalSign) &&
          session_.document.find_text(target)) ||
+        (property == kImageFit && session_.document.raster.find_image(target) &&
+         image_source_target(*session_.document.raster.find_image(target))) ||
         ((property == kTextPathReference || property == kTextPathContour ||
           property == kTextPathStart || property == kTextPathEnd ||
           property == kTextPathNormalOffset ||

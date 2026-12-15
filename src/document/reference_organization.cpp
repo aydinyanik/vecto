@@ -29,7 +29,7 @@ bool valid_reference_organization(const ReferenceOrganization& value) {
   }
   std::set<decltype(use_key(ReferenceUse{}))> uses;
   for (const auto& item : value.placements) {
-    if (!is_uuid_v7(item.use.owner.text()) || item.use.kind < ReferenceKind::alembic || item.use.kind > ReferenceKind::gltf ||
+    if (!is_uuid_v7(item.use.owner.text()) || item.use.kind < ReferenceKind::alembic || item.use.kind > ReferenceKind::data ||
         item.use.slot.size() > 32768 || item.use.font_style.size() > 1024 || !valid_utf8(item.use.slot) ||
         !valid_utf8(item.use.font_style) || !uses.insert(use_key(item.use)).second || item.order > 200000 ||
         (item.folder && !folders.contains(item.folder->text()))) return false;

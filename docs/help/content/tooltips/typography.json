@@ -1,5 +1,6 @@
 {
-  "text.font.family": "Chooses the typeface. Select a family that contains the characters needed by your text.",
+  "text.content": "The text this object shows. Enter adds a line; Ctrl+Enter or clicking elsewhere applies it, and Esc restores it. Typing here keeps the styles of the unchanged characters. A key or link replaces the whole text, which then takes the first character's style; keys hold until the next key. With several Text objects selected, all of them get the same text.",
+  "text.font.family":"Chooses the typeface. Select a family that contains the characters needed by your text.",
   "text.font.style": "Chooses an available face within the font family, such as Regular, Italic, or Bold.",
   "text.font.weight": "Sets the weight of the typeface. The available result depends on the faces or variable axes supplied by the font.",
   "text.font.stretch": "Sets the requested width of the typeface. Use a condensed or expanded face when the font supports it.",

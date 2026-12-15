@@ -5,6 +5,7 @@ from typing import overload
 from .color_management import ColorManagement
 from .delivery import ArtboardDelivery
 from .errors import Refused, StaleState
+from .families.data import DataSources
 from .families.dimension import ExtraCreation
 from .families.media import MediaCreation
 from .families.materials import Materials
@@ -26,6 +27,7 @@ class Document:
         self._snapshot = None  # (state, records by id, child ids by parent/artboard)
         self.timeline = Timeline(self)
         self.swatches = Swatches(self)
+        self.data = DataSources(self)
         self.materials = Materials(self)
         self.libraries = Libraries(self)
         self.color = ColorManagement(self)

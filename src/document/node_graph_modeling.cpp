@@ -1,5 +1,6 @@
 #include "vecto/core/node_graph_modeling.hpp"
 #include "vecto/core/graph_elements.hpp"
+#include "vecto/core/node_graph_data.hpp"
 #include <algorithm>
 #include <cmath>
 #include "vecto/core/property_graph_node_kind.hpp"
@@ -161,6 +162,7 @@ bool field_input(K kind, std::size_t port) {
 }
 }
 std::vector<GraphSocketDefinition> graph_modeling_sockets(const PropertyGraphNode& node, bool outputs) {
+  if (graph_is_data(node.kind)) return graph_data_sockets(node, outputs);
   if (outputs) {
     if (node.kind == K::point_context) return {output("index", T::integer, "Index"), output("count", T::integer, "Count"),
         output("position", T::vector2, "Position"), output("id", T::string, "ID")};

@@ -57,7 +57,7 @@ if(TARGET vecto_image_io)
   vecto_add_desktop_component(vecto_reference_ui
     src/ui/windows/references_panel.cpp src/ui/windows/reference_tree.cpp
     src/ui/windows/reference_tree_rows.cpp src/ui/windows/reference_folders.cpp
-    src/ui/windows/reference_actions.cpp
+    src/ui/windows/reference_actions.cpp src/ui/windows/reference_data_sources.cpp
     src/ui/windows/reference_health.cpp src/ui/windows/reference_asset_jobs.cpp
     src/ui/windows/reference_preview.cpp
     src/ui/windows/reference_preview_data.cpp src/ui/windows/reference_preview_paint.cpp
@@ -112,6 +112,7 @@ endif()
 if(TARGET vecto_output_renderer)
   vecto_add_desktop_component(vecto_output_panel src/ui/windows/output_panel.cpp src/ui/windows/branch_rasterizer.cpp
     src/ui/windows/frame_image_export.cpp
+    src/ui/windows/document_thumbnails.cpp
     src/ui/windows/output_pdf_job.cpp
     src/ui/windows/output_pixel_art_controls.cpp
     src/ui/windows/output_channel_picker.cpp

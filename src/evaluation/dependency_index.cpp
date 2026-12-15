@@ -126,6 +126,10 @@ void declare(const Document& doc, const GroupIntent& group, Targets& out) {
 void declare(const Document&, const TextIntent& text, Targets& out) {
   if (text.path_binding) add(out, text.path_binding->path);
   add_effectors(out, text.effectors);
+  // A Text Fields list reads its Fields where the Text is (data-sources.md 9.6).
+  if (text.field_assignments.empty()) return;
+  add(out, text.id);  // follows its ancestors
+  add_fields(out, text.field_assignments);
 }
 
 void declare(const Document&, const BlendIntent& blend, Targets& out) {
@@ -264,6 +268,11 @@ void declare(const Document& document,const ImageIntent& image,Targets& out) {
     if(image.splat->light_response>0 || (response && response->enabled))
       for(const auto& other:layer_3d_splat_owners(document,image.id))add(out,other);
     return;
+  }
+  // An Image Source Fields list reads its Fields where the image is (data-sources.md 6.4).
+  if(!image.field_assignments.empty()) {
+    add(out,image.id);  // follows its ancestors
+    add_fields(out,image.field_assignments);
   }
   if(!image.gltf)return;
   for(const auto& group:document.groups())if(group.gltf_proxy && group.gltf_proxy->reference==image.id)

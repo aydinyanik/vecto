@@ -15,6 +15,7 @@ from . import timeline
 from . import output
 from . import media
 from . import libraries, interfaces
+from . import data_sources
 from . import audio, bones, color, constraints, creation, documents, drawings, editorial, graphs, motion, paint, particles, physics, scene, tracking
 
 server = MCPServer("Vecto", version="0.1.0", subscriptions=False,
@@ -919,6 +920,7 @@ output.register(server, attached, invoke, READ, EDIT)
 media.register(server, attached, invoke, READ, EDIT)
 # API-019 swatch and asset library tools.
 libraries.register(server, attached, invoke, READ, EDIT)
+data_sources.register(server, attached, invoke, READ, EDIT)
 # API-020 node graph tools.
 graphs.register(server, attached, invoke, READ, EDIT)
 paint.register(server, attached, invoke, READ, EDIT)

@@ -37,13 +37,17 @@
       return std::ranges::any_of(targets, [&](const auto& option) { return option.property == property; });
     };
     const bool vector_target = std::ranges::any_of(targets, [](const auto& option) { return bool(core::field_vector_target(option.property)); });
-    const bool color_target = supports("effector.color");
+    // Text objects drive their fill and stroke colors and their Text Content (data-sources.md 9.5).
+    const bool color_target = supports("effector.color") || supports(core::kTextFieldFillColor) ||
+        supports(core::kTextFieldStrokeColor);
+    const bool text_target = supports(core::kTextFieldContent);
     if (kind == core::FieldLayerKind::source) {
       auto* container = new QWidget; auto* form = new QVBoxLayout(container); form->setContentsMargins(0, 0, 0, 0);
       auto* type = new QComboBox; type->setObjectName("FieldLayer_value_type"); type->setAccessibleName("Value output type");
-      type->addItems({"Scalar", "Vector2", "Color"}); bind_combo_default(type, 0); bind_layer_key(type, index, "value_type");
+      type->addItems({"Scalar", "Vector2", "Color", "Text"}); bind_combo_default(type, 0); bind_layer_key(type, index, "value_type");
       auto* model = qobject_cast<QStandardItemModel*>(type->model());
       model->item(1)->setEnabled(vector_target); model->item(2)->setEnabled(color_target);
+      model->item(3)->setEnabled(text_target);
       bind_attribute_help(type, "layer.value_type");
       connect(type, &QComboBox::activated, type, [this, index](int value) {
         if (value >= 0) finish(edit_layer(index, [=, this](auto& layer) { layer.value_type = core::FieldValueType(value); default_optical_flow_vector_range(layer); }));
@@ -76,7 +80,7 @@
       layout.addWidget(container); update(); value_refreshers_.push_back(update);
     }
     auto* diagnostic = new QLabel; diagnostic->setWordWrap(true); diagnostic->setObjectName("FieldLayerTypeDiagnostic");
-    const auto update = [this, index, kind, owner, diagnostic, targets, vector_target, color_target] {
+    const auto update = [this, index, kind, owner, diagnostic, targets, vector_target, color_target, text_target] {
       QString message;
       const auto* layers = core::field_layers(editor_.session.displayed_document(), owner);
       if (!layers || index >= layers->size()) return;
@@ -87,14 +91,29 @@
                 auto vector = core::field_vector_target(option.property);
                 return vector && (core::field_assignment_affects(layer, vector->x) || core::field_assignment_affects(layer, vector->y));
               }))) message = "Vector2 requires a vector target or one of its components.";
+          if (layer.value_type == core::FieldValueType::text) {
+            if (!text_target || !core::field_assignment_affects(layer, core::kTextFieldContent))
+              message = "Text requires the Text Content target of a Text object.";
+            else if (!core::text_valued_layer(editor_.session.displayed_document(), layer))
+              message = "Only a Data Source Field with Output Text supplies text; this Field's numbers combine as numbers.";
+          }
           if (layer.value_type == core::FieldValueType::color) {
-            if (!color_target || !core::field_assignment_affects(layer, "effector.color")) message = "Color requires a Color target.";
+            const bool affects = core::field_assignment_affects(layer, "effector.color") ||
+                core::field_assignment_affects(layer, core::kTextFieldFillColor) ||
+                core::field_assignment_affects(layer, core::kTextFieldStrokeColor);
+            if (!color_target || !affects) message = "Color requires a Color target.";
             else if (layer.blend_mode != core::FieldBlendMode::replace && layer.blend_mode != core::FieldBlendMode::average)
               message = "Color supports Replace or Average. This layer is inactive.";
           }
         } else if (kind != core::FieldLayerKind::group && std::ranges::any_of(*layers, [](const auto& value) {
             return value.mode == core::FieldLayerMode::value && value.value_type == core::FieldValueType::color;
-          })) message = "Color values bypass this processor; scalar Masks remain supported.";
+          })) {
+          message = "Color values bypass this processor; scalar Masks remain supported.";
+        } else if (std::ranges::any_of(*layers, [this](const auto& value) {
+                     return core::text_valued_layer(editor_.session.displayed_document(), value);
+                   })) {
+          message = "Text values bypass this processor; it changes numbers only.";
+        }
         if (kind == core::FieldLayerKind::invert && std::ranges::any_of(*layers, [](const auto& value) {
             return value.mode == core::FieldLayerMode::value && value.value_type == core::FieldValueType::vector2;
           })) message = "Invert supports scalar Values and Masks only.";

@@ -46,7 +46,7 @@ std::shared_ptr<RectangleEvaluator> RectangleEvaluator::composition_evaluation_l
   else if (context->lanes.size() < 128) context->lanes.emplace(lane_id, CompositionEvaluationContext::Lane{child,context->epoch});
   child->composition_context_ = context; child->composition_lane_ = lane_id;
   child->quality_ = quality_; child->view_scale_ = scale; child->exclude_guides_ = exclude_guides_;
-  child->image_pixels_ = image_pixels_; child->sound_audio_ = sound_audio_;
+  child->image_pixels_ = image_pixels_; child->sound_audio_ = sound_audio_; child->data_tables_ = data_tables_;
   child->output_fonts_ = output_fonts_; child->font_environment_generation_ = font_environment_generation_;
   child->available_font_families_ = available_font_families_;
   child->appearance_probe_renderer_ = appearance_probe_renderer_;

@@ -666,7 +666,7 @@ void RectangleEvaluator::bind_echo_history(const Document& document, double fram
     history.image_trace_source_capture_ = image_trace_source_capture_;
     history.exact_video_requests_ = quality_ == EvaluationQuality::preview && !PlaybackCache::on_worker();
     history.appearance_probe_renderer_ = appearance_probe_renderer_;
-    history.sound_audio_ = sound_audio_;
+    history.sound_audio_ = sound_audio_; history.data_tables_ = data_tables_;
     history.output_fonts_ = output_fonts_;
     history.available_font_families_ = available_font_families_;
     history.font_environment_generation_ = font_environment_generation_;
@@ -734,6 +734,7 @@ void RectangleEvaluator::bind_echo_history(const Document& document, double fram
         const ScopedEffectCompare comparing(sampled, history.effect_compare_targets_);
         const ScopedEffectCompare unused_stages(sampled, history.history_unused_effects_, false, true);
         history.subtree_cache_.clear();
+        history.clone_member_cache_.clear();
         history.instance_overlays_.clear();
         history.structural_revision_ = 0;
         const auto evaluated = temporal_shift

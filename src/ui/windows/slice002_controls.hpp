@@ -42,6 +42,7 @@ class Slice002Controls final : public QWidget {
   void bind(QWidget* field, std::string_view property);
   QWidget* labeled(QString label, QWidget* field);
   QWidget* draw_order_row();
+  QWidget* content_field();
   void connect_number(ui::ScrubbableDoubleSpinBox* field, std::string_view property);
   ui::ScrubbableDoubleSpinBox* spin(const core::TextTypographyProperty& spec);
 

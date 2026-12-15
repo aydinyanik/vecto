@@ -31,6 +31,7 @@
 #include "object_field_sampler.hpp"
 #include "curvature_field_sampler.hpp"
 #include "curvature_heat_map.hpp"
+#include "data_source_field_sampler.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -141,6 +142,11 @@ std::optional<double> path_field_value(const Reference& reference, const FieldIn
 struct PreparedField { const FieldIntent* intent{}; FieldAssignment assignment; AffineTransform transform; std::optional<Reference> reference{}; std::shared_ptr<const PreparedPathField> path_data{}; std::shared_ptr<const PreparedPathField> path_influence{}; PreparedImageField image{}; PreparedOpticalFlowField optical_flow{}; const Document* document{}; std::shared_ptr<const FieldIntent> snapshot{}; std::optional<AffineTransform> inverse_transform{}; AffineTransform world{}; double seconds{}, sound_value{}; FieldStackSampler parameters{}; std::optional<SpatialFieldFrame> spatial{}; std::shared_ptr<const PreparedObjectField> object{};
   std::shared_ptr<const PreparedCurvatureField> curvature{};
   std::shared_ptr<const PreparedGrowthField> growth{};
+  std::shared_ptr<const PreparedDataSourceField> data_source{};  // Data Source Field: its pinned table and column
+  // Data Source Field in clone space (9.2): the copy's ordinal from the walk's chain, and
+  // whether it is flattened over every enclosing Cloner (Final Clone).
+  std::optional<std::uint64_t> clone_ordinal{};
+  bool clone_final{};
   std::shared_ptr<const InputRestriction> selection{};  // Selection Set Field rows (selection_field_sampling.hpp)
   std::shared_ptr<const PointFieldIndex> points{};
   AffineTransform point_to_artboard{};
@@ -175,6 +181,7 @@ double local_field(const FieldIntent& field, Point local, std::uint32_t index,
     case FieldKind::image: case FieldKind::color_range: case FieldKind::optical_flow: case FieldKind::depth_ai: return -1.0;
     case FieldKind::object: case FieldKind::curvature: return -1.0; // Prepared referenced objects required.
     case FieldKind::growth: return -1.0; // GPU only: per-point consumers contribute nothing yet.
+    case FieldKind::data_source: return -1.0; // Reads the prepared table by member (data_source_field_sampler).
     case FieldKind::selection_set: return 0.0;
     case FieldKind::time: return 0.0; // Requires the prepared clock and parameter inputs.
     case FieldKind::sound: return 0.0; // Requires the prepared absolute-time sound signal.
@@ -436,23 +443,52 @@ Color point_display_color(Color base,const PointCloudPoint& p) {
   return varied_color(base,p.hue,p.saturation,p.lightness,p.opacity);
 }
 
+bool composites_effector_opacity(const DrawItem& item) noexcept {
+  return !item.image_key.empty() || item.paint_raster;
+}
+
+// Pixels have no paint entry to fade. They fade as a whole through the object's own opacity scope,
+// added when its authored opacity needed none; nested generators multiply into the same scope.
+static void fade_object_scope(DrawItem& item, double opacity) {
+  opacity = std::clamp(opacity, 0.0, 1.0);
+  if (opacity == 1.0) return;
+  const auto object = item.source.empty() ? item.owner : item.source;
+  const auto own = std::ranges::find_if(item.composite_scopes, [&](const ObjectCompositeScope& scope) {
+    return scope.object == object && !scope.clip && !scope.shape_clip;
+  });
+  if (own != item.composite_scopes.end()) {
+    own->opacity *= opacity;
+    return;
+  }
+  ObjectCompositeScope scope{object, opacity, BlendMode::normal};
+  if (!item.expansion_path.empty()) {
+    scope.occurrence.owner = object;
+    scope.occurrence.expansion_path = item.expansion_path;
+  }
+  item.composite_scopes.push_back(std::move(scope));  // Outermost first.
+}
+
 void apply_effector_appearance(DrawItem& item,
                                const EffectorOccurrence& occurrence) {
   item.member_draw_order = occurrence.draw_order;
+  const bool composited = composites_effector_opacity(item);
+  if (composited) fade_object_scope(item, occurrence.opacity);
+  // The scope already fades any fill, stroke or Style drawn with the pixels.
+  const double paint_opacity = composited ? 1.0 : occurrence.opacity;
   const auto tint=[&](Color color) {
     return modulate_color(color,occurrence.color);
   };
   item.color = varied_color(tint(item.color), occurrence.hue,
                             occurrence.saturation, occurrence.lightness,
-                            occurrence.opacity);
+                            paint_opacity);
   for (auto& layer : item.appearance_layers) {
-    layer.opacity *= occurrence.opacity;
+    layer.opacity *= paint_opacity;
     layer.color = varied_color(tint(layer.color), occurrence.hue,
                                occurrence.saturation, occurrence.lightness);
     vary_material(layer.material, occurrence);
   }
   const auto apply_entry = [&](EvaluatedAppearanceEntry& entry) {
-    entry.opacity *= occurrence.opacity;
+    entry.opacity *= paint_opacity;
     entry.color = varied_color(tint(entry.color), occurrence.hue,
                                occurrence.saturation, occurrence.lightness);
     vary_material(entry.material, occurrence);

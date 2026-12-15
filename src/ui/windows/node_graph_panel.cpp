@@ -542,7 +542,7 @@ void NodeGraphPanel::showAddMenu(std::optional<GraphSocket> input, std::optional
   std::vector<QMenu*> categories;
   std::vector<core::PropertyGraphNodeKind> families;
   QAction* triggered{};
-  for (const auto category : {"Input", "Math", "Logic", "Properties", "Primitives", "Vector", "Color", "Noise", "Fields", "String", "Geometry", "Loops", "Particles", "Texture", "Output"}) {
+  for (const auto category : {"Input", "Math", "Logic", "Properties", "Primitives", "Vector", "Color", "Noise", "Fields", "String", "Geometry", "Loops", "Particles", "Texture", "Data", "Output"}) {
     auto* submenu = menu.addMenu(category); submenu->setObjectName("nodeGraphCategory_" + QString(category)); submenu->setToolTipsVisible(true); categories.push_back(submenu);
   }
   NodeGraphAddMenuCatalog catalog(*categories[10]);

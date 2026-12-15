@@ -39,6 +39,14 @@
       // An analysis input, so it is not an authored record.
       stream << ",\n        \"" << kFieldDepthAiModel << "\": \"" << field.depth_ai_model << '"';
     }
+    if (field.kind == FieldKind::data_source || !field.data_source.source.empty() ||
+        field.data_source.column != GraphDataColumn{}) {
+      // Structural, like a Data Table node's source and column: not authored records.
+      const auto& data = field.data_source;
+      stream << ",\n        \"" << kFieldDataSourceSource << "\": \"" << escaped(data.source.text())
+             << "\",\n        \"" << kFieldDataSourceColumn << "\": \"" << escaped(data.column.title)
+             << "\",\n        \"" << kFieldDataSourceColumnPosition << "\": " << data.column.position;
+    }
     if (field.kind == FieldKind::optical_flow) {
       // Analysis inputs are not animatable, so they are not authored records.
       const auto& analysis = field.optical_flow_analysis;

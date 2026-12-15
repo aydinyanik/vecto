@@ -28,6 +28,16 @@
         if (node.member("streamed") && !read_bool(node, "streamed", value.streamed, error)) return invalid(error);
         if (node.member("material_texture") && !read_bool(node, "material_texture", value.material_texture, error))
           return invalid(error);
+        // Image Source by Data Source (data-sources.md 6.4): absent in files before DATA-003.
+        if (node.member("fit")) {
+          std::string fit;
+          if (!read_string(node, "fit", fit, error)) return invalid(error);
+          // A fit mode of a newer version shows as Fit.
+          value.fit = parse_image_fit(fit).value_or(ImageFit::fit);
+        }
+        if (node.member("field_assignments") &&
+            !read_field_assignments(node.member("field_assignments"), value.field_assignments, value.id))
+          return invalid(error);
         if (node.member("layer")) {
           double layer{};
           if (!read_number(node, "layer", layer, error)) return invalid(error);

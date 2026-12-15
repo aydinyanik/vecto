@@ -9,7 +9,7 @@ std::optional<EvaluatedScene> RectangleEvaluator::capture_reference_scene(Docume
   sampled.mutable_object_of(source)->visibility = Visibility::on;
   RectangleEvaluator capture;
   capture.quality_ = quality_;
-  capture.image_pixels_ = image_pixels_; capture.sound_audio_ = sound_audio_;
+  capture.image_pixels_ = image_pixels_; capture.sound_audio_ = sound_audio_; capture.data_tables_ = data_tables_;
   capture.trim_frame_ = frame;
   capture.available_font_families_ = available_font_families_;
   capture.font_environment_generation_ = font_environment_generation_;

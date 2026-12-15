@@ -1,4 +1,5 @@
 #include "project_storage.hpp"
+#include "project_thumbnail.hpp"
 #include <array>
 #include <istream>
 #include <ostream>
@@ -23,7 +24,7 @@ std::uint32_t crc(std::string_view data) {
 }
 struct Entry { std::string name; std::uint64_t size{}, offset{}; std::uint32_t checksum{}; };
 void name_check(std::string_view name) {
-  require(name == "Project.vecto" || (name.starts_with("Paint/") && name.ends_with(".vtp") &&
+  require(name == "Project.vecto" || name == thumbnail_name || (name.starts_with("Paint/") && name.ends_with(".vtp") &&
     name.size() == 74 && name.substr(6, 64).find_first_not_of("0123456789abcdef") == std::string_view::npos) ||
     (name.starts_with("Images/") && name.ends_with(".bin") && name.size()==75 &&
      name.substr(7,64).find_first_not_of("0123456789abcdef")==std::string_view::npos),

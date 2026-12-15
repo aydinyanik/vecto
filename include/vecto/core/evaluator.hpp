@@ -47,6 +47,7 @@
 #include <initializer_list>
 #include <optional>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <stop_token>
 #include <string>
@@ -59,6 +60,7 @@
 namespace vecto::geometry { struct ExtendCurveSample; }
 namespace vecto::core {
 class BarcodeRuntime;
+class DataTableSnapshot;
 struct PaintRaster;
 struct InflatePreparedCache;
 struct PackingCache;
@@ -376,6 +378,7 @@ struct EvaluationResult final {
 };
 
 struct EvalContext;
+struct CloneSpaceChain;
 struct RenderedSourceRequest;
 class PhysicsWorker;
 class ConstraintSecondaryMotion;
@@ -500,6 +503,11 @@ class RectangleEvaluator final {
                       std::vector<std::string> available_families = {},
                       std::vector<Uuid> affected_texts = {});
   void set_text_cache_budget(std::size_t bytes) noexcept;
+  // Data Sources (data-sources.md 3.2, 10.1): the pinned tables later frames read. Sources whose
+  // revision changed against the previous tables invalidate exactly their reader owners in
+  // `document`; the tables' identity is part of the playback cache identity.
+  void set_data_tables(std::shared_ptr<const DataTableSnapshot> tables, const Document& document);
+  [[nodiscard]] const DataTableSnapshot* data_tables() const noexcept { return data_tables_.get(); }
   void set_quality(EvaluationQuality quality) noexcept;
   [[nodiscard]] bool set_view_scale(double device_pixels_per_document_unit) noexcept;
   [[nodiscard]] EvaluationQuality quality() const noexcept;
@@ -714,7 +722,20 @@ class RectangleEvaluator final {
   [[nodiscard]] const DependencyIndex& dependencies(const Document& document);
   FingerprintCache<CacheEntry> paths_;
   std::unordered_map<std::uint64_t, TextCacheEntry> text_cache_;
-  std::unordered_map<Uuid, std::uint64_t> active_text_shapes_;
+  // The shape each Text currently shows, per Clone-space copy (data-sources.md 9.6): a
+  // copy evaluated with its own Field values must not evict the others' shapes.
+  struct TextShapeSlot final {
+    Uuid text;
+    std::uint64_t copy{};  // 0 outside clone space, else the flattened ordinal + 1
+    friend bool operator==(const TextShapeSlot&, const TextShapeSlot&) = default;
+  };
+  struct TextShapeSlotHash final {
+    std::size_t operator()(const TextShapeSlot& slot) const noexcept {
+      return std::hash<Uuid>{}(slot.text) ^ (std::hash<std::uint64_t>{}(slot.copy) * 0x9e3779b97f4a7c15ULL);
+    }
+  };
+  [[nodiscard]] TextShapeSlot text_shape_slot(const Uuid& text) const noexcept;
+  std::unordered_map<TextShapeSlot, std::uint64_t, TextShapeSlotHash> active_text_shapes_;
   std::unordered_map<Uuid, std::size_t> item_indices_;
   std::unordered_map<Uuid, std::size_t> artboard_indices_;
   FingerprintCache<BendCacheEntry> bend_cache_;
@@ -796,6 +817,7 @@ class RectangleEvaluator final {
 #include "vecto/core/evaluator_workspace_state.inc"
   std::optional<std::unordered_map<std::string, TextFontResources>> output_fonts_;
   std::uint64_t font_environment_generation_{1};
+  std::shared_ptr<const DataTableSnapshot> data_tables_;
   std::uint64_t text_cache_sequence_{};
   std::size_t text_cache_bytes_{};
   std::size_t text_cache_budget_{32U * 1024U * 1024U};

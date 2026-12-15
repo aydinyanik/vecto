@@ -1,3 +1,5 @@
+#include "vecto/core/data_table_store.hpp"
+#include "vecto/core/node_graph_data.hpp"
 #include "node_graph_pass.hpp"
 
 #include "node_graph_automata.hpp"
@@ -124,12 +126,15 @@ std::optional<GraphValue> evaluate_operation(GraphPass& pass, const Context& ctx
   const bool effected = effectors && *effectors;
   // A Primitive, Bend or deformer Modifier node with Fields wired into its sockets (MAT-012).
   const bool fielded = graph_node_fielded(node, args);
-  if (!referencing && same && previous->inputs == args && previous->seconds == seconds && previous->geometry_context == node_context) {
+  // A Data Table reads the pass's pinned tables, which its arguments do not capture.
+  const bool data = node.kind == K::data_table;
+  if (!referencing && !data && same && previous->inputs == args && previous->seconds == seconds && previous->geometry_context == node_context) {
     value = previous->result; error = previous->error; ++pass.result.cache_hits;
   } else {
     value = trail ? evaluate_graph_trail(pass, ctx, args, error, node_context) :
         automata ? evaluate_graph_automata(pass, ctx, args, error, seconds) :
         referencing ? evaluate_graph_modifier_reference(pass, ctx, args, error, seconds, node_context) :
+        graph_is_data(node.kind) ? evaluate_graph_data(pass_data_tables(pass), node, args, socket, error) :
         graph_is_modeling(node.kind) ? evaluate_graph_modeling(node, args, socket, error) :
         effected ? evaluate_graph_cloner_effectors(pass, ctx, args, error, seconds) :
         fielded && node.kind == K::primitive ? evaluate_graph_primitive_fields(pass, ctx, args, error) :
@@ -224,6 +229,12 @@ GraphPass::GraphPass(const Document& document, double frame, const Document* aut
       preview_iteration(preview_iteration), cancellation(std::move(cancellation)), outer(outer), result(result),
       pass(++cache.passes), resources(document, frame, geometry_context, images, audio, outer),
       authored_resources(authored ? *authored : document, frame, geometry_context, images, audio, outer), validation(document) {}
+
+const DataTableSnapshot* pass_data_tables(GraphPass& pass) {
+  if (pass.data_tables) return pass.data_tables;
+  if (!pass.embedded_tables) pass.embedded_tables = DataTableSnapshot::from_document(pass.document);
+  return pass.embedded_tables.get();
+}
 
 void pass_diagnose(GraphPass& pass, const Context& ctx, std::string text) {
   if (const auto* origin = ctx.origin()) pass.result.diagnostics.push_back({origin->graph, origin->node, std::move(text)});
@@ -405,7 +416,7 @@ std::optional<GraphValue> pass_write(GraphPass& pass, std::size_t index) {
         const auto* text = std::get_if<std::string>(&value);
         valid = text && valid_graph_string(*text);
       }
-      if (valid && property.id != kGraphTextContent) {
+      if (valid && property.id != kGraphTextContent && property.id != kImageSource) {
         std::visit([&](const auto& v) {
           if constexpr (std::is_same_v<std::decay_t<decltype(v)>, Point>)
             valid = pass.validation.apply(sample_owner, lists.first, v.x, writer.compiled->first) &&

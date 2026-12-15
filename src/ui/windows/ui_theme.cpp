@@ -277,6 +277,9 @@ QString product_theme() {
       "background:transparent;border:0;}"
       "QHeaderView::section{background:#1C1F23;color:#ADB0B6;border:0;"
       "border-bottom:1px solid #323539;padding:5px;}"
+      // The top-left corner of tables with both headers draws as the header surface, not the
+      // platform's light button.
+      "QTableCornerButton::section{background:#1C1F23;border:0;border-bottom:1px solid #323539;}"
       "QTabWidget::pane{background:#1D2024;border:1px solid #323539;border-radius:4px;}"
       "QTabBar::tab{background:#1D1E1C;color:#8F8F8F;border:1px solid #303030;"
       "border-bottom:0;padding:7px 13px;}"

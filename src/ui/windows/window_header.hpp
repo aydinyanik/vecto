@@ -3,8 +3,10 @@
 #include "ui_icons.hpp"
 #include "maximized_work_area.hpp"
 #include "window_resize_edges.hpp"
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
 #include "latest_pointer_frame_coalescer.hpp"
+#endif
+#ifdef __linux__
 #include "../linux/window_background.hpp"
 #include "../linux/window_move.hpp"
 #endif
@@ -47,7 +49,7 @@ class WindowHeader final : public QFrame {
 
   explicit WindowHeader(QWidget* shell, bool close_only = false)
       : QFrame(shell), shell_(shell), resize_edges_(shell), close_only_(close_only)
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
         , resize_updates_(this, [this](QPointF point) { resize_from_pointer(point.toPoint()); })
 #endif
   {
@@ -124,6 +126,8 @@ class WindowHeader final : public QFrame {
   bool native_move_pending_{};
 #ifdef __linux__
   bool native_resize_{};
+#endif
+#if defined(__linux__) || defined(_WIN32)
   LatestPointerFrameCoalescer resize_updates_;
 #endif
 };

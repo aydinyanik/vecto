@@ -6,6 +6,7 @@
 #include "vecto/core/clip_intent.hpp"
 #include "vecto/core/compositing_precision.hpp"
 #include "vecto/core/geometry_output_intent.hpp"
+#include "vecto/core/graph_data_cell.hpp"
 #include "vecto/core/graph_texture_source.hpp"
 #include "vecto/core/layout_intent.hpp"
 #include "vecto/core/camera_intent.hpp"
@@ -232,6 +233,10 @@ struct PropertyGraphNode final {
   // Image Texture and Canvas Texture (Material graphs, shader-graph.md 5.5): the source read.
   // Set by a command, never keyed; none for every other kind.
   GraphTextureSource texture_source;
+  // Data Table (data-sources.md 8.4): the source, Column and Key Column. Text to Choice: its
+  // choice family. Set by a command, never keyed; empty for every other kind.
+  GraphDataCell data_cell;
+  std::vector<GraphChoice> choices;
   friend bool operator==(const PropertyGraphNode&, const PropertyGraphNode&) = default;
 };
 

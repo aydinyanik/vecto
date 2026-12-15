@@ -162,7 +162,8 @@ struct Sampler {
       : plan(p),snapshot(s),owner(item.owner),world(world_of(item)),paint(std::move(program)) {
     const double scale=plan.result.scale;to_pixels={world.a*scale,world.b*scale,world.c*scale,world.d*scale,0,0};
     evaluator.set_output_artboard(snapshot.artboard);evaluator.set_exclude_guides(true);evaluator.set_quality(EvaluationQuality::final);
-    evaluator.set_output_fonts(snapshot.fonts);(void)evaluator.set_view_scale(snapshot.size.scale);
+    evaluator.set_output_fonts(snapshot.fonts);
+    evaluator.set_data_tables(snapshot.data_tables, snapshot.document);(void)evaluator.set_view_scale(snapshot.size.scale);
     for(const auto& [key,pixels]:snapshot.images)evaluator.publish_image(snapshot.document,key,pixels);
   }
   const Contours& at(double frame) {

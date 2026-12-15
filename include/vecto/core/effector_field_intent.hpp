@@ -1,6 +1,7 @@
 #pragma once
 #include "vecto/core/automata_intent.hpp"
 #include "vecto/core/color_range_field.hpp"
+#include "vecto/core/data_source_field.hpp"
 #include "vecto/core/growth_field.hpp"
 #include "vecto/core/depth_ai_field.hpp"
 #include "vecto/core/optical_flow_field.hpp"
@@ -76,8 +77,8 @@ struct ComponentResourceIntent final {
   std::vector<ComponentWeight> weights;
   friend bool operator==(const ComponentResourceIntent&, const ComponentResourceIntent&) = default;
 };
-enum class FieldKind : std::uint8_t { linear, radial, ellipse, rectangle, path, noise, random, image, selection_set, index, time, paint, sound, point, particle_property, color_range, optical_flow, object, curvature, automata_data, growth, depth_ai };
-inline constexpr FieldKind kLastFieldKind = FieldKind::depth_ai;
+enum class FieldKind : std::uint8_t { linear, radial, ellipse, rectangle, path, noise, random, image, selection_set, index, time, paint, sound, point, particle_property, color_range, optical_flow, object, curvature, automata_data, growth, depth_ai, data_source };
+inline constexpr FieldKind kLastFieldKind = FieldKind::data_source;
 
 struct EffectorChannels final {
   Point position{};
@@ -109,7 +110,8 @@ enum class FieldEchoResponse : std::uint8_t { trail, spring, trail_spring };
 inline constexpr std::int64_t kMaxFieldEchoFrames = 120;
 inline constexpr std::size_t kMaxFieldHistoryFrames = 4096;
 enum class FieldLayerMode : std::uint8_t { mask, value };
-enum class FieldValueType : std::uint8_t { scalar, vector2, color };
+// Text (data-sources.md 9.4, 9.5): a Text object's Text Content layers; other owners ignore it.
+enum class FieldValueType : std::uint8_t { scalar, vector2, color, text };
 // Where a consumer inside a Cloner samples the Field. Document samples where the source
 // is authored, so every copy shares one result. Nearest Clone samples where the nearest
 // enclosing Cloner places each copy; Final Clone composes every enclosing Cloner.
@@ -316,6 +318,8 @@ struct FieldIntent final : SoundObjectIntent {
   std::vector<Uuid> growth_seeds;
   std::vector<Uuid> growth_bridges;
   GrowthFieldSettings growth;
+  // Data Source Field: the source, column and row settings each clone reads (data_source_field.hpp).
+  DataSourceFieldSettings data_source;
 
   // Path Field.
   std::optional<Uuid> path_reference;

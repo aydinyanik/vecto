@@ -23,11 +23,19 @@ HttpResult bounded_https_get(const HttpsRequest& options, std::uint64_t maximum_
     if (canceled.load()) {
       result.error = QStringLiteral("The transfer was canceled."); return result;
     }
-    QNetworkRequest request{QUrl(current)};
+    const QUrl address(current);
+    if (address.scheme() != QStringLiteral("https") &&
+        !(options.allow_http && address.scheme() == QStringLiteral("http"))) {
+      result.error = QStringLiteral("The provider attempted an unsafe request."); return result;
+    }
+    QNetworkRequest request{address};
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-    request.setTransferTimeout(15000);
+    request.setTransferTimeout(options.timeout_ms);
     request.setRawHeader("User-Agent", options.user_agent.toUtf8());
     request.setRawHeader("Accept", options.accept.toUtf8());
+    if (!options.if_none_match.isEmpty()) request.setRawHeader("If-None-Match", options.if_none_match.toUtf8());
+    if (!options.if_modified_since.isEmpty())
+      request.setRawHeader("If-Modified-Since", options.if_modified_since.toUtf8());
     std::unique_ptr<QNetworkReply> reply(manager.get(request));
     reply->setReadBufferSize(64 * 1024);
     QEventLoop loop;
@@ -78,6 +86,13 @@ HttpResult bounded_https_get(const HttpsRequest& options, std::uint64_t maximum_
     drain();
     if (!result.error.isEmpty()) return result;
     result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    result.final_url = current;
+    // Validators and naming headers (docs/features/data-sources.md 4.2).
+    result.etag = QString::fromLatin1(reply->rawHeader("ETag")).trimmed();
+    result.last_modified = QString::fromLatin1(reply->rawHeader("Last-Modified")).trimmed();
+    result.content_disposition = QString::fromUtf8(reply->rawHeader("Content-Disposition")).trimmed();
+    result.retry_after = QString::fromLatin1(reply->rawHeader("Retry-After")).trimmed();
+    if (result.status == 304) return result;  // Not Modified: the caller's copy is current.
     if (result.status >= 300 && result.status < 400) {
       if (redirects == 2) {
         result.error = QStringLiteral("The provider redirected too many times."); return result;
@@ -85,6 +100,7 @@ HttpResult bounded_https_get(const HttpsRequest& options, std::uint64_t maximum_
       const QString redirected = QUrl(current).resolved(
           reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl()).toString(QUrl::FullyEncoded);
       if (!options.allowed_url(redirected)) {
+        result.final_url = redirected;
         result.error = QStringLiteral("The provider attempted an unsafe redirect."); return result;
       }
       current = redirected; continue;

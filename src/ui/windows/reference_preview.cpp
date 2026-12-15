@@ -60,8 +60,9 @@ ReferencePreview::ReferencePreview(QWidget* parent) : QWidget(parent, Qt::Tool |
   setObjectName("referencePreview"); setWindowTitle("Reference preview"); setAccessibleName("Reference preview");
   setFocusPolicy(Qt::StrongFocus);
   setStyleSheet("#referencePreview{background:#191b20;border:1px solid #454a54;border-radius:10px;}"
-    "QToolButton{color:#e4e7ed;background:#30343d;border:0;border-radius:5px;padding:4px;}"
-    "QToolButton:hover{background:#454b57;} QToolButton:focus{background:#454b57;}"
+    "#referencePreviewTransport QToolButton{color:#e4e7ed;background:#30343d;border:0;border-radius:5px;padding:4px;}"
+    "#referencePreviewTransport QToolButton:hover{background:#454b57;}"
+    "#referencePreviewTransport QToolButton:focus{background:#454b57;}"
     "QLabel{color:#b8bfcc;background:transparent;font-size:11px;}"
     "QSlider::groove:horizontal{height:3px;background:#424854;border-radius:1px;}"
     "QSlider::sub-page:horizontal{background:#8eb8d9;}"
@@ -72,7 +73,7 @@ ReferencePreview::ReferencePreview(QWidget* parent) : QWidget(parent, Qt::Tool |
   layout->addWidget(waveform_, 1);
   status_ = new QLabel("Loading preview…", this); status_->setWordWrap(true); status_->setAlignment(Qt::AlignCenter); layout->addWidget(status_);
   status_->setObjectName("referencePreviewStatus");
-  transport_ = new QWidget(this); auto* controls = new QHBoxLayout(transport_); controls->setContentsMargins(3, 0, 3, 0); controls->setSpacing(6);
+  transport_ = new QWidget(this); transport_->setObjectName("referencePreviewTransport"); auto* controls = new QHBoxLayout(transport_); controls->setContentsMargins(3, 0, 3, 0); controls->setSpacing(6);
   play_ = new QToolButton; play_->setObjectName("referencePreviewPlay"); play_->setAccessibleName("Play or pause preview"); play_->setText("▶"); controls->addWidget(play_);
   scrub_ = new QSlider(Qt::Horizontal); scrub_->setObjectName("referencePreviewSeek"); scrub_->setRange(0, 10000); scrub_->setAccessibleName("Preview position"); controls->addWidget(scrub_, 1);
   time_ = new QLabel; controls->addWidget(time_);
@@ -89,6 +90,29 @@ ReferencePreview::ReferencePreview(QWidget* parent) : QWidget(parent, Qt::Tool |
   connect(&timer_, &QTimer::timeout, this, [this] { tick(); });
 }
 ReferencePreview::~ReferencePreview() { cancel(); pool_.waitForDone(); }
+void ReferencePreview::place(QPoint anchor) {
+  const auto* screen = QGuiApplication::screenAt(anchor);
+  if (!screen) screen = QGuiApplication::primaryScreen();
+  if (screen) {
+    const auto bounds = screen->availableGeometry();
+    anchor.setX(std::clamp(anchor.x(), bounds.left(), std::max(bounds.left(), bounds.right() - width())));
+    anchor.setY(std::clamp(anchor.y(), bounds.top(), std::max(bounds.top(), bounds.bottom() - height())));
+  }
+  move(anchor); show(); raise(); activateWindow(); setFocus();
+}
+void ReferencePreview::openWidget(QWidget* content, const QString& name, QPoint anchor, QSize size) {
+  cancel();
+  canvas_->hide(); waveform_->hide(); transport_->hide(); status_->hide();
+  if (content_ && content_ != content) content_->hide();
+  if (content && content_ != content) {
+    content_ = content;
+    static_cast<QVBoxLayout*>(layout())->insertWidget(0, content, 1);
+  }
+  if (content_) content_->show();
+  setToolTip(name);
+  resize(size);
+  place(anchor);
+}
 void ReferencePreview::cancel() {
   ++generation_; stop_.request_stop(); pool_.clear(); timer_.stop(); playing_ = false; frame_pending_ = false;
   output_.stop(); data_.reset(); canvas_->image = {}; canvas_->scene.reset();
@@ -102,13 +126,11 @@ void ReferencePreview::open(ReferencePreviewInput input, QPoint anchor) {
 void ReferencePreview::open(Loader loader, const QString& name, QPoint anchor, bool audio_only) {
   cancel(); stop_ = std::stop_source{}; const auto stop = stop_.get_token(); const auto generation = generation_;
   position_ = 0; rendered_ = -1; audio_failed_ = false; muted_ = false; mute_->setChecked(false);
+  if (content_) content_->hide();
   canvas_->fit(); canvas_->show(); waveform_->hide(); transport_->hide(); status_->setText("Loading preview…"); status_->show();
   setToolTip(name);
   resize(360, audio_only ? 158 : 252);
-  const auto* screen = QGuiApplication::screenAt(anchor); if (!screen) screen = QGuiApplication::primaryScreen();
-  if (screen) { const auto bounds = screen->availableGeometry(); anchor.setX(std::clamp(anchor.x(), bounds.left(), std::max(bounds.left(), bounds.right()-width())));
-    anchor.setY(std::clamp(anchor.y(), bounds.top(), std::max(bounds.top(), bounds.bottom()-height()))); }
-  move(anchor); show(); raise(); activateWindow(); setFocus();
+  place(anchor);
   pool_.start([this, loader = std::move(loader), stop, generation] {
     std::shared_ptr<ReferencePreviewData> data; QString error;
     try { if (!stop.stop_requested()) data = std::make_shared<ReferencePreviewData>(loader(stop)); }

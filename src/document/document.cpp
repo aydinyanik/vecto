@@ -408,7 +408,7 @@ bool Document::effective_visibility(const Uuid& node) const noexcept {
 }
 
 bool Document::effective_lock(const Uuid& node, LockScope scope, bool for_children) const noexcept {
-  if (surface_materials.find(node)) return false; // Document resources have no hierarchy locks.
+  if (surface_materials.find(node) || data.find(node)) return false; // Document resources have no hierarchy locks.
   // A Node Group definition (the owner of the fills and FX settings of the nodes inside it) is
   // as locked as the objects whose graphs place it.
   if (!node_groups_.empty() && find_node_group(node)) {

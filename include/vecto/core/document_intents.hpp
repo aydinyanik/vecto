@@ -28,6 +28,7 @@
 #include "vecto/core/transform_modifier_intent.hpp"
 #include "vecto/core/modifier_input_intent.hpp"
 #include "vecto/core/generated_draw_order.hpp"
+#include "vecto/core/text_field_targets.hpp"
 #include "vecto/core/point_loom.hpp"
 #include "vecto/core/blend_color_space.hpp"
 #include "vecto/core/blend_spline.hpp"
@@ -331,6 +332,12 @@ struct TextIntent final : VectoObjectIntent {
   // Paint order of the characters (glyph clusters).
   GeneratedDrawOrder draw_order{GeneratedDrawOrder::automatic};
   std::uint32_t draw_order_seed{};  // Random Draw Order
+  // Field layers driving Text Content, size, tracking and colors (text_field_targets.hpp,
+  // data-sources.md 9.5, 9.6). Sampled values are disposable evaluation state, never
+  // written back. A numeric Text Content result prints with Decimals and Decimal sign.
+  std::vector<FieldAssignment> field_assignments;
+  TextFieldDecimals field_decimals{TextFieldDecimals::automatic};
+  DataDecimal field_decimal_sign{DataDecimal::point};
   friend bool operator==(const TextIntent &, const TextIntent &) = default;
 };
 

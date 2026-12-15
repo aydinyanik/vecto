@@ -4,6 +4,7 @@
 #include "solved_channel_edits.hpp"
 #include "vecto/core/authored_property.hpp"
 #include "vecto/core/camera_intent.hpp"
+#include "vecto/core/data_source_field.hpp"
 #include "vecto/core/document_algorithms.hpp"
 #include "vecto/core/editor_core.hpp"
 #include "vecto/core/frame_document.hpp"
@@ -28,6 +29,13 @@ std::optional<AnimationValue> stored_value(const Document& document, const Uuid&
   if (property == kNodeGuide) {
     const auto* object = document.object_of(id);
     return object ? std::optional<AnimationValue>{AnimationValue{object->guide}} : std::nullopt;
+  }
+  // DATA-002a: a Data Source Field's source and column title are structural text.
+  if (property == kFieldDataSourceSource || property == kFieldDataSourceColumn) {
+    const auto* field = document.find_field(id);
+    if (!field) return std::nullopt;
+    return AnimationValue{property == kFieldDataSourceSource ? field->data_source.source.text()
+                                                             : field->data_source.column.title};
   }
   return animation_base_value(document, id, property);
 }
@@ -246,6 +254,10 @@ PropertyDescribeResult AutomationCommands::describe_properties(std::span<const s
         // GAME-034: the Guide role is a static flag on the object, not an authored channel.
         if (const auto* object = address == kNodeGuide ? document.object_of(id) : nullptr) {
           target.sampled = AnimationValue{object->guide};
+          if (named) target.base = target.sampled;
+        }
+        if (address == kFieldDataSourceSource || address == kFieldDataSourceColumn) {
+          target.sampled = stored_value(document, id, address);
           if (named) target.base = target.sampled;
         }
         if (named) target.world = world_value(id, address, target.sampled);

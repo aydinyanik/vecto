@@ -303,6 +303,7 @@ std::optional<renderer::CanvasOverlay> ProductCanvas::current_renderer_overlay()
       field->kind != core::FieldKind::index && field->kind != core::FieldKind::time && field->kind != core::FieldKind::sound &&
       field->kind != core::FieldKind::point && field->kind != core::FieldKind::particle_property &&
       field->kind != core::FieldKind::object && field->kind != core::FieldKind::curvature &&
+      field->kind != core::FieldKind::data_source &&
       editor_.tools.widget_mode() == core::CanvasWidgetMode::parameter_widgets;
   const bool gradient_geometry = editor_.session.selection().primary && (rasterize ||
       editor_.session.document().find_path(*editor_.session.selection().primary) ||

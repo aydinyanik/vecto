@@ -163,9 +163,15 @@ std::shared_ptr<const FieldHeatMap> sample_field_heat_map(
       identity_field_remap(input.sources.front().field.remap)) return curvature_heat_map(input);
   std::vector<PreparedField> fields;
   fields.reserve(input.sources.size());
+  // A Data Source Field varies per clone, not across the canvas: it shows as full strength (9.5).
+  bool full_strength = false;
   for (const auto& source : input.sources) {
     if (cancellation.stop_requested()) return {};
     if (source.growth.parameter) continue;
+    if (source.field.kind == FieldKind::data_source) {
+      full_strength = true;
+      continue;
+    }
     PreparedField prepared{&source.field, {}, source.world};
     prepared.world = source.world;
     if (source.parameters.sampler) prepared.parameters = *source.parameters.sampler;
@@ -185,6 +191,10 @@ std::shared_ptr<const FieldHeatMap> sample_field_heat_map(
   result->width = input.width;
   result->height = input.height;
   result->growth = growth_heat_map_stack(input);
+  if (full_strength) {
+    result->alpha.assign(static_cast<std::size_t>(input.width) * input.height, 255);
+    return result;
+  }
   if (fields.empty()) return result;
   result->alpha.resize(static_cast<std::size_t>(input.width) * input.height);
   for (std::uint32_t y = 0; y < input.height; ++y) {

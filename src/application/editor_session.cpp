@@ -1,3 +1,4 @@
+#include "vecto/core/data_source_commands.hpp"
 #include "vecto/core/interaction_trace.hpp"
 #include "vecto/application/histogram.hpp"
 #include "vecto/core/spline_3d.hpp"
@@ -362,14 +363,21 @@ Document EditorCore::document_for_save() const {
 ProjectSaveSnapshot SessionCommands::prepare_save() const {
   auto view = editor_.session_.view_settings;
   view.transparency_background = transparency_background();
-  return {editor_.document_for_save(), editor_.session_.document, std::move(view),
-          editor_.session_.document_session_generation};
+  ProjectSaveSnapshot snapshot{editor_.document_for_save(), editor_.session_.document, std::move(view),
+                               editor_.session_.document_session_generation};
+  // Data Sources store what was last shown (data-sources.md 3.3): the runtime bytes.
+  editor_.session_.data_tables.adopt_into(snapshot.document);
+  editor_.session_.data_tables.adopt_into(snapshot.authored);
+  return snapshot;
 }
 ActionResult SessionCommands::finish_save(const std::filesystem::path& path, const ProjectSaveSnapshot& snapshot) {
   if (snapshot.generation != editor_.session_.document_session_generation ||
       snapshot.authored.id() != editor_.session_.document.id())
     return failure("Project changed while saving; the snapshot was saved but the active project was not marked saved");
   editor_.session_.saved_document = snapshot.authored;
+  // The saved bytes handles become the document's too, so it stays unmodified (3.3).
+  for (const auto& source : snapshot.authored.data.sources())
+    editor_.session_.document.data.adopt_bytes(source.id, source.data);
   if (snapshot.view.transparency_background == transparency_background())
     editor_.session_.view_settings.transparency_background = snapshot.view.transparency_background;
   editor_.session_.saved_view_settings = snapshot.view;
@@ -497,12 +505,19 @@ void EditorCore::evaluate() {
   const bool uncached = &evaluated != &session_.document;
   const auto current_frame = static_cast<double>(timeline_.current_frame);
   const auto artboard = session_.active_artboard_id;
+  // Data Sources (data-sources.md 3.2): the store follows document edits (new, removed and
+  // re-optioned sources); each evaluation pins the current tables.
+  (void)session_.data_tables.sync(session_.document);
+  data_sources.attach_image_decoder();
+  session_.data_tables.sync_images(session_.document);
+  auto tables = session_.data_tables.snapshot();
   if (evaluation_.asynchronous() && evaluation_.continuous()) {
     // Continuous input never waits. The job evaluates its own copy (copies share intent storage);
     // the UI adopts the published frame on its thread (adopt_published_frame).
     core::interaction_trace("EVALUATE", "mode=post frame=%.2f uncached=%d", current_frame, int(uncached));
-    evaluation_.post([document = evaluated, uncached, current_frame, artboard](RectangleEvaluator& evaluator) {
+    evaluation_.post([document = evaluated, uncached, current_frame, artboard, tables](RectangleEvaluator& evaluator) {
       const double begin = core::interaction_trace_now();
+      evaluator.set_data_tables(tables, document);
       auto warning = evaluate_editor_frame(evaluator, document, uncached, current_frame, artboard);
       core::interaction_trace("EVALUATED", "mode=post quality=%d ms=%.1f", int(evaluator.quality()),
           core::interaction_trace_now() - begin);
@@ -512,6 +527,7 @@ void EditorCore::evaluate() {
   }
   const double trace_begin = core::interaction_trace_now();
   evaluation_.run([&](RectangleEvaluator& evaluator) {
+    evaluator.set_data_tables(tables, evaluated);
     auto warning = evaluate_editor_frame(evaluator, evaluated, uncached, current_frame, artboard);
     core::interaction_trace("EVALUATED", "mode=run quality=%d ms=%.1f", int(evaluator.quality()),
         core::interaction_trace_now() - trace_begin);

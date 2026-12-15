@@ -55,7 +55,7 @@ void RectangleEvaluator::prepare_frame_scope(const Document& document) {
       if (const auto* board = document.owning_artboard(request.material))
         frame_scope_boards_.merge(artboard_dependencies(document, board->id, false));
   if (!switched) return;
-  animation_document_.reset(); animation_samples_.clear(); subtree_cache_.clear(); instance_overlays_.clear();
+  animation_document_.reset(); animation_samples_.clear(); subtree_cache_.clear(); clone_member_cache_.clear(); instance_overlays_.clear();
   structural_revision_ = 0;
   graph_cache_ = {}; graph_evaluation_ = {}; physics_definitions_.reset(); physics_simulation_.reset();
 }
@@ -124,7 +124,7 @@ EvaluationResult RectangleEvaluator::evaluate_workspace_frame(const Document& do
       if (!preview.scene) preview.frame = document.timeline(id).playback_start;
       auto lane = composition_evaluation_lane("workspace/" + id.text(), view_scale_);
       lane->workspace_borrowed_ = true; lane->output_artboard_ = id;
-      if (preview.pending) { lane->subtree_cache_.clear(); lane->instance_overlays_.clear(); lane->structural_revision_ = 0; }
+      if (preview.pending) { lane->subtree_cache_.clear(); lane->clone_member_cache_.clear(); lane->instance_overlays_.clear(); lane->structural_revision_ = 0; }
       auto evaluated = lane->evaluate_frame(document, preview.frame, id);
       preview.pending = lane->physics_pending_ || lane->optical_flow_pending_.value || pending_media(*evaluated.scene) || (evaluated.warning && evaluated.warning->stale_cache);
       if (evaluated.scene->artboards.empty() && lane->frame_document()) evaluated = lane->evaluate(*lane->frame_document(), id);

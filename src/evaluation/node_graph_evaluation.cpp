@@ -150,7 +150,7 @@ GraphEvaluation evaluate_node_graphs(const Document& document, double frame, con
                                      const std::function<bool(const Uuid&)>& include_owner,
                                       const ImagePixelResolver& images, const SoundAudioResolver& audio,
                                       std::int64_t preview_iteration, std::stop_token cancellation,
-                                      const EvalContext* outer) {
+                                      const EvalContext* outer, const DataTableSnapshot* data_tables) {
   GraphEvaluation result;
   const auto started = std::chrono::steady_clock::now();
   GraphEvaluationCache temporary;
@@ -172,6 +172,7 @@ GraphEvaluation evaluate_node_graphs(const Document& document, double frame, con
     GraphPass pass(document, frame, authored, cache, inspected, geometry_context, include_owner, images, audio, preview_iteration,
                    std::move(cancellation), outer, result);
     pass.retained = retained != nullptr;
+    pass.data_tables = data_tables ? data_tables : outer ? outer->data_tables : nullptr;
     graph_engine::compile_graph_pass(pass);
     pass.memo.reset(pass.index.slot_socket.size());
     result.order.reserve(std::min(pass.contexts.size() + pass.writers.size(), GraphEvaluationCache::limit));

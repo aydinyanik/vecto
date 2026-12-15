@@ -38,6 +38,11 @@ std::optional<AnimationValue> graph_property_base(const Document& doc, const Uui
     if (const auto* text = doc.find_text(owner)) return text->content;
     return {};
   }
+  if (id == kImageSource) {
+    const auto* image = doc.raster.find_image(owner);
+    if (!image || !image_source_target(*image)) return {};
+    return image->data_file.empty() ? image->locator : image->data_file;
+  }
   return animation_base_value(doc, graph_property_owner(doc, owner, id), id);
 }
 void apply_graph_writes(Document& doc, const std::vector<AnimationSample>& writes,
@@ -50,6 +55,10 @@ void apply_graph_writes(Document& doc, const std::vector<AnimationSample>& write
         auto replacement = *text;
         if (replace_text_range(replacement, 0, replacement.content.size(), *value)) *text = std::move(replacement);
       }
+  // A file named by a Data Source shows on the evaluation copy only (data-sources.md 6.4).
+  for (const auto& write : writes) if (write.property == kImageSource)
+    if (const auto* value = std::get_if<std::string>(&write.value))
+      if (auto* image = doc.mutable_find<ImageIntent>(write.owner); image && image->data_file != *value) image->data_file = *value;
   apply_animation_samples(doc, writes, revision, changed_owners);
 }
 std::string graph_canonical_property(const Document& doc, const Uuid& owner, std::string_view property) {

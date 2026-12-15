@@ -21,6 +21,8 @@ FieldSelectionRequest capture_field_selection(const core::EditorServices& editor
   if (!intent) throw std::runtime_error("Selection from Field: choose a Field");
   if (intent->kind == core::FieldKind::growth)
     throw std::runtime_error("Selection from Field: a Growth Field solves only on the GPU and cannot become a selection");
+  if (intent->kind == core::FieldKind::data_source)
+    throw std::runtime_error("Selection from Field: a Data Source Field varies per clone, not across the canvas");
   const auto to_world = editor.paint_layers.paint_pixels_to_world(layer);
   if (!to_world) throw std::runtime_error("Selection from Field: the Paint Layer is unavailable");
   FieldSelectionRequest request;

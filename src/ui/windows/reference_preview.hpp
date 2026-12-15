@@ -2,6 +2,7 @@
 #include "reference_preview_data.hpp"
 #include "audio/sound_audio_output.hpp"
 #include <QtCore/QElapsedTimer>
+#include <QtCore/QPointer>
 #include <QtCore/QThreadPool>
 #include <QtCore/QTimer>
 #include <QtWidgets/QWidget>
@@ -20,6 +21,9 @@ class ReferencePreview final : public QWidget {
   void open(ReferencePreviewInput, QPoint anchor);
   using Loader = std::function<ReferencePreviewData(std::stop_token)>;
   void open(Loader, const QString& name, QPoint anchor, bool audio_only = false);
+  // Shows `content` (a Data Source's options and table) instead of a media preview. The popup
+  // keeps the widget until another one replaces it.
+  void openWidget(QWidget* content, const QString& name, QPoint anchor, QSize size);
   [[nodiscard]] double position() const;
   [[nodiscard]] bool playing() const { return playing_; }
  protected:
@@ -33,9 +37,11 @@ class ReferencePreview final : public QWidget {
   void set_playing(bool);
   void sync_audio();
   void cancel();
+  void place(QPoint anchor);
   ReferencePreviewCanvas* canvas_{};
   SoundAudioPlot* waveform_{};
   QWidget* transport_{};
+  QPointer<QWidget> content_;
   QToolButton *close_{}, *play_{}, *mute_{};
   QSlider* scrub_{};
   QLabel *time_{}, *status_{};

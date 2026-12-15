@@ -73,6 +73,12 @@ class ImageLinkJob final {
   [[nodiscard]] static std::shared_ptr<const core::ImagePixels> convert_srgb8(
       std::span<const std::uint8_t> rgba, std::uint32_t width, std::uint32_t height, std::size_t stride, bool alpha,
       std::stop_token stop);
+  // Pixels of one still file, or of its bytes, as a placed image shows them. Worker only;
+  // throws on unreadable or oversized images and on cancellation.
+  [[nodiscard]] static std::shared_ptr<const core::ImagePixels> decode_still(const std::filesystem::path& path,
+                                                                             std::stop_token stop);
+  [[nodiscard]] static std::shared_ptr<const core::ImagePixels> decode_still(std::span<const std::uint8_t> bytes,
+                                                                             const std::string& name, std::stop_token stop);
   void start_audio(core::ImageIntent);
   void cancel() { worker_.request_stop(); }
   std::optional<ImageJobResult> take();

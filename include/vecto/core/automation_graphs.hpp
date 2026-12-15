@@ -8,6 +8,7 @@
 #include "vecto/core/node_graph.hpp"
 #include "vecto/core/node_graph_arrange.hpp"
 #include "vecto/core/property_link.hpp"
+#include "vecto/core/data_link.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -86,7 +87,7 @@ enum class GraphEditKind {
   add_material_channel, move_image_output, delete_nodes, duplicate_nodes, make_nodes_unique, arrange_nodes, group_nodes, ungroup_nodes, add_group,
   expose_input, expose_output, add_list_item, remove_list_item, move_list_item, set_gradient, set_texture_source,
   calculate_texture_frames, reload_texture, connect, disconnect, set_values, link, link_source, link_source_property, link_mode,
-  link_reset, unlink, link_reverse
+  link_reset, unlink, link_reverse, link_data
 };
 struct GraphAddressSpec final {
   std::string target, property;
@@ -115,6 +116,12 @@ struct GraphEditRequest final {
   std::optional<std::size_t> index;          // move_graph; expose_input: port
   std::optional<AnimationValue> value;       // set_values; set_settings_on_card: a Boolean
   PropertyLinkMode mode{PropertyLinkMode::replace};
+  // link_data (data-sources.md 8): the Data Table settings of the new links on `addresses`;
+  // `data_rows_per_object` gives each object the next row in Object Manager order.
+  DataLinkSettings data_link;
+  bool data_rows_per_object{};
+  // Fixed Row off (data-sources.md 9.8): each clone reads its row through a Data Source Field.
+  bool data_rows_per_clone{};
   bool flag{};                               // apply_preset: component_only; transfer: copy; duplicate: instance
   std::optional<std::string> interpretation;  // set_image_output: "color", "data" or "data_rgb"
   std::optional<bool> main;                   // set_image_output: true makes it the graph's Main output

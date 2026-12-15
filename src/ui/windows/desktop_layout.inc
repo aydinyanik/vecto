@@ -3,11 +3,9 @@ void VectoWindow::apply_layout() {
     const QSignalBlocker blocker(application_menus_->animation_mode_action());
     application_menus_->animation_mode_action()->setChecked(workspace_.animation_mode);
   }
-  const auto screen_size = screen() ? screen()->geometry().size() : QSize{};
-  const bool ultrawide = screen_size.height() > 0 &&
-      static_cast<double>(screen_size.width()) / screen_size.height() >= 21.0 / 9.0;
+  // On by default; an explicit View menu choice is remembered.
   const bool full_height = QSettings().value(
-      QStringLiteral("view/fullHeightRightPanel"), ultrawide).toBool();
+      QStringLiteral("view/fullHeightRightPanel"), true).toBool();
   if (auto* action = application_menus_->full_height_action()) {  // no whole-window search per refresh
     const QSignalBlocker blocker(action);
     action->setChecked(full_height);

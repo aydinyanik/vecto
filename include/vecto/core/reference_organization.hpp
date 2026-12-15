@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace vecto::core {
-enum class ReferenceKind { alembic, image, sequence, video, audio, font, gltf };
+enum class ReferenceKind { alembic, image, sequence, video, audio, font, gltf, data };
 struct ReferenceUse final {
   Uuid owner;
   ReferenceKind kind{};

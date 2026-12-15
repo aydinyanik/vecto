@@ -280,6 +280,25 @@ class Graphs:
         """Link Property: a link graph per address with no source yet; returns the link graph IDs."""
         return self._edit("link", {"addresses": _addresses(addresses)}, expected, options)
 
+    def link_data(self, addresses, source: str, *, column: str | None = None, column_position: int | None = None,
+                  row_by: str = "index", row: float = 0, key_column: str | None = None, key: str | None = None,
+                  path: str | None = None, interpolate: bool = False, factorize: bool = False, remap: bool = False, rows: str = "same",
+                  expected: dict | None = None, **options):
+        """Link to Data Source (DATA-001): a data link graph per address reading one cell of ``source``.
+
+        ``row_by`` is ``index`` (``row``, 0 = the first data row) or ``key`` (the row whose ``key_column`` is
+        ``key``) or, for JSON sources, ``path`` (the single value at ``path``, such as ``match.home.score``; no column). ``rows="one_per_object"`` gives each object the next row in Object Manager order.
+        ``rows="per_clone"`` (Fixed Row off, DATA-002b) adds a Data Source Field instead: each clone reads its own
+        row from ``row`` on, through the target's own Fields list (Text Content and an image's
+        ``image.source`` read text) or, for a clone's
+        position, rotation, scale or opacity, a Plain Effector on the nearest Cloner. Remap adds a Curve Map
+        (Number targets). One undo step."""
+        data = {"source": source, "column": column, "column_position": column_position, "row_by": row_by,
+                "row": row, "key_column": key_column, "key": key, "path": path, "interpolate": interpolate,
+                "factorize": factorize, "remap": remap, "rows": rows}
+        data = {name: value for name, value in data.items() if value is not None}
+        return self._edit("link_data", {"addresses": _addresses(addresses), "data": data}, expected, options)
+
     def _links(self, kind, links, params, expected, options):
         links = [links] if isinstance(links, dict) else list(links)
         params.update(graphs=[_ref(g) for g in links])

@@ -5,6 +5,7 @@
 #include "vecto/core/image_limits.hpp"
 #include "vecto/core/document_intents.hpp"
 #include "project_storage.hpp"
+#include "project_thumbnail.hpp"
 #include "project_paint.hpp"
 #include <algorithm>
 #include <fstream>
@@ -71,7 +72,7 @@ std::string parse_manifest(std::string_view text, std::vector<Resource>& resourc
 }
 }
 ActionResult DocumentCodec::write_atomic(const std::filesystem::path& path, const Document& document,
-    const DocumentViewSettings& view_settings, ProjectStorage storage) {
+    const DocumentViewSettings& view_settings, ProjectStorage storage, std::string_view thumbnail) {
   try {
     require(document.finite(), "Document intent is not finite");
     require(!view_settings.transparency_background ||
@@ -79,6 +80,12 @@ ActionResult DocumentCodec::write_atomic(const std::filesystem::path& path, cons
     auto portable = document;
     map_locators(portable.images_, portable.groups_, portable.effectors_, portable.fields_, portable.texts_,
       [&](std::string& locator, bool relative) { if (!locator.empty()) locator = stored_reference_path(locator, relative, path); });
+    // Data Sources (data-sources.md 3.1): the file location and Files folder use the reference path contract.
+    for (auto& source : portable.data_sources_) {
+      if (!source.locator.empty()) source.locator = stored_reference_path(source.locator, source.relative_path, path);
+      if (!source.files_folder.empty())
+        source.files_folder = stored_reference_path(source.files_folder, source.files_folder_relative, path);
+    }
     portable.custom_properties.rewrite_preset_fallbacks([&](Document& fallback) {
       map_locators(fallback.images_, fallback.groups_, fallback.effectors_, fallback.fields_, fallback.texts_,
           [&](std::string& locator, bool relative) { if (!locator.empty()) locator = stored_reference_path(locator, relative, path); });
@@ -100,6 +107,10 @@ ActionResult DocumentCodec::write_atomic(const std::filesystem::path& path, cons
       files.try_emplace(resource_name(resource),std::move(data));resources.push_back(std::move(resource));
     }
     files.emplace("Project.vecto", manifest(encode(portable, view_settings), resources));
+    if (!thumbnail.empty()) {
+      require(thumbnail.size() <= max_thumbnail_bytes, "Project thumbnail is too large");
+      files.emplace(std::string(thumbnail_name), std::string(thumbnail));
+    }
     const bool folder = storage == ProjectStorage::folder ||
       (storage == ProjectStorage::preserve && folder_manifest(path));
     if (folder) {
@@ -115,6 +126,9 @@ ActionResult DocumentCodec::write_atomic(const std::filesystem::path& path, cons
         }
         write_durable(target, [&](std::ostream& out) { out << files.at(resource_name(resource)); });
       }
+      // The thumbnail is a replaceable preview, not a referenced resource.
+      if (!thumbnail.empty())
+        write_durable(path.parent_path() / thumbnail_name, [&](std::ostream& out) { out << thumbnail; });
       // Commit only after all referenced immutable files are durable. Keep unreferenced
       // generations conservatively: copied manifests may still reference them. Backups
       // are independent ZIPs, never shared references into this directory.
@@ -138,7 +152,15 @@ ActionResult DocumentCodec::read(const std::filesystem::path& path, Document& ou
     else {
       std::ifstream in(path, std::ios::binary);
       require(bool(in), "Cannot open project");
-      require(in.peek() == 'P', "Unsupported project format. Legacy JSON .vecto documents are not supported.");
+      // An empty file is usually one still downloading or syncing, not an old format.
+      const auto first = in.peek();
+      require(first != std::char_traits<char>::eof(),
+              "The project file is empty. It may still be downloading or syncing; "
+              "try again when it has finished.");
+      require(first != '{', "Unsupported project format. Legacy JSON .vecto documents are not supported.");
+      require(first == 'P',
+              "This file is not a Vecto project, or it is incomplete or damaged. "
+              "If it was downloaded or shared, get a fresh copy.");
       files = read_zip(in);
     }
     std::vector<Resource> resources;
@@ -195,6 +217,10 @@ ActionResult DocumentCodec::read(const std::filesystem::path& path, Document& ou
     require(staged.finite(), "Invalid project intent");
     map_locators(staged.images_, staged.groups_, staged.effectors_, staged.fields_, staged.texts_,
       [&](std::string& locator, bool) { if (!locator.empty()) locator = resolve_reference_path(locator, path); });
+    for (auto& source : staged.data_sources_) {
+      if (!source.locator.empty()) source.locator = resolve_reference_path(source.locator, path);
+      if (!source.files_folder.empty()) source.files_folder = resolve_reference_path(source.files_folder, path);
+    }
     staged.custom_properties.rewrite_preset_fallbacks([&](Document& fallback) {
       map_locators(fallback.images_, fallback.groups_, fallback.effectors_, fallback.fields_, fallback.texts_,
           [&](std::string& locator, bool) { if (!locator.empty()) locator = resolve_reference_path(locator, path); });

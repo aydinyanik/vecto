@@ -1,14 +1,19 @@
 #include "effector_assignment_controls.hpp"
 #include "attribute_help.hpp"
+#include "attribute_tooltips.hpp"
 #include "grouped_combo_box.hpp"
 #include "../../evaluation/clone_space_sources.hpp"
 #include "../../evaluation/particles_3d_fields.hpp"
 #include "hierarchy_audio_fx.hpp"
 #include "vecto/core/image_commands.hpp"
 #include "vecto/core/field_commands.hpp"
+#include "vecto/core/property_commands.hpp"
 #include "vecto/core/image_field_source.hpp"
 #include "vecto/core/field_point_modes.hpp"
 #include <QtWidgets/QTabWidget>
+
+#include <array>
+#include <span>
 
 namespace vecto::ui::windows {
 
@@ -79,6 +84,58 @@ bool reveal_field_layer(QWidget* from, const core::Uuid& owner, const core::Uuid
     }
   }
   return false;
+}
+
+// A Text Fields list prints a numeric Text Content with Decimals and Decimal sign (data-sources.md
+// 9.5). Both are Text settings that step when keyed; every selected Text is edited.
+void AssignmentControls::build_text_number_settings(QVBoxLayout& layout) {
+  const auto add = [&](std::string_view property, const QString& caption, std::span<const std::string_view> names,
+                       std::span<const std::string_view> labels) {
+    auto* combo = new QComboBox;
+    combo->setObjectName(QString::fromUtf8(property.data(), qsizetype(property.size())));
+    combo->setAccessibleName(caption);
+    for (std::size_t i = 0; i < names.size(); ++i)
+      combo->addItem(QString::fromUtf8(labels[i].data(), qsizetype(labels[i].size())),
+                     QString::fromUtf8(names[i].data(), qsizetype(names[i].size())));
+    const auto id = std::string(property);
+    bind_attribute_help(combo, QString::fromStdString(id));
+    auto* key = authored_property_key(editor_, id, [this] { refresh(); committed_(); }, failed_, combo, combo);
+    if (key) {
+      key->hide();
+      value_refreshers_.push_back([key] { key->refresh(); });
+    }
+    bind_combo_default(combo, 0);
+    const auto refresh_value = [this, combo, id] {
+      std::optional<std::string> common;
+      bool mixed{};
+      const auto& document = editor_.session.displayed_document();
+      for (const auto& owner : field_owners()) {
+        if (!document.find_text(owner)) continue;
+        const auto value = core::animation_base_value(document, owner, id);
+        const auto* text = value ? std::get_if<std::string>(&*value) : nullptr;
+        if (!text) continue;
+        if (common && *common != *text) mixed = true;
+        common = *text;
+      }
+      const QSignalBlocker blocker(*combo);
+      set_combo_mixed(*combo, mixed || !common, common ? combo->findData(QString::fromStdString(*common)) : -1,
+                      QStringLiteral("Mixed"));
+    };
+    refresh_value();
+    value_refreshers_.push_back(refresh_value);
+    connect(combo, &QComboBox::activated, combo, [this, combo, id, caption](int index) {
+      if (index < 0) return;
+      const auto result = editor_.properties.set_properties({{id, combo->itemData(index).toString().toStdString()}},
+                                                            caption.toStdString());
+      if (!result.ok) failed_(QString::fromStdString(result.message));
+      else { refresh(); committed_(); }
+    });
+    labeled_layer_row(layout, caption, combo);
+  };
+  add(core::kTextFieldDecimals, QStringLiteral("Decimals"), core::kTextFieldDecimalsNames, core::kTextFieldDecimalsLabels);
+  static constexpr std::array<std::string_view, 2> sign_names{"point", "comma"};
+  static constexpr std::array<std::string_view, 2> sign_labels{"Point (1.5)", "Comma (1,5)"};
+  add(core::kTextFieldDecimalSign, QStringLiteral("Decimal Sign"), sign_names, sign_labels);
 }
 
 void AssignmentControls::build_fields(QVBoxLayout& layout, const core::Uuid& owner) {
@@ -156,10 +213,27 @@ void AssignmentControls::build_fields(QVBoxLayout& layout, const core::Uuid& own
   auto* add = new MenuButton; add->setText(QStringLiteral("Add Layer")); add->setObjectName(QStringLiteral("AddFieldLayer"));
   bind_attribute_help(add, "layer.add");
   auto* add_menu = new QMenu(add); add->setMenu(add_menu);
+  std::vector<QAction*> processors;
   for (auto kind : {core::FieldLayerKind::group, core::FieldLayerKind::remap, core::FieldLayerKind::rescale,
                    core::FieldLayerKind::math, core::FieldLayerKind::clamp, core::FieldLayerKind::invert, core::FieldLayerKind::echo}) {
     auto* action = add_menu->addAction(layer_kind_label(kind));
     connect(action, &QAction::triggered, add, [this, kind] { add_field_layer(kind); });
+    processors.push_back(action);
+  }
+  // A layer that replaces a Text's content or an Image Source takes no processors (data-sources.md 9.5): they change
+  // numbers only. Each disabled entry says why.
+  if (editor_.session.document().find_text(owner) || editor_.session.document().raster.find_image(owner)) {
+    add_menu->setToolTipsVisible(true);
+    connect(add_menu, &QMenu::aboutToShow, add_menu, [this, owner, processors] {
+      const auto& document = editor_.session.displayed_document();
+      const auto* layers = core::field_layers(document, owner);
+      const auto* selected = layers && selected_layer_ ? core::find_field_layer(*layers, *selected_layer_) : nullptr;
+      const bool text = selected && core::text_valued_layer(document, *selected);
+      for (auto* action : processors) {
+        action->setEnabled(!text);
+        action->setToolTip(text ? attribute_tooltip(QStringLiteral("layer.text_value_processors")) : QString{});
+      }
+    });
   }
   add_row->addWidget(existing, 1); add_row->addWidget(add); layout.addLayout(add_row);
   auto* tree = new FieldLayerTree; tree->setObjectName(QStringLiteral("FieldLayerList"));
@@ -244,6 +318,7 @@ void AssignmentControls::build_fields(QVBoxLayout& layout, const core::Uuid& own
     apply_field_tree(tree);
   });
   layout.addWidget(tree);
+  if (editor_.session.document().find_text(owner)) build_text_number_settings(layout);
   auto* details = new QWidget; auto* details_layout = new QVBoxLayout(details); details_layout->setContentsMargins(0,0,0,0);
   layout.addWidget(details);
   const auto list_refreshers = value_refreshers_.size();
@@ -398,8 +473,17 @@ void AssignmentControls::build_layer_properties(QVBoxLayout& layout, const core:
       });
       labeled_layer_row(*form, QStringLiteral("Probe"), probe);
     }
-    // Shown regardless of the current hierarchy: outside a Cloner it acts as Same for All.
-    if (core::clone_space_owner(editor_.session.document(), owner)) {
+    // Shown regardless of the current hierarchy: outside a Cloner it acts as Same for All. On an
+    // Effector it matters only for a Data Source Field's rows: Individual (All Cloners) numbers
+    // the clones of nested Cloners consecutively (data-sources.md 9.2).
+    const auto data_rows_layer = [&] {
+      const auto& document = editor_.session.document();
+      const auto* layers = document.find_effector(owner) ? core::field_layers(document, owner) : nullptr;
+      if (!layers || index >= layers->size() || (*layers)[index].kind != core::FieldLayerKind::source) return false;
+      const auto* field = document.find_field((*layers)[index].field_id);
+      return field && field->kind == core::FieldKind::data_source;
+    };
+    if (core::clone_space_owner(editor_.session.document(), owner) || data_rows_layer()) {
       auto* space = new QComboBox; space->setObjectName(QStringLiteral("FieldLayerCloneSpace"));
       space->setAccessibleName(QStringLiteral("Clones"));
       space->addItems({QStringLiteral("Same for All"), QStringLiteral("Individual"), QStringLiteral("Individual (All Cloners)")});

@@ -102,11 +102,22 @@ static std::vector<ModifierTargetOption> component_field_target_options(
     return targets;
   };
   if (const auto* primitive = document.find_primitive(owner)) return shape_targets(primitive_field_targets(*primitive));
+  // Text Content, size, tracking and colors (data-sources.md 9.5, 9.6).
+  if (document.find_text(owner)) {
+    std::vector<ModifierTargetOption> targets;
+    for (const auto& target : kTextFieldTargets)
+      targets.push_back({std::string(target.property), QString::fromUtf8(target.label.data(), qsizetype(target.label.size())),
+                         {target.type == TextFieldTargetType::color ? QStringLiteral("Appearance") : QStringLiteral("Text")}});
+    return targets;
+  }
   // A graph Primitive, Bend or Modifier node's Field-aware settings (graph_node_fields.hpp, MAT-012).
   if (const auto* node = graph_field_node(document, owner)) return shape_targets(graph_node_field_targets(*node));
   // Gaussian Splat (gaussian-splats.md 8): sampled per splat centre on the GPU.
   if (const auto* image = document.raster.find_image(owner); image && image->splat)
     return {option("splat.opacity", "Opacity"), option("splat.size", "Splat Size"), option("splat.offset", "Offset")};
+  // Image Source reads file names from a Data Source (data-sources.md 6.4).
+  if (const auto* image = document.raster.find_image(owner); image && image_source_target(*image))
+    return {option(std::string(kImageSource), "Image Source")};
   if (document.physics.find_physics_force(owner)) return {option("physics.force.influence", "Force influence")};
   if (const auto* group = document.find_group(owner); group && group->particles_3d)
     return {group->particles_3d->role == Particle3DRole::kill ? option("particles3d.kill_field", "Death rate")

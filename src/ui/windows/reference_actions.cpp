@@ -6,6 +6,8 @@
 #include "vecto/core/editor_services.hpp"
 #include "vecto/core/session_commands.hpp"
 #include "vecto/core/reference_commands.hpp"
+#include "vecto/core/data_source_commands.hpp"
+#include "data_source_watcher.hpp"
 #include "reference_tree.hpp"
 #include "file_browser_dialog.hpp"
 #include "font_family_popup.hpp"
@@ -35,6 +37,7 @@ void ReferencesPanel::menu(const QPoint& point) {
   auto add = [&](const QString& name, bool enabled, std::function<void()> command) {
     auto* action = menu.addAction(name); action->setEnabled(enabled && ready);
     connect(action, &QAction::triggered, this, [this, command = std::move(command)] { ui::run_field_menu_command(this, this, command); });
+    return action;
   };
   add("Relink…", !uses.empty(), [this] { browse(); });
   if(uses.size()==1)if(const auto* image=editor_.session.document().raster.find_image(uses.front().owner);image && image->gltf) {
@@ -45,7 +48,15 @@ void ReferencesPanel::menu(const QPoint& point) {
     menu.actions().back()->setToolTip(attribute_tooltip("surface_material.restore_imported"));
     menu.setToolTipsVisible(true);
   }
-  add("Reload selected", files, [this] { reload(false); });
+  // Data Sources reload from their file or their address (URL sources have no file).
+  add("Reload selected", files || !selected_data_sources().empty(), [this] { reload(false); });
+  data_menu(menu, [&](const QString& name, const char* help, bool enabled, std::function<void()> command) {
+    auto* action = add(name, enabled, std::move(command));
+    action->setObjectName(QString::fromUtf8(help));
+    action->setToolTip(attribute_action_tooltip(QString::fromUtf8(help)));
+    menu.setToolTipsVisible(true);
+    return action;
+  });
   add("Reload changed sources", !rows_.empty(), [this] { reload(true); });
   menu.addSeparator();
   add("Make relative", files, [this] { path_mode(true); });
@@ -65,9 +76,11 @@ void ReferencesPanel::menu(const QPoint& point) {
 }
 void ReferencesPanel::prepare(std::vector<core::ReferencePathEdit> edits, QString label) {
   if (edits.empty()) { message("Select source rows or individual usage rows first."); return; }
+  if (!prepare_data(edits, label) || edits.empty()) return;
   start(Task::relink, [document = editor_.session.document(), edits = std::move(edits)](auto stop) { return prepare_references(document, edits, true, stop); }, std::move(label));
 }
 void ReferencesPanel::relink_uses(std::vector<core::ReferenceUse> uses, const QString& path) {
+  if (relink_data_url(uses, path)) return;
   QString error; bool relative{};
   const auto locator = ReferencePathField::resolve(path, editor_.references.document_path(), error, relative);
   if (locator.empty()) { path_->error(error); message(error); return; }
@@ -92,16 +105,24 @@ void ReferencesPanel::browse() {
 }
 void ReferencesPanel::reload(bool changed_only) {
   std::vector<core::ReferencePathEdit> edits;
+  // Data Sources reload on the watcher's worker (7): not undo steps.
+  std::vector<core::Uuid> data;
   if (changed_only) {
     for (const auto& row : rows_) {
       const auto found = health_.find(row.key);
-      if (found != health_.end() && found->second.state == ReferenceState::changed)
-        for (const auto& use : row.uses) edits.push_back(core::reference_path_edit(editor_.session.document(), use));
+      if (found == health_.end() || found->second.state != ReferenceState::changed) continue;
+      for (const auto& use : row.uses) {
+        if (use.kind == core::ReferenceKind::data) data.push_back(use.owner);
+        else edits.push_back(core::reference_path_edit(editor_.session.document(), use));
+      }
     }
   } else for (const auto& use : selected_uses()) {
+    if (use.kind == core::ReferenceKind::data) { data.push_back(use.owner); continue; }
     auto path = core::reference_path_edit(editor_.session.document(), use);
     if (!path.locator.empty()) edits.push_back(std::move(path));
   }
+  if (!data.empty()) data_watcher_->reload(data);
+  if (edits.empty() && !data.empty()) { message("Reloading data…"); return; }
   if (edits.empty()) { message(changed_only ? "No changed sources to reload." : "Select a file-backed source to reload."); return; }
   prepare(std::move(edits), changed_only ? "Reload changed references" : "Reload references");
 }
@@ -202,7 +223,10 @@ void ReferencesPanel::collect() {
   const auto folder = run_file_browser(this, {.mode = FileBrowserMode::folder, .title = "Collect project assets into folder",
       .current_path = QString::fromStdString(core::reference_utf8_path(editor_.references.document_path().parent_path()))});
   if (folder.isEmpty()) return;
-  start(Task::collect, [document = editor_.session.document(), resources = fonts(), folder = core::reference_file_path(folder.toUtf8().toStdString())](auto stop) {
+  // Data Sources collect the data last loaded, which a save would store (3.3).
+  auto document = editor_.session.document();
+  editor_.data_sources.store().adopt_into(document);
+  start(Task::collect, [document = std::move(document), resources = fonts(), folder = core::reference_file_path(folder.toUtf8().toStdString())](auto stop) {
     return collect_references(document, folder, resources, stop);
   }, "Collect project assets");
 }
@@ -222,7 +246,11 @@ void ReferencesPanel::replace_font() {
 }
 void ReferencesPanel::show_users(bool reveal) {
   std::vector<core::Uuid> owners;
-  for (const auto& use : selected_uses()) if (std::ranges::find(owners, use.owner) == owners.end()) owners.push_back(use.owner);
+  for (const auto& use : selected_uses()) {
+    // A Data Source owns itself; its users are the objects reading it.
+    const auto users = use.kind == core::ReferenceKind::data ? editor_.data_sources.used_by(use.owner) : std::vector{use.owner};
+    for (const auto& owner : users) if (std::ranges::find(owners, owner) == owners.end()) owners.push_back(owner);
+  }
   if (owners.empty()) return;
   const auto result = editor_.session.set_selection(owners, owners.front());
   if (!result.ok) { message(QString::fromStdString(result.message)); return; }

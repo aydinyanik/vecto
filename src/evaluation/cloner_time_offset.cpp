@@ -171,7 +171,7 @@ TimeShiftedBuckets RectangleEvaluator::time_shifted_cloner_sources(const Documen
     shifted.quality_ = quality_;
     shifted.view_scale_ = view_scale_;
     shifted.image_pixels_ = image_pixels_;
-    shifted.sound_audio_ = sound_audio_;
+    shifted.sound_audio_ = sound_audio_; shifted.data_tables_ = data_tables_;
     shifted.image_trace_cache_ = image_trace_cache_;
     shifted.output_fonts_ = output_fonts_;
     shifted.font_environment_generation_ = font_environment_generation_;
@@ -183,6 +183,7 @@ TimeShiftedBuckets RectangleEvaluator::time_shifted_cloner_sources(const Documen
     shifted.graph_evaluation_ = std::move(graphs);
     // Each frame is a different sampled document: never reuse another frame's branches.
     shifted.subtree_cache_.clear();
+    shifted.clone_member_cache_.clear();
     shifted.structural_revision_ = 0;
     EvalContext context = eval_context();
     context.authored = &authored;

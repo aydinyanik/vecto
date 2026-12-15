@@ -79,6 +79,11 @@ ReferenceJobResult prepare_references(const core::Document& document, const std:
   for (const auto& request : requests) {
     if (stop.stop_requested()) throw std::runtime_error("Cancelled");
     const auto& use = request.use;
+    if (use.kind == core::ReferenceKind::data) {
+      // A Data Source relink edits its record; the panel applies it and reloads the data (7).
+      result.data_edits.push_back(request);
+      continue;
+    }
     if (const auto* source = document.raster.find_image(use.owner)) {
       auto next = *source; next.locator = request.locator; next.relative_path = request.relative_path;
       if (source->locator != request.locator) { next.video_source.reset(); next.recording_source.reset(); next.audio_source.reset(); next.gltf_source.reset(); }

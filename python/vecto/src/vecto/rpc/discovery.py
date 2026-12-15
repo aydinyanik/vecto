@@ -33,9 +33,44 @@ def _discovery_directories() -> list[Path]:
     return directories
 
 
-def _process_alive(pid: int) -> bool:
+def _windows_process_alive(pid: int, written: float | None) -> bool:
+    """True while ``pid`` runs and, when ``written`` (the record's write time, Unix seconds) is given, the
+    process started before the record was written: a later process reusing the PID is not the launch."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel32.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    process_query_limited_information = 0x1000
+    still_active = 259
+    error_access_denied = 5
+    handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
+    if not handle:
+        # Access denied means the process exists under another account; any other error means it is gone.
+        return ctypes.get_last_error() == error_access_denied
+    try:
+        code = wintypes.DWORD()
+        if kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) and code.value != still_active:
+            return False
+        if written is None:
+            return True
+        times = [wintypes.FILETIME() for _ in range(4)]
+        if not kernel32.GetProcessTimes(handle, *(ctypes.byref(t) for t in times)):
+            return True
+        ticks = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+        started = ticks / 10_000_000 - 11_644_473_600  # FILETIME (100 ns since 1601) to Unix seconds.
+        return started <= written + 1.0
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _process_alive(pid: int, written: float | None = None) -> bool:
     if os.name == "nt":
-        return True  # Windows has no cheap existence probe; the connect handshake decides there.
+        return _windows_process_alive(pid, written)
     try:
         os.kill(pid, 0)  # Signal 0 only tests that the process exists.
     except ProcessLookupError:
@@ -73,7 +108,7 @@ def _instances_in(directory: Path) -> list[Instance]:
                 data = json.loads(stream.read(4097))
             if data["instance"] != path.stem or data["protocol"] != 1:
                 continue
-            if not _process_alive(int(data["pid"])):
+            if not _process_alive(int(data["pid"]), info.st_mtime):
                 continue
             result.append(Instance(data["instance"], data["endpoint"], int(data["pid"]), 1, data["credential"]))
         except (OSError, ValueError, KeyError, TypeError):

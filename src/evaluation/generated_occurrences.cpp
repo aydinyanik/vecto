@@ -282,8 +282,10 @@ std::vector<DrawItem> evaluate_cloner(
       const auto centered = centering(current, state.source_index);
       const auto placed = centered ? compose(state.transform, *centered) : state.transform;
       const auto to_source = inverse(compose(cloner_matrix, compose(placed, cloner_inverse)));
-      auto items = to_source ? clone_sources->evaluate({eval.clone_space, cloner.id, *to_source}, state.source_index)
-                             : std::nullopt;
+      // The copy's distribution order (before Effectors) chooses its Data Source row (9.2).
+      const CloneSpaceChain link{eval.clone_space, cloner.id, to_source.value_or(AffineTransform{}),
+                                 state.occurrence_index, count};
+      auto items = to_source ? clone_sources->evaluate(link, state.source_index) : std::nullopt;
       if (!items) continue;
       std::erase_if(*items, [&](const DrawItem& item) { return item.instance_source_index != state.source_index; });
       clone_set_of[member] = static_cast<std::int32_t>(clone_items.size());

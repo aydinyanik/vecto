@@ -17,7 +17,7 @@
 
 namespace vecto::core {
 inline constexpr std::string_view kNodeGraphPrefix = "graph.";
-inline constexpr std::string_view kGraphTextContent = "text.content";
+inline constexpr std::string_view kGraphTextContent = kTextContent;
 inline constexpr std::size_t kGraphStringLimit = 65536;
 [[nodiscard]] std::string_view graph_noise_output_name(GraphNoiseOutput);
 [[nodiscard]] std::optional<GraphNoiseOutput> parse_graph_noise_output(std::string_view);
@@ -67,7 +67,7 @@ struct GraphNodeType final {
   std::size_t input_count;
   bool has_output;
 };
-inline constexpr std::array<GraphNodeType, 227> kGraphNodeTypes{{
+inline constexpr std::array<GraphNodeType, 229> kGraphNodeTypes{{
     {PropertyGraphNodeKind::create_points, "create_points", "Create Points", 0, true},
     {PropertyGraphNodeKind::append_points, "append_points", "Append Points", 0, true},
     {PropertyGraphNodeKind::points_to_curve, "points_to_curve", "Points to Curve", 0, true},
@@ -301,7 +301,10 @@ inline constexpr std::array<GraphNodeType, 227> kGraphNodeTypes{{
     {PropertyGraphNodeKind::shader_ray_switch, "shader_ray_switch", "Ray Switch", 0, true},
     {PropertyGraphNodeKind::shader_particle_info, "shader_particle_info", "Particle Info", 0, true},
     {PropertyGraphNodeKind::shader_clone_info, "shader_clone_info", "Clone Info", 0, true},
-    {PropertyGraphNodeKind::shader_wireframe, "shader_wireframe", "Wireframe", 0, true}}};
+    {PropertyGraphNodeKind::shader_wireframe, "shader_wireframe", "Wireframe", 0, true},
+    // Data Sources (data-sources.md 8.4): socket-control value nodes, family Data.
+    {PropertyGraphNodeKind::data_table, "data_table", "Data Table", 0, true},
+    {PropertyGraphNodeKind::text_to_choice, "text_to_choice", "Text to Choice", 0, true}}};
 // The most image inputs an FX Graph node stores: a filter's image, up to four side inputs
 // (fx_graph_side_inputs) and its Mask input. A filter's or Merge's parameter sockets
 // (input_properties, docs/features/fx-graph.md section 15) start at this port.
@@ -412,10 +415,17 @@ inline constexpr std::size_t kFxGraphMaxInputs = 6;
     default: return graph_node_type(kind)->label;
   }
 }
+// The Data family (data-sources.md 8.4): value nodes with typed socket controls, evaluated
+// like the modeling nodes but reading a Data Source through the pass.
+[[nodiscard]] constexpr bool graph_is_data(PropertyGraphNodeKind kind) noexcept {
+  return kind == PropertyGraphNodeKind::data_table || kind == PropertyGraphNodeKind::text_to_choice;
+}
 [[nodiscard]] constexpr bool graph_is_modeling(PropertyGraphNodeKind kind) noexcept {
-  return kind >= PropertyGraphNodeKind::create_points && kind <= PropertyGraphNodeKind::realize_instances;
+  return (kind >= PropertyGraphNodeKind::create_points && kind <= PropertyGraphNodeKind::realize_instances) ||
+      graph_is_data(kind);
 }
 [[nodiscard]] constexpr std::string_view graph_node_category(PropertyGraphNodeKind kind) noexcept {
+  if (graph_is_data(kind)) return "Data";
   if (graph_is_modeling(kind)) return "Geometry";
   using K = PropertyGraphNodeKind;
   switch (graph_node_family(kind)) {
@@ -967,6 +977,7 @@ struct GraphViewportPreview final {
   GraphEvaluationCache cache;
 };
 struct EvalContext;
+class DataTableSnapshot;
 // Input must already contain animation samples. Writes are disposable overlays.
 // The context's local space is document space; each node receives its owner's frame.
 // `outer`, when given, is the evaluation the graphs run in (nested captures inherit its chains).
@@ -976,5 +987,5 @@ struct EvalContext;
     const std::function<bool(const Uuid&)>& include_owner = {},
     const ImagePixelResolver& images = {}, const SoundAudioResolver& audio = {},
     std::int64_t preview_iteration = -1, std::stop_token cancellation = {},
-    const EvalContext* outer = nullptr);
+    const EvalContext* outer = nullptr, const DataTableSnapshot* data_tables = nullptr);
 } // namespace vecto::core

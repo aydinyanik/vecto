@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QLineEdit>
 #include "desktop_window.hpp"
+#include "launch_files.hpp"
 #include "hierarchy_audio_fx.hpp"
 #include "../desktop/color_mixer_bar.hpp"
 #include "hotkey_preferences.hpp"
@@ -8,6 +9,7 @@
 #include "../tablet_input.hpp"
 
 #include <QtCore/QDir>
+#include <QtCore/QTimer>
 #include <QtCore/QFileInfo>
 #include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QAbstractSlider>
@@ -241,19 +243,33 @@ void VectoWindow::dragEnterEvent(QDragEnterEvent* event) {
 }
 
 void VectoWindow::dropEvent(QDropEvent* event) {
-  QStringList paths;
+  QStringList paths, documents;
   for (const auto& url : event->mimeData()->urls()) {
     if (!url.isLocalFile()) return;
     const auto path = url.toLocalFile();
-    if (!QDir::match(vecto::ui::windows::ImageControls::place_patterns(), QFileInfo(path).fileName())) return;
+    // Vecto documents and .vectoproject folders open in their own tabs; SVG keeps
+    // placing into the current document like the other media.
+    const QFileInfo info(path);
+    if (info.isDir() || info.suffix().compare(QStringLiteral("vecto"), Qt::CaseInsensitive) == 0) {
+      const auto document = launch_document(path);
+      if (document.isEmpty()) return;
+      documents.push_back(document);
+      continue;
+    }
+    if (!QDir::match(vecto::ui::windows::ImageControls::place_patterns(), info.fileName())) return;
     paths.push_back(path);
   }
+  event->acceptProposedAction();
+  if (!documents.isEmpty()) {
+    // After the drop returns, so the dragging application is not held by open prompts.
+    QTimer::singleShot(0, this, [this, documents] { open_launch_documents(documents); });
+  }
+  if (paths.isEmpty()) return;
   auto mode = vecto::core::CreationMode::normal;
   if (event->modifiers().testFlag(Qt::ShiftModifier)) mode = vecto::core::CreationMode::child;
   else if (event->modifiers().testFlag(Qt::AltModifier)) mode = vecto::core::CreationMode::parent;
   else if (event->modifiers().testFlag(Qt::ControlModifier)) mode = vecto::core::CreationMode::sibling;
   place_media(paths,mode);
-  event->acceptProposedAction();
 }
 
 void VectoWindow::place_media(const QStringList& paths, vecto::core::CreationMode mode) {
@@ -272,6 +288,41 @@ void VectoWindow::place_media(const QStringList& paths, vecto::core::CreationMod
 #endif
 
 namespace vecto_desktop {
+
+void VectoWindow::open_launch_documents(const QStringList& files) {
+  if (files.isEmpty()) return;
+  if (QApplication::activeModalWidget()) {
+    QTimer::singleShot(250, this, [this, files] { open_launch_documents(files); });
+    return;
+  }
+  // An untouched Untitled start project gives way to the opened documents.
+  const auto before = projects_->projects();
+  const bool untouched = before.size() == 1 && before.front().path.isEmpty() && !before.front().dirty;
+  const auto start = before.front().id;
+  for (const auto& file : files) open_document(file);
+  if (untouched) {
+    const auto after = projects_->projects();
+    const auto found = std::ranges::find(after, start, &ProjectController::Project::id);
+    const auto index = static_cast<int>(found - after.begin());
+    if (after.size() > 1 && found != after.end() && index != projects_->active()) projects_->close(index, false);
+  }
+  if (isMinimized()) showNormal();
+  raise();
+  activateWindow();
+}
+
+#ifdef _WIN32
+bool VectoWindow::nativeEvent(const QByteArray& type, void* message, qintptr* result) {
+  QStringList files;
+  if (type == "windows_generic_MSG" && forwarded_documents(message, files)) {
+    // Opened after the sending launch is released; it exits once this returns.
+    QTimer::singleShot(0, this, [this, files] { open_launch_documents(files); });
+    *result = 1;
+    return true;
+  }
+  return QWidget::nativeEvent(type, message, result);
+}
+#endif
 
 void VectoWindow::activate_manager_item(const QModelIndex& row) {
   if (!row.isValid()) return;

@@ -32,7 +32,7 @@
     }
     for (const auto& json : placements->array) {
       ReferencePlacement item; std::string folder; std::uint32_t kind{};
-      if (!read_string(json, "owner", item.use.owner, error) || !read_index(json, "kind", kind, 6) ||
+      if (!read_string(json, "owner", item.use.owner, error) || !read_index(json, "kind", kind, 7) ||
           !read_string(json, "slot", item.use.slot, error) || !read_string(json, "style", item.use.font_style, error) ||
           !read_string(json, "folder", folder, error) || !read_index(json, "order", item.order, 200000))
         return invalid("Invalid reference placement");

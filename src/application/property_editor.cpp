@@ -24,6 +24,7 @@
 #include "vecto/core/reference_animation.hpp"
 #include "vecto/core/sampler_animation.hpp"
 #include "vecto/core/text_typography_edit.hpp"
+#include "vecto/core/document_algorithms.hpp"
 
 #include "generate_property_editor.hpp"
 #include "procedural_animation_edit.hpp"

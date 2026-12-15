@@ -110,6 +110,41 @@ bool read_node_graphs(const Json& node, std::vector<NodeGraphTag>& destination, 
               value.texture = std::uint32_t(texture);
             }
           }
+          if (const auto* cell = record.member("data_cell")) {
+            auto& value = entry.data_cell;
+            double column = -1;
+            double key_column = -1;
+            if (!read_string(*cell, "source", value.source, error) || !read_string(*cell, "column", value.column.title, error) ||
+                !read_number(*cell, "column_position", column, error) ||
+                !read_string(*cell, "key_column", value.key_column.title, error) ||
+                !read_number(*cell, "key_column_position", key_column, error) ||
+                (cell->member("factorize") && !read_bool(*cell, "factorize", value.factorize, error)) ||
+                column < -1 || column > 1e7 || std::floor(column) != column || key_column < -1 || key_column > 1e7 ||
+                std::floor(key_column) != key_column) {
+              if (error.empty()) error = "invalid data cell";
+              return false;
+            }
+            value.column.position = static_cast<std::int32_t>(column);
+            value.key_column.position = static_cast<std::int32_t>(key_column);
+          }
+          if (const auto* choices = record.member("choices")) {
+            if (choices->kind != Json::Kind::array || choices->array.size() > kGraphChoiceLimit) {
+              error = "invalid choices";
+              return false;
+            }
+            for (const auto& item : choices->array) {
+              GraphChoice choice;
+              double index = 0;
+              if (item.kind != Json::Kind::object || !read_string(item, "value", choice.value, error) ||
+                  !read_string(item, "label", choice.label, error) || !read_number(item, "index", index, error) ||
+                  std::abs(index) > 1e15 || std::floor(index) != index) {
+                if (error.empty()) error = "invalid choice";
+                return false;
+              }
+              choice.index = static_cast<std::int64_t>(index);
+              entry.choices.push_back(std::move(choice));
+            }
+          }
           if (record.member("source_look") && !read_bool(record, "source_look", entry.source_look, error)) return false;
           const std::array<Uuid, 3> ids{graph.id, entry.id};
           const auto queue = [&](AuthoredRecord graph_record, const Json& fields, std::uint32_t index = 0) {

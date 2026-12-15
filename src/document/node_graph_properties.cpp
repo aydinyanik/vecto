@@ -52,6 +52,7 @@ namespace {
 std::string group_for(std::string_view id) {
   if (id.starts_with("transform.")) return "Transform";
   if (id == kGraphTextContent) return "Text";
+  if (id == kImageSource || id == kImageFit) return "Image";
   if (id.starts_with("text.")) return "Typography";
   if (id.starts_with("appearance.")) return "Appearance";
   if (id.starts_with("generate.output.")) return "Output Selections";
@@ -72,7 +73,9 @@ std::vector<GraphWriteProperty> collect_graph_properties(const Document& doc, co
   std::vector<GraphWriteProperty> scalar;
   const auto add = [&](std::string_view id, std::string_view label) {
     if (candidates && std::ranges::find(*candidates, id) == candidates->end()) return;
-    const auto type = id == kGraphTextContent && doc.find_text(owner)
+    // Image Source is a link target without keys of its own (data-sources.md 6.4).
+    const auto* image = id == kImageSource ? doc.raster.find_image(owner) : nullptr;
+    const auto type = (id == kGraphTextContent && doc.find_text(owner)) || (image && image_source_target(*image))
         ? std::optional{AnimationValueType::text} : animatable_property_type(doc, graph_property_owner(doc, owner, id), id);
     // References/topology keep their existing explicit structural editors.
     if (!type || *type == AnimationValueType::reference || *type == AnimationValueType::optional_reference ||
@@ -88,6 +91,7 @@ std::vector<GraphWriteProperty> collect_graph_properties(const Document& doc, co
       {kTransformRotation, "Rotation"}, {kTransformScaleX, "Scale X"}, {kTransformScaleY, "Scale Y"},
       {kTransformOriginX, "Origin X"}, {kTransformOriginY, "Origin Y"}}}) add(id, label);
   add(kGraphTextContent, "Text Content");
+  add(kImageSource, "Image Source");
   if (!candidates) for (const auto& spec : property_definitions()) add(spec.id, spec.label);
   else {
     // The static catalog's own index; definition order is address order in its span.

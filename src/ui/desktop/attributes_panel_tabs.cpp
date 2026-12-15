@@ -395,10 +395,11 @@ void AttributesPanel::configure_attribute_tabs() {
     const auto* primitive = editor_.session.document().find_primitive(id);
     const auto* time = editor_.session.displayed_document().find_field(id);
     const auto* splat_image = editor_.session.document().raster.find_image(id);
-    const bool splat_owner = splat_image && splat_image->splat;
+    const bool splat_owner = splat_image && (splat_image->splat || vecto::core::image_source_target(*splat_image));
     const bool field_owner = (time && (time->kind == vecto::core::FieldKind::time || vecto::core::field_accepts_parameter_inputs(time->kind))) || (layout_group && (layout_group->layout || (layout_group->particles_3d && ((layout_group->particles_3d->condition_property == vecto::core::Particle3DConditionProperty::field && layout_group->particles_3d->role == vecto::core::Particle3DRole::condition) ||
         (layout_group->particles_3d->kill_mode == vecto::core::Particle3DKillMode::field && layout_group->particles_3d->role == vecto::core::Particle3DRole::kill))))) || editor_.session.document().physics.find_physics_constraint(id) || editor_.session.document().physics.find_physics_force(id) || editor_.session.document().find_effector(id) ||
         editor_.session.document().find_bend(id) ||
+        editor_.session.document().find_text(id) ||  // Text Content and typography (data-sources.md 9.6)
         splat_owner ||
         (primitive && primitive->kind != vecto::core::PrimitiveKind::qr_code &&
          primitive->kind != vecto::core::PrimitiveKind::barcode &&

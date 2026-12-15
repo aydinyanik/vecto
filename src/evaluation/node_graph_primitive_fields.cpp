@@ -57,6 +57,7 @@ std::optional<GraphValue> evaluate_graph_primitive_fields(GraphPass& pass, const
   fields->eval.frame = pass.frame;
   fields->eval.images = pass.images;
   fields->eval.audio = pass.audio;
+  fields->eval.data_tables = pass.data_tables;
   fields->eval.diagnostics = &diagnostics;
   if (!resolve_graph_field_layers(fields->eval, wired, fields->layers, fields->document)) {
     if (auto warning = diagnostics.warning(); !warning.empty()) return fail(std::move(warning));

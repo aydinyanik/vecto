@@ -7,6 +7,9 @@
 #include "vecto/core/property_commands.hpp"
 #include "vecto/core/image_field_source.hpp"
 #include "vecto/core/color_range_field.hpp"
+#include "vecto/core/data_source_commands.hpp"
+#include "vecto/core/data_table_store.hpp"
+#include "vecto/core/document.hpp"
 #include "vecto/core/spline_3d.hpp"
 #include "depth_ai_models.hpp"
 #include "depth_ai_status_row.hpp"
@@ -45,7 +48,7 @@ void EffectorFieldPropertyControls::refresh() {
   const bool retain_population = primary_field && (primary_field->kind == core::FieldKind::point ||
       primary_field->kind == core::FieldKind::particle_property || primary_field->kind == core::FieldKind::object ||
       primary_field->kind == core::FieldKind::curvature || primary_field->kind == core::FieldKind::growth ||
-      primary_field->kind == core::FieldKind::automata_data);
+      primary_field->kind == core::FieldKind::automata_data || primary_field->kind == core::FieldKind::data_source);
   const bool retain_text = primary_effector && primary_effector->kind == core::EffectorKind::text;
   const bool retain_profiles = page_ == Page::remap || (primary_field && primary_field->kind == core::FieldKind::sound) || (primary_effector &&
       (primary_effector->kind == core::EffectorKind::step || primary_effector->kind == core::EffectorKind::shader ||
@@ -86,6 +89,13 @@ void EffectorFieldPropertyControls::refresh() {
           structure.emplace_back("|");
           for (const auto& source : *list) structure.push_back(source.text());
         }
+      // Data Source Field menus list the source's columns: they follow the source and its loads.
+      if (field->kind == core::FieldKind::data_source) {
+        const auto& data = field->data_source;
+        const auto* entry = editor_.data_sources.store().find(data.source);
+        structure.push_back(data.source.text() + "|" + data.column.title + "|" +
+                            std::to_string(entry ? entry->revision : 0) + "|" + std::to_string(editor_.session.document().data.sources().size()));
+      }
       if (field->kind == core::FieldKind::growth)
         for (const auto* list : {&field->growth_sources, &field->growth_seeds, &field->growth_bridges}) {
           structure.emplace_back("|");
@@ -138,6 +148,7 @@ void EffectorFieldPropertyControls::refresh() {
     if (field) {
       auto* form = new QFormLayout;
       form->setContentsMargins(0, 0, 0, 0); outer->addLayout(form);
+      if (field->kind == core::FieldKind::data_source) build_data_source_remap(*form);
       add_check(*form, QStringLiteral("Invert"), core::kFieldInvert);
       add_profile_editor(*outer, *primary, field->kind == core::FieldKind::automata_data ? QStringLiteral("Transition Curve") : QStringLiteral("Field Remap"),
                          "remap", field->remap, 0.0, 1.0);
@@ -680,6 +691,7 @@ void EffectorFieldPropertyControls::build_field(QFormLayout& form, const vecto::
   if (field->kind == vecto::core::FieldKind::object) { build_object_field(form, *field); return; }
   if (field->kind == vecto::core::FieldKind::curvature) { build_curvature_field(form); return; }
   if (field->kind == vecto::core::FieldKind::growth) { build_growth_field(form); return; }
+  if (field->kind == vecto::core::FieldKind::data_source) { build_data_source_field(form, *field); return; }
   if (field->kind == vecto::core::FieldKind::index) {
     add_combo(form, QStringLiteral("Counts"), vecto::core::kFieldIndexPopulation,
       {{"element", "Elements"}, {"repeat-iteration", "Repeat Iterations"}})->setToolTip(

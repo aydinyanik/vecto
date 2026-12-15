@@ -63,7 +63,7 @@ constexpr auto enum_maximum = [](auto last) { return static_cast<double>(last); 
 constexpr AuthoredProperty kFieldLayerProperties[]{
     FIELD_LAYER_CHANNEL("enabled", false, 0.0, 0.0, enabled),
     FIELD_LAYER_CHANNEL("mode", false, 0.0, enum_maximum(FieldLayerMode::value), mode),
-    FIELD_LAYER_CHANNEL("value_type", false, 0.0, enum_maximum(FieldValueType::color), value_type),
+    FIELD_LAYER_CHANNEL("value_type", false, 0.0, enum_maximum(FieldValueType::text), value_type),
     FIELD_LAYER_CHANNEL("clone_space", false, 0.0, enum_maximum(FieldCloneSpace::final_clone), clone_space),
     FIELD_LAYER_CHANNEL("point_sampling", false, 0.0, enum_maximum(FieldPointSampling::per_object), point_sampling),
     FIELD_LAYER_CHANNEL("probe_position", false, 0.0, 31.0, probe_position),

@@ -57,6 +57,10 @@ void Planner::include(const Uuid& id,bool consumed) {
   }
   if(const auto* primitive=document.find_primitive(id);primitive&&!primitive->field_assignments.empty())
     block(id,"Field-driven shape settings are not qualified for static Lottie yet. Disable the assignments to export.");
+  if(const auto* text=document.find_text(id);text&&!text->field_assignments.empty())
+    block(id,"Field-driven text is not qualified for static Lottie yet. Disable the assignments to export.");
+  if(const auto* image=document.raster.find_image(id);image&&!image->field_assignments.empty())
+    block(id,"A Field-driven Image Source is not qualified for static Lottie yet. Disable the assignments to export.");
   if(const auto* generate=document.find_generate_modifier(id)) {
     reference(point_generation_reference(*generate));
     // Cloner/Packing Field and Effector output is sampled per occurrence

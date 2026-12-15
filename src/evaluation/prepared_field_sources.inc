@@ -29,7 +29,7 @@ bool prepare_field_source(const EvalContext& eval, const Document& document, con
       field->kind != FieldKind::time && field->kind != FieldKind::sound && field->kind != FieldKind::point &&
       field->kind != FieldKind::particle_property && field->kind != FieldKind::object &&
       field->kind != FieldKind::curvature && field->kind != FieldKind::growth &&
-      field->kind != FieldKind::automata_data && !item.inverse_transform) return false;
+      field->kind != FieldKind::automata_data && field->kind != FieldKind::data_source && !item.inverse_transform) return false;
   if (field->kind == FieldKind::selection_set)
     item.selection = std::make_shared<const InputRestriction>(InputRestriction::compile_rows(
         selection_document, field->id, field->input, document_selection_sets(selection_document)));
@@ -59,6 +59,11 @@ bool prepare_field_source(const EvalContext& eval, const Document& document, con
     }
   }
   if (field->kind == FieldKind::image || field->kind == FieldKind::color_range || field->kind == FieldKind::depth_ai) item.image = prepare_image_field(eval, document, owner_inverse, *field, frame);
+  if (field->kind == FieldKind::data_source) {
+    item.data_source = prepare_data_source_field(eval, document, *field);
+    item.clone_final = assignment.clone_space == FieldCloneSpace::final_clone;
+    if (clone_to_source) item.clone_ordinal = clone_space_ordinal(*eval.clone_space, item.clone_final);
+  }
   if (field->kind == FieldKind::optical_flow) item.optical_flow = prepare_optical_flow_field(eval, document, owner_inverse, *field, frame);
   const auto* board = document.owning_artboard(field->id);
   if (field->kind == FieldKind::object) {
@@ -133,6 +138,7 @@ std::string_view spatial_field_source_warning(const PreparedField& field) {
 bool field_source_constant(const PreparedField& field) {
   return !field.intent || field.intent->kind == FieldKind::index || field.intent->kind == FieldKind::random ||
       field.intent->kind == FieldKind::sound || field.intent->kind == FieldKind::particle_property ||
+      field.intent->kind == FieldKind::data_source ||
       (field.intent->kind == FieldKind::time && (!field.parameters || field.parameters.constant_per_member));
 }
 bool field_source_components(const PreparedField& field) {

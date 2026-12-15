@@ -135,11 +135,14 @@ AppearanceProbeResult RectangleEvaluator::sample_appearance(const Document& docu
   if (!prefix.finite()) return unavailable("upstream artwork has an unavailable, forward or cyclic dependency");
 
   RectangleEvaluator evaluator;
-  evaluator.sound_audio_ = sound_audio_; evaluator.trim_frame_ = trim_frame_;
+  evaluator.sound_audio_ = sound_audio_; evaluator.data_tables_ = data_tables_; evaluator.trim_frame_ = trim_frame_;
   evaluator.appearance_probe_depth_ = appearance_probe_depth_ + 1;
   evaluator.set_appearance_probe_renderer(appearance_probe_renderer_);
-  for (const auto& image : prefix.raster.images())
+  for (const auto& image : prefix.raster.images()) {
+    // A file chosen by a Data Source is read through the data tables set above.
+    if (!image.data_file.empty()) continue;
     if (const auto pixels = image_pixels(image)) evaluator.publish_image(prefix, image_content_key(image), pixels);
+  }
   const auto evaluated = evaluator.evaluate(prefix, board->id, context_);
   if (evaluated.warning || !evaluated.scene)
     return unavailable(evaluated.warning ? evaluated.warning->detail : "upstream appearance is unavailable");

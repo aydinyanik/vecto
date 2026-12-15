@@ -18,7 +18,7 @@ constexpr int kFieldObjectList = 256;
 constexpr std::array kKinds{"layers", "assign", "effectors", "profile", "objects"};
 constexpr std::array kLayerKinds{"source", "group", "remap", "rescale", "math", "clamp", "invert", "echo"};
 constexpr std::array kLayerModes{"mask", "value"};
-constexpr std::array kValueTypes{"scalar", "vector2", "color"};
+constexpr std::array kValueTypes{"scalar", "vector2", "color", "text"};
 constexpr std::array kCloneSpaces{"document", "nearest_clone", "final_clone"};
 constexpr std::array kPointSampling{"automatic", "whole_object", "per_point", "per_object"};
 constexpr std::array kPointDetail{"smooth", "fast"};

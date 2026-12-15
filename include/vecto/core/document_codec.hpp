@@ -31,10 +31,13 @@ class DocumentCodec final {
   static std::string encode(const FrameDocument&) = delete;
   [[nodiscard]] static ActionResult decode(std::string_view text, Document& output,
                                           DocumentViewSettings* view_settings = nullptr);
+  // `thumbnail` (PNG bytes, optional) is stored as the project's Thumbnail.png for
+  // Explorer and file browsers; it is never read back into the document.
   [[nodiscard]] static ActionResult write_atomic(const std::filesystem::path& path,
                                                  const Document& document,
                                                  const DocumentViewSettings& view_settings = {},
-                                                  ProjectStorage storage = ProjectStorage::preserve);
+                                                 ProjectStorage storage = ProjectStorage::preserve,
+                                                 std::string_view thumbnail = {});
   [[nodiscard]] static ActionResult read(const std::filesystem::path& path,
                                          Document& output,
                                          DocumentViewSettings* view_settings = nullptr);

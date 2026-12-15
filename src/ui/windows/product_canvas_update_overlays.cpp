@@ -64,7 +64,7 @@ void ProductCanvas::update_overlays(QJsonObject* section_timings, bool submit_if
             ? selected_generate : nullptr;
     const auto* field = editor_.session.selection().primary
         ? editor_.session.displayed_document().find_field(*editor_.session.selection().primary) : nullptr;
-    if (field && (field->kind == core::FieldKind::selection_set || field->kind == core::FieldKind::index || field->kind == core::FieldKind::time || field->kind == core::FieldKind::sound || field->kind == core::FieldKind::point || field->kind == core::FieldKind::object || field->kind == core::FieldKind::curvature || field->kind == core::FieldKind::particle_property)) field = nullptr;
+    if (field && (field->kind == core::FieldKind::selection_set || field->kind == core::FieldKind::index || field->kind == core::FieldKind::time || field->kind == core::FieldKind::sound || field->kind == core::FieldKind::point || field->kind == core::FieldKind::object || field->kind == core::FieldKind::curvature || field->kind == core::FieldKind::particle_property || field->kind == core::FieldKind::data_source)) field = nullptr;
     const auto bend_world = bend ? editor_.session.document().world_matrix(bend->id)
                                  : std::optional<core::AffineTransform>{};
     const bool bend_parameters = bend && bend->kind == core::DeformerKind::bend;

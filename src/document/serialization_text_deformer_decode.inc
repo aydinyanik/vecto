@@ -87,6 +87,8 @@
         if (!read_effector_assignments(node.member("effector_assignments"),
                                        value.effectors, value.id))
           return invalid(error);
+        // Text Field layers (data-sources.md 9.6) are optional and decode empty.
+        if (!read_shape_fields(node, value)) return invalid(error);
         // The whole intent is validated with the document, after the record pass.
         decoded.append(decoded.texts_, std::move(value));
       } else if (type == "deformer") {

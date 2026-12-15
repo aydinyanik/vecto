@@ -47,6 +47,10 @@ inline bool playback_independent_frames(const Document& document) {
     if (!independent_layers(bend.field_assignments)) return false;
   for (const auto& primitive : document.primitives())
     if (!independent_layers(primitive.field_assignments)) return false;
+  for (const auto& text : document.texts())
+    if (!independent_layers(text.field_assignments)) return false;
+  for (const auto& image : document.raster.images())
+    if (!independent_layers(image.field_assignments)) return false;
   for (const auto& group : document.groups())
     if (!independent_layers(group.layout_fields)) return false;
   for (const auto& field : document.fields()) switch (field.kind) {

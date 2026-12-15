@@ -68,6 +68,7 @@
   "BackupLocation": "Backup folder keeps all backups in one place with a subfolder per document. Next to the document writes them into a Backups folder beside each saved file. Unsaved documents always use the backup folder.",
   "BackupFolder": "Folder for backups of unsaved documents, and of all documents when Location is Backup folder. Restore from Backup lists everything found here.",
   "BrowseBackupFolder": "Pick a different backup folder. Existing backups stay where they are.",
+  "RegisterVectoFileType": "Makes Windows open .vecto files with this copy of Vecto when you double-click them in Explorer, and lets Explorer show the thumbnail Vecto stores in each file when it saves. Applies to your Windows user account only and needs no administrator rights. Press it again after moving Vecto to another folder. If another app already opens .vecto files, Windows may ask once which app to use. The Microsoft Store version does this when it is installed.",
   "ResetBackupFolder": "Return to the default backup folder in your user data folder (Vecto/Backups).",
   "BackupFilterCurrent": "List only backups of the active project. Turn off to see backups of every document, including unsaved and closed ones.",
   "BackupList": "Backups found in the backup folder and beside open documents, newest first. Hover a row for its file location; double-click to open it.",

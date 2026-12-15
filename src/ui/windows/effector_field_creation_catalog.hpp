@@ -52,6 +52,7 @@ inline constexpr std::array kFieldCreationCatalog{
     FieldCreationEntry{vecto::core::FieldKind::depth_ai, "Depth (AI)", "Image && Paint"},
     FieldCreationEntry{vecto::core::FieldKind::selection_set, "Selection Set", "Data && Hierarchies"},
     FieldCreationEntry{vecto::core::FieldKind::index, "Index", "Data && Hierarchies"},
+    FieldCreationEntry{vecto::core::FieldKind::data_source, "Data Source", "Data && Hierarchies"},
     FieldCreationEntry{vecto::core::FieldKind::time, "Time", "Time && Sound"},
     FieldCreationEntry{vecto::core::FieldKind::sound, "Sound", "Time && Sound"},
     FieldCreationEntry{vecto::core::FieldKind::paint, "Paint", "Image && Paint"}};

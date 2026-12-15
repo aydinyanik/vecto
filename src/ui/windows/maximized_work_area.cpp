@@ -17,8 +17,9 @@ namespace vecto::ui::windows {
 #ifdef _WIN32
 namespace {
 
-bool same_rect(const RECT& a, const RECT& b) {
-  return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+bool covers_work_area(const RECT& proposed, const RECT& work) {
+  return proposed.left <= work.left && proposed.top <= work.top &&
+         proposed.right >= work.right && proposed.bottom >= work.bottom;
 }
 
 // Leaves the edge pixel free wherever an auto-hide taskbar sits on this
@@ -62,15 +63,16 @@ class MaximizedWorkArea final : public QObject, public QAbstractNativeEventFilte
     if (position->flags & (SWP_NOSIZE | SWP_NOMOVE)) return false;
     // QWidget records the requested state before Qt moves the window.
     const Qt::WindowStates state = shell_->windowState();
-    const bool maximized = state.testFlag(Qt::WindowMaximized) &&
-                           !state.testFlag(Qt::WindowFullScreen);
-    if (!maximized && !IsZoomed(msg->hwnd)) return false;
+    if (state.testFlag(Qt::WindowFullScreen)) return false;
+    if (!state.testFlag(Qt::WindowMaximized) && !IsZoomed(msg->hwnd)) return false;
     const RECT proposed{position->x, position->y,
                         position->x + position->cx, position->y + position->cy};
     MONITORINFO monitor{};
     monitor.cbSize = sizeof(monitor);
+    // A maximized proposal can extend past the work area. Fit it before
+    // reserving the reveal pixel, but leave smaller restore/snap moves alone.
     if (!GetMonitorInfoW(MonitorFromRect(&proposed, MONITOR_DEFAULTTONEAREST), &monitor) ||
-        !same_rect(proposed, monitor.rcWork))
+        !covers_work_area(proposed, monitor.rcWork))
       return false;
     const RECT area = clear_of_auto_hide_taskbars(monitor);
     position->x = area.left;

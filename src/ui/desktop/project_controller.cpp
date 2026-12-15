@@ -1,5 +1,6 @@
 #include "project_controller.hpp"
 #include "vecto/application/project_sessions.hpp"
+#include "vecto/core/data_source_commands.hpp"
 #include "vecto/core/editor_core.hpp"
 #include "vecto/core/session_commands.hpp"
 #include "../windows/product_canvas.hpp"
@@ -240,7 +241,9 @@ void ProjectController::finish_open(int previous) {
 void ProjectController::sync() {
   auto& s = *state_;
   s.views[active()].path = s.path;
-  s.views[active()].dirty = s.editor.session.dirty();
+  // Reloaded Data Source data that differs from the saved copy also offers to save on close
+  // (data-sources.md 3.3), though a reload never marks the document modified.
+  s.views[active()].dirty = s.editor.session.dirty() || s.editor.data_sources.unsaved_data();
   const auto& session = s.editor.session;
   const auto& document = session.document();
   s.views[active()].disposable = !s.views[active()].opened && s.path.isEmpty() &&

@@ -12,8 +12,9 @@ constexpr auto object_name = "objectManagerFlowPreferences";
 ObjectManagerFlowPreferences::ObjectManagerFlowPreferences(QObject* parent) : QObject(parent) {
   setObjectName(QString::fromLatin1(object_name));
   auto settings = application_settings();
-  if (settings.value(QString::fromLatin1(preference_key)).toString() == QStringLiteral("bottom-up"))
-    flow_ = HierarchyFlow::bottom_up;
+  // Bottom to top unless the user chose Top to bottom.
+  if (settings.value(QString::fromLatin1(preference_key)).toString() == QStringLiteral("top-down"))
+    flow_ = HierarchyFlow::top_down;
 }
 bool ObjectManagerFlowPreferences::set_flow(HierarchyFlow flow) {
   if (flow != HierarchyFlow::top_down && flow != HierarchyFlow::bottom_up) return false;

@@ -85,9 +85,11 @@ bool translatable_node(const Document& document, const Uuid& node) {
     return !group->dimension && !group->filter_layer && !group->recording && !group->perspective &&
         !group->editorial && !group->composition && !group->camera && !group->alembic &&
         !group->alembic_proxy && !group->bone;
+  // Field layers sample where the Text is and which clone it is in.
   if (const auto* text = document.find_text(node))
-    return text->effectors.empty() && !text->path_binding;
-  if (const auto* image = document.raster.find_image(node)) return !image->video;
+    return text->effectors.empty() && !text->path_binding && text->field_assignments.empty();
+  // An Image's layers pick its file by clone.
+  if (const auto* image = document.raster.find_image(node)) return !image->video && image->field_assignments.empty();
   if (const auto* generate = document.find_generate_modifier(node)) return placement_free_cloner(document, *generate);
   // An Effector draws nothing itself; the Cloner it drives decides (placement_free_cloner).
   if (document.find_effector(node)) return true;

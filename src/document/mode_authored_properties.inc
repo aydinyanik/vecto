@@ -103,6 +103,10 @@ constexpr auto text_intent_member = [](auto& document, const Uuid& owner) noexce
   auto* text = find_in<TextIntent>(document, owner);
   return text ? &(text->*Member) : nullptr;
 };
+constexpr auto image_fit_member = [](auto& document, const Uuid& owner) noexcept {
+  auto* image = find_in<ImageIntent>(document, owner);
+  return image && image_source_target(*image) ? &image->fit : nullptr;
+};
 constexpr auto loom_connection = [](auto& document, const Uuid& owner) noexcept {
   auto* loom = find_in<GenerateModifierIntent>(document, owner);
   return loom && loom->kind == GenerateModifierKind::point_loom ? &loom->loom_connection : nullptr;
@@ -203,6 +207,13 @@ constexpr AuthoredProperty kModeProperties[]{
                   parse_generated_draw_order>(kTextDrawOrder),
     seed_property<blend_intent_member<&BlendIntent::draw_order_seed>>(kBlendDrawOrderSeed),
     seed_property<text_intent_member<&TextIntent::draw_order_seed>>(kTextDrawOrderSeed),
+    // A Text Fields list's number printing (data-sources.md 9.5).
+    mode_property<text_intent_member<&TextIntent::field_decimals>, text_field_decimals_name,
+                  parse_text_field_decimals>(kTextFieldDecimals),
+    mode_property<text_intent_member<&TextIntent::field_decimal_sign>, text_field_decimal_sign_name,
+                  parse_text_field_decimal_sign>(kTextFieldDecimalSign),
+    // How a file a Data Source chose sits in the image's frame (data-sources.md 6.4).
+    mode_property<image_fit_member, image_fit_name, parse_image_fit>(kImageFit),
     flag_property<blend_intent_member<&BlendIntent::combine_effects>>(kBlendCombineEffects),
     bounded_number_property<blend_intent_member<&BlendIntent::range_start>>(kBlendRangeStart, 0.0, 1.0),
     bounded_number_property<blend_intent_member<&BlendIntent::range_end>>(kBlendRangeEnd, 0.0, 1.0),

@@ -381,7 +381,14 @@
       } else if (const auto* image = document.raster.find_image(node)) {
         PrimitiveIntent proxy;
         proxy.kind = PrimitiveKind::rectangle;
-        proxy.id = image->id; proxy.width = image->width; proxy.height = image->height;
+        proxy.id = image->id;
+        // A file named by a Data Source cell replaces the source in this pass (data-sources.md 6.4).
+        const auto chosen_file = sample_image_source(eval_context(), document, *image);
+        const auto chosen = chosen_file.empty() || !data_tables_ ? nullptr : data_tables_->image(chosen_file);
+        ImagePlacement placement{image->width, image->height, {}};
+        if (!chosen_file.empty()) placement = place_image(*image, chosen ? chosen->pixels.get() : nullptr);
+        proxy.width = placement.width;
+        proxy.height = placement.height;
         std::optional<EvaluationWarning> local_warning;
         // A Gaussian Splat draws as a 3D Layer paint command (below), never as a bitmap.
         auto item = is_editorial_audio(*image) || image->splat ? std::optional<DrawItem>{}
@@ -389,7 +396,17 @@
         if (item) {
           item->image_key = image_content_key(*image);
           bool exact = true;
-          if (image->gltf) { item->image_pixels = gltf_frame_sample(document, *image, trim_frame_ / document.timeline(artboard.id).fps, &eval_context(), &material_field_cache_); if(const auto* frame=dynamic_cast<const GltfFrame*>(item->image_pixels->external.get());frame && !frame->texture_warning.empty())local_warning=EvaluationWarning{image->id,frame->texture_warning,false}; exact = enclosing_layer_3d(document,image->id).has_value() || quality_ == EvaluationQuality::final || gltf_frame_ready(*item->image_pixels); }
+          if (!chosen_file.empty()) {
+            // Pixels that are still loading, and files that cannot be shown, draw the placeholder.
+            item->image_key = "data-file:" + chosen_file;
+            if (chosen) item->image_pixels = chosen->pixels;
+            if (chosen && chosen->status != DataImageStatus::ready)
+              local_warning = EvaluationWarning{image->id, chosen->message, false};
+            if (placement.drawn) {
+              item->local_clip = item->local_bounds;
+              item->local_bounds = *placement.drawn;
+            }
+          } else if (image->gltf) { item->image_pixels = gltf_frame_sample(document, *image, trim_frame_ / document.timeline(artboard.id).fps, &eval_context(), &material_field_cache_); if(const auto* frame=dynamic_cast<const GltfFrame*>(item->image_pixels->external.get());frame && !frame->texture_warning.empty())local_warning=EvaluationWarning{image->id,frame->texture_warning,false}; exact = enclosing_layer_3d(document,image->id).has_value() || quality_ == EvaluationQuality::final || gltf_frame_ready(*item->image_pixels); }
           else if (image->video && image->video_source) {
             const auto fps = document.timeline(artboard.id).fps;
             const auto reader = playback_video_readers_.find(image->video_source);
@@ -439,6 +456,9 @@
         if (const auto assigned = layout_assigned_frame(document, node)) {
           sized.layout_mode = TextLayoutMode::area; sized.frame_width = assigned->width; sized.frame_height = assigned->height;
         }
+        // Text Fields (data-sources.md 9.6) vary this copy only, per Clone-space copy.
+        const auto text_fields = sample_text_fields(eval_context(), document, sized, node_matrix);
+        if (text_fields.warning) set_nonfatal(*text_fields.warning);
         std::optional<EvaluationWarning> local_warning;
         auto item = make_text_item(document, sized, artboard, owner, node_matrix, update,
                                    local_warning);
@@ -448,6 +468,7 @@
           warning = std::move(local_warning);
         if (item) {
           apply_appearance_program(document, node, *item, &local_warning);
+          apply_text_field_colors(text_fields, *item);
           ++update.appearance_resolutions;
           if (local_warning)
             set_nonfatal(std::move(*local_warning));
@@ -750,7 +771,18 @@
         if (clone_plan) generating.emplace(context_, eval_context().clone_space, &member_sources.emplace(node, [&](const CloneSpaceChain& link, std::uint32_t index) {
           const CloneSpaceScope member_pass(context_, &link, nullptr);
           return clone_plan->member(index, [&](const Uuid& child, AffineTransform parent) {
-            return std::move(evaluate_node(child, parent, owner_override, false, false, clone_plan->include_hidden, child_paint_visible).items).take();
+            const auto walk_member = [&] {
+              return std::move(evaluate_node(child, parent, owner_override, false, false, clone_plan->include_hidden, child_paint_visible).items).take();
+            };
+            // Rows read by ordinal only (data-sources.md 9.7) are reused per copy until the source changes.
+            if (!allow_cache || !clone_plan->rows_only(index)) return walk_member();
+            return clone_member_items({child, parent, &link, owner_override, clone_plan->include_hidden, child_paint_visible},
+                                      [&](bool& storable) {
+              const bool warned = warning.has_value() || nonfatal_warning.has_value();
+              auto items = walk_member();
+              storable = warned == (warning.has_value() || nonfatal_warning.has_value());
+              return items;
+            });
           }, sibling_modifiers.empty() ? CloneSourcePlan::Leaf{} : CloneSourcePlan::Leaf{[&](std::vector<DrawItem> input) {
             const auto proxies = manipulation_proxies.size();  // per-copy passes publish no handles
             input = apply_local_modifiers(std::move(input)); manipulation_proxies.resize(proxies); return input; }});

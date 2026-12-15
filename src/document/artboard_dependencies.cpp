@@ -1,5 +1,6 @@
 #include "vecto/core/artboard_dependencies.hpp"
 #include "vecto/core/document.hpp"
+#include "vecto/core/image_intent.hpp"
 #include "vecto/core/fluid_intent.hpp"
 #include "vecto/core/document_intents.hpp"
 #include "vecto/core/animation.hpp"
@@ -34,6 +35,8 @@ std::unordered_set<Uuid> artboard_dependencies(const Document& document, const U
     if(const auto* group=document.find_group(id)){if(include_compositions&&group->composition)self(self,group->composition->source);fields(group->layout_fields);}
     if(const auto* bend=document.find_bend(id))fields(bend->field_assignments);
     if(const auto* primitive=document.find_primitive(id))fields(primitive->field_assignments);
+    if(const auto* text=document.find_text(id))fields(text->field_assignments);
+    if(const auto* image=document.raster.find_image(id))fields(image->field_assignments);
     if(const auto* effector=document.find_effector(id)) {
       fields(effector->fields);
       ref(effector->target_node_id);

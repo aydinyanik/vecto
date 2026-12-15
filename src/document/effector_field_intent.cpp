@@ -117,7 +117,7 @@ std::optional<GeneratedMemberAnchor> parse_generated_member_anchor(
   return std::nullopt;
 }
 std::string_view field_kind_name(FieldKind kind) noexcept {
-  static constexpr std::array names{"linear", "radial", "ellipse", "rectangle", "path", "noise", "random", "image", "selection_set", "index", "time", "paint", "sound", "point", "particle_property", "color_range", "optical_flow", "object", "curvature", "automata_data", "growth", "depth_ai"};
+  static constexpr std::array names{"linear", "radial", "ellipse", "rectangle", "path", "noise", "random", "image", "selection_set", "index", "time", "paint", "sound", "point", "particle_property", "color_range", "optical_flow", "object", "curvature", "automata_data", "growth", "depth_ai", "data_source"};
   const auto index = static_cast<std::size_t>(kind);
   return index < names.size() ? names[index] : std::string_view{};
 }
@@ -169,7 +169,7 @@ bool valid_field_layers(const std::vector<FieldAssignment>& layers) noexcept {
   std::vector<Uuid> identities;
   for (const auto& layer : layers) {
     if (layer.id.text().empty() || std::ranges::find(identities, layer.id) != identities.end() ||
-        layer.kind > FieldLayerKind::echo || layer.mode > FieldLayerMode::value || layer.value_type > FieldValueType::color ||
+        layer.kind > FieldLayerKind::echo || layer.mode > FieldLayerMode::value || layer.value_type > FieldValueType::text ||
         layer.blend_mode > FieldBlendMode::power ||
         layer.clone_space > FieldCloneSpace::final_clone || layer.point_sampling > FieldPointSampling::per_object ||
         layer.probe_position < 0 || layer.probe_position > 31 ||
@@ -318,6 +318,7 @@ bool valid_field_intent(const FieldIntent& value) noexcept {
             value.object_sources.begin() + i) return false;
   if (!valid_curvature_settings(value.curvature)) return false;
   if (!valid_growth_field(value.growth)) return false;
+  if (!valid_data_source_field(value.data_source)) return false;
   for (const auto* list : {&value.curvature_sources, &value.curvature_occluders,
                            &value.growth_sources, &value.growth_seeds, &value.growth_bridges}) {
     if (list->size() > kMaxObjectFieldObjects) return false;

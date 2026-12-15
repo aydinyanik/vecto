@@ -2,6 +2,7 @@
 // without their prompts, shared by those menu commands and the automation lifecycle API.
 #include "desktop_window.hpp"
 #include "../desktop/document_backup_service.hpp"
+#include "vecto/core/document_codec.hpp"
 #include <algorithm>
 
 namespace vecto_desktop {
@@ -22,8 +23,32 @@ BackupScope VectoWindow::backup_scope(std::uint64_t project) const {
   return vecto_desktop::backup_scope(*projects_, static_cast<int>(found - projects.begin()));
 }
 
+std::function<std::string()> VectoWindow::thumbnail_for_save(const std::filesystem::path& path) {
+#ifdef VECTO_LINKED_IMAGES
+  using vecto::ui::windows::DocumentThumbnails;
+  if (!document_thumbnails_) document_thumbnails_ = std::make_unique<DocumentThumbnails>();
+  return [thumbnails = document_thumbnails_.get(), capture = DocumentThumbnails::capture(editor_), path] {
+    return thumbnails->render(capture, path);
+  };
+#else
+  (void)path;
+  return {};
+#endif
+}
+
+vecto::core::ActionResult VectoWindow::write_save(const std::filesystem::path& path,
+    const vecto::core::ProjectSaveSnapshot& snapshot, vecto::core::ProjectStorage storage,
+    const std::function<std::string()>& thumbnail) {
+  const auto png = thumbnail ? thumbnail() : std::string{};
+  return vecto::core::DocumentCodec::write_atomic(path, snapshot.document, snapshot.view, storage, png);
+}
+
 QString VectoWindow::save_to(const QString& file, vecto::core::ProjectStorage storage) {
-  const auto result = editor_.session.save(file.toStdWString(), storage);
+  // Same writer as File > Save, so API saves carry the Explorer thumbnail too.
+  const std::filesystem::path path(file.toStdWString());
+  const auto snapshot = editor_.session.prepare_save();
+  auto result = write_save(path, snapshot, storage, thumbnail_for_save(path));
+  if (result.ok) result = editor_.session.finish_save(path, snapshot);
   if (!result.ok) return QString::fromStdString(result.message);
   document_path_ = file;
   remember_recent_document(file);

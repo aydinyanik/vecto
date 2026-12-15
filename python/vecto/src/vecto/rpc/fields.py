@@ -26,6 +26,14 @@ class Fields:
     def catalog(self):
         return self.connection.call("field_catalog")
 
+    # Data Source Fields: create with ``field.data_source``; set ``field.data_source.source`` (a source id),
+    # ``field.data_source.column`` (a column title) and the row settings ``field.data_source.*`` as properties.
+    # Output ``text`` drives a Text object's Text Content per clone: a Text owns a Fields list (``text.content``,
+    # ``text.size``, ``text.tracking``, ``text.fill_color``, ``text.stroke_color``) where a ``value_type="text"``
+    # layer with ``clone_space="nearest_clone"`` reads each clone's row; ``text.field_decimals`` and
+    # ``text.field_decimal_sign`` print numeric results.
+    # The same ``text`` layer on an image's Fields list with target ``image.source`` (DATA-003) shows the file each
+    # clone's cell names; the property ``image.fit`` (fit, fill, stretch) places it in the image's frame.
     # Depth (AI) Fields: create with ``field.depth_ai``, the model is the property ``field.depth_ai.model``.
     def depth_models(self):
         """The listed Depth (AI) models (``id``, ``name``, ``license``, ``download_bytes``, ``installed``), whether

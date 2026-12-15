@@ -1,4 +1,5 @@
 #include "shader_ramp_controls.hpp"
+#include "data_cell_fields.hpp"
 #include "node_graph_panel.hpp"
 #include "../tablet_input.hpp"
 #include "node_graph_socket_rows.hpp"
@@ -107,6 +108,27 @@ void NodeGraphPanel::setupGroups(QVBoxLayout*) {
     ramp->setAutoFillBackground(true);
     ramp->refresh();
     return ramp;
+  };
+  canvas_->dataEditor = [this](const core::Uuid& id) -> QWidget* {
+    if (!current_) return nullptr;
+    const auto* graph = core::node_graph(editor_.session.displayed_document(), *current_);
+    const auto* node = graph ? core::graph_node(*graph, id) : nullptr;
+    if (!node) return nullptr;
+    auto* fields = new DataCellFields(editor_);
+    fields->refresh(node->data_cell);
+    // A pick edits this node and the other selected Data Table nodes in one undo step.
+    fields->changed = [this, id](core::GraphDataCell cell) {
+      edit([&](core::NodeGraphTag& graph) {
+        std::vector<core::Uuid> nodes;
+        for (const auto& candidate : graph.nodes) {
+          if (candidate.kind != core::PropertyGraphNodeKind::data_table) continue;
+          if (candidate.id == id || (selected(id) && selected(candidate.id))) nodes.push_back(candidate.id);
+        }
+        for (const auto& node : nodes)
+          if (auto* settings = core::graph_node_settings(graph, node)) settings->data_cell = cell;
+      });
+    };
+    return fields;
   };
   canvas_->referenceChanged = [this](const auto& id, auto reference) {
     if (const auto* card = canvas_->nodeCard(id); card && card->node().kind == core::PropertyGraphNodeKind::sample_field &&

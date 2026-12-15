@@ -759,6 +759,8 @@ class Document:
         from .materials import Materials
         self.materials = Materials(connection)
         self.swatches = Swatches(connection)
+        from .data_sources import DataSources
+        self.data_sources = DataSources(connection)
         self.libraries = Libraries(connection)
         self.graphs = Graphs(connection)
         self.paint, self.masks = Paint(connection), Masks(connection)

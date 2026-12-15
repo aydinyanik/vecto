@@ -4,6 +4,7 @@
 #include "vecto/core/graph_profiles.hpp"
 #include "vecto/core/null_display.hpp"
 #include "vecto/core/track_link.hpp"
+#include "vecto/core/data_link.hpp"
 
 #include <algorithm>
 #include <array>
@@ -334,6 +335,7 @@ std::vector<PropertyLinkChannel> property_link_channels(const Document& doc, con
 std::optional<PropertyLink> property_link(const Document& doc, const Uuid& owner, const NodeGraphTag& tag) {
   if (tag.preset != kPropertyLinkPreset) return {};
   if (track_link_tag(tag)) return parse_track_link(doc, owner, tag);
+  if (data_link_tag(tag)) return parse_data_link(doc, owner, tag);
   const PropertyGraphNode* write{};
   for (const auto& node : tag.nodes)
     if (node.kind == K::write_property) {
@@ -392,6 +394,7 @@ std::optional<NodeGraphTag> make_property_link(const Document& doc, const Uuid& 
 
 bool build_property_link(const Document& doc, const Uuid& owner, const PropertyLink& link, NodeGraphTag& tag) {
   if (link.track) return build_track_link(doc, owner, link, tag);
+  if (link.data) return build_data_link(doc, owner, link, tag);
   const auto target = property_link_target(doc, owner, link.target);
   if (!target || (link.source && !doc.object_of(*link.source))) return false;
   if (property_link_vector(*target)) return build_vector_link(doc, owner, link, *target, tag);

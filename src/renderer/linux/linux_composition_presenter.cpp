@@ -4,6 +4,7 @@
 #include "../skia_refinement_yield.hpp"
 #include "../particles_3d_draw.hpp"
 #include "linux_acquire_timeout.hpp"
+#include "linux_presenter_log.hpp"
 #include "linux_presenter_resources.hpp"
 #include <cstdio>
 #include "../skia_playback_cache.hpp"
@@ -200,6 +201,7 @@ class LinuxCompositionPresenter::Impl final {
   std::string last_error_;
   std::optional<DiagnosticGpuFrame> diagnostic_;
   bool fail(std::string error) {
+    log_presenter_failure(error, shared_.get());
     last_error_ = std::move(error); stopped_ = true; metrics_.rendering_stopped = true;
     return false;
   }
@@ -267,6 +269,11 @@ class LinuxCompositionPresenter::Impl final {
     if (!device_ || !queue_ || !frames_[0].fence) return true;
     if (context_) { context_->flush(); if (!context_->submit(GrSyncCpu::kNo)) return fail("Skia Vulkan submission failed"); }
     if (!check(wait_gpu_frames(device_,frames_,drain_timeout_ns),"GPU completion wait")) return false;
+    // Without present fences, rendered_[index] is reused only after reacquiring
+    // that image. Drain the queue before releasing resources, never per frame.
+    if (!swapchain_maintenance_ && swapchain_) {
+      return check(vkQueueWaitIdle(queue_), "Drain Vulkan presentation queue");
+    }
     // The queue is shared with the other canvas windows; fence everything submitted so far.
     auto& frame = frames_[0];
     if (!check(vkResetFences(device_,1,&frame.fence),"Reset completion fence")) return false;
@@ -300,9 +307,6 @@ class LinuxCompositionPresenter::Impl final {
     queue_=shared_->queue; family_=shared_->family; context_=shared_->context;
     memory_budget_available_=shared_->memory_budget;
     surface_maintenance_=shared_->surface_maintenance; swapchain_maintenance_=shared_->swapchain_maintenance;
-    if (!swapchain_maintenance_) {
-      return fail("Vecto Vulkan presentation requires VK_EXT_swapchain_maintenance1");
-    }
     metrics_.adapters_enumerated=shared_->adapter.enumerated;
     metrics_.software_adapters_rejected=shared_->adapter.software_rejected;
     metrics_.adapter_luid=shared_->adapter.luid;
@@ -344,7 +348,8 @@ class LinuxCompositionPresenter::Impl final {
       fence_info.sType=VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
       if (!check(vkCreateFence(device_,&fence_info,nullptr,&frame.fence),"Create GPU fence")) return false;
       const auto index = static_cast<std::size_t>(&frame - frames_.data());
-      if (!check(vkCreateFence(device_, &fence_info, nullptr, &present_fences_[index]),
+      if (swapchain_maintenance_ &&
+          !check(vkCreateFence(device_, &fence_info, nullptr, &present_fences_[index]),
                  "Create presentation fence")) return false;
       VkSemaphoreCreateInfo semaphore_info{};
       semaphore_info.sType=VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -844,14 +849,15 @@ class LinuxCompositionPresenter::Impl final {
     }
     ++metrics_.gpu_submissions;
     if (traced_) traced_->finish();
-    if (!check(vkResetFences(device_, 1, &present_fences_[frame_]), "Reset presentation fence")) return false;
+    if (swapchain_maintenance_ &&
+        !check(vkResetFences(device_, 1, &present_fences_[frame_]), "Reset presentation fence")) return false;
     VkSwapchainPresentFenceInfoEXT completion{};
     completion.sType=VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_FENCE_INFO_EXT;
     completion.swapchainCount = 1;
     completion.pFences = &present_fences_[frame_];
     VkPresentInfoKHR present{};
     present.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-    present.pNext = &completion;
+    present.pNext = swapchain_maintenance_ ? &completion : nullptr;
     present.waitSemaphoreCount=1; present.pWaitSemaphores=&rendered_[index];
     present.swapchainCount=1; present.pSwapchains=&swapchain_; present.pImageIndices=&index;
     ++metrics_.present_attempts;
@@ -860,7 +866,7 @@ class LinuxCompositionPresenter::Impl final {
       RenderStageTimer timer(stage_timings ? &stages.present_ms : nullptr,
           stage_timings ? &stages.queue_present : nullptr);
       // The observer can throw after vkQueuePresentKHR has enqueued its work.
-      presentation_fence_pending_[frame_] = true;
+      presentation_fence_pending_[frame_] = swapchain_maintenance_;
       result=feedback_.submit(device_,queue_,swapchain_,present,shared_->present_wait);
       if (result == VK_ERROR_OUT_OF_HOST_MEMORY || result == VK_ERROR_OUT_OF_DEVICE_MEMORY ||
           result == VK_ERROR_FEATURE_NOT_PRESENT || result == VK_ERROR_EXTENSION_NOT_PRESENT) {

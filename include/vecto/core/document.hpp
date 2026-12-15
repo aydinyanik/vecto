@@ -22,6 +22,7 @@
 #include "vecto/core/raster_family.hpp"
 #include "vecto/core/color_family.hpp"
 #include "vecto/core/swatch_family.hpp"
+#include "vecto/core/data_source.hpp"
 #include "vecto/core/surface_material_family.hpp"
 #include "vecto/core/appearance_family.hpp"
 #include "vecto/core/effect_family.hpp"
@@ -166,6 +167,7 @@ public:
   RasterFamily raster{self()};
   ColorFamily color{self()};
   SwatchFamily swatches{self()};
+  DataFamily data{self()};
   SurfaceMaterialFamily surface_materials{self()};
   AppearanceFamily appearance{self()};
   EffectFamily effects{self()};
@@ -836,6 +838,7 @@ private:
   friend class RasterFamily;
   friend class ColorFamily;
   friend class SwatchFamily;
+  friend class DataFamily;
   friend class SurfaceMaterialFamily;
   friend class AppearanceFamily;
   friend class EffectFamily;
@@ -1065,6 +1068,7 @@ private:
   std::shared_ptr<const detail::ArtboardRootIndex> artboard_roots_;  // shared by copies; null means scan
   detail::CowValue<DocumentSwatches> swatches_;
   detail::CowValue<DocumentSurfaceMaterials> surface_materials_;
+  detail::CowVector<DataSourceIntent> data_sources_;  // document.data (data-sources.md 3.1)
   // Evaluation copies only: links were resolved by apply_animation_samples.
   bool swatch_links_resolved_{};
   detail::CowValue<detail::FrameState> frame_state_;

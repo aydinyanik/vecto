@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vecto/core/data_table_store.hpp"
 #include "vecto/core/document_view_settings.hpp"
 #include "vecto/core/editor_types.hpp"
 #include "vecto/core/evaluator.hpp"
@@ -40,6 +41,8 @@ struct OutputSnapshot final {
   OutputSize size;
   std::unordered_map<std::string, std::shared_ptr<const core::ImagePixels>> images;
   std::unordered_map<std::string, core::TextFontResources> fonts;
+  // Data Source tables and the images their cells name, as the canvas showed them at capture.
+  std::shared_ptr<const core::DataTableSnapshot> data_tables;
   core::Uuid render_setting;
   std::string render_setting_name;
   core::Layer3DSupportReport layer_3d_support;

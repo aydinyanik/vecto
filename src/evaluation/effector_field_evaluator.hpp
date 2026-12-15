@@ -246,6 +246,8 @@ struct GeneratorEffectorContext final {
     GeneratedMemberAnchor anchor) noexcept;
 
 [[nodiscard]] Color point_display_color(Color base,const PointCloudPoint& point);
+// Images and Paint layers take an Effector's opacity on their own composite scope, not their paint.
+[[nodiscard]] bool composites_effector_opacity(const DrawItem& item) noexcept;
 void apply_effector_appearance(DrawItem& item,
                                const EffectorOccurrence& occurrence);
 // Clone Info values (shader-graph.md 5.3) of one shown member: `member` of `count` shown
