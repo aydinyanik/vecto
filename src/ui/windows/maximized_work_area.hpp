@@ -14,4 +14,13 @@ namespace vecto::ui::windows {
 // auto-hide taskbar edge avoids both. Does nothing on other platforms.
 void keep_maximized_clear_of_auto_hide_taskbar(QWidget& shell);
 
+// Takes a maximized or full-screen shell back to a normal window; use this instead
+// of QWidget::showNormal() for frameless shells.
+//
+// A shell first shown maximized is maximized by Windows itself, not only by Qt.
+// Qt restores frameless windows with a plain move, which leaves the native state
+// set, and then resizes the window back to the work area after every move: it can
+// be neither restored nor dragged. This clears the native state first.
+void restore_normal_window(QWidget& shell);
+
 }  // namespace vecto::ui::windows

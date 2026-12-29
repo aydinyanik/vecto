@@ -216,7 +216,7 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
         const QSize restored = restore_geometry_.isValid() ? restore_geometry_.size()
                                                            : shell_->size() * 0.8;
 #endif
-        shell_->showNormal();
+        restore_normal_window(*shell_);
         drag_offset_.setX(qRound(fraction * restored.width()));
         shell_->setGeometry(QRect(global - drag_offset_, restored));
         return true;
@@ -241,7 +241,11 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
 #endif
     end_drag();
   }
-  if ((drag_pending_ || resize_edges_active_) && event->type() == QEvent::MouseButtonRelease &&
+  // The release reaches the QWindow before its widgets. Qt must see it there: swallowing
+  // it leaves Qt believing the button is held, so hover and cursors stay frozen inside
+  // the window until the next click.
+  if ((drag_pending_ || resize_edges_active_) && watched->isWidgetType() &&
+      event->type() == QEvent::MouseButtonRelease &&
       static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
     const bool maximize = double_click_pending_ && !dragging_;
 #if defined(__linux__) || defined(_WIN32)
@@ -253,7 +257,7 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
     return true;
   }
   if ((drag_pending_ || resize_edges_active_) && (event->type() == QEvent::ApplicationDeactivate ||
-      (watched == this && event->type() == QEvent::UngrabMouse))) end_drag();
+      (watched == grabber_ && event->type() == QEvent::UngrabMouse))) end_drag();
   auto* widget = qobject_cast<QWidget*>(watched);
   if (event->type() == QEvent::ContextMenu && widget && widget->window() == shell_) {
     // Right-clicking empty title-bar space opens the standard window menu.
@@ -295,7 +299,10 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
 #if defined(__linux__) || defined(_WIN32)
       resize_updates_.begin_gesture();
 #endif
-      grabMouse(system_cursor(WindowResizeEdges::cursor_for(edges)));
+      // Grab with the pressed edge, not this header: Qt remembers the grabber as the
+      // widget under the mouse and resets the resize cursor when the pointer leaves it.
+      grabber_ = widget;
+      widget->grabMouse(system_cursor(WindowResizeEdges::cursor_for(edges)));
       return true;
     }
   }
@@ -328,7 +335,10 @@ bool WindowHeader::eventFilter(QObject* watched, QEvent* event) {
   drag_offset_ = drag_start_ - shell_->frameGeometry().topLeft();
   drag_pending_ = true;
   // Wayland ignores grabs outside popups; the pressed widget keeps the moves.
-  if (!wayland) grabMouse();
+  if (!wayland) {
+    grabber_ = this;
+    grabMouse();
+  }
   return true;
 }
 
@@ -408,7 +418,8 @@ void WindowHeader::end_drag() {
   double_click_pending_ = false;
   dragging_ = false;
   resize_edges_active_ = {};
-  if (QWidget::mouseGrabber() == this) releaseMouse();
+  if (grabber_ && QWidget::mouseGrabber() == grabber_) grabber_->releaseMouse();
+  grabber_.clear();
 }
 
 void WindowHeader::toggle_maximized() {
@@ -418,7 +429,7 @@ void WindowHeader::toggle_maximized() {
 #else
     const QRect restored = restore_geometry_;
 #endif
-    shell_->showNormal();
+    restore_normal_window(*shell_);
     if (restored.isValid()) shell_->setGeometry(restored);
   } else {
     restore_geometry_ = shell_->geometry();

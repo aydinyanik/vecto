@@ -92,9 +92,21 @@ void keep_maximized_clear_of_auto_hide_taskbar(QWidget& shell) {
   new MaximizedWorkArea(shell);
 }
 
+void restore_normal_window(QWidget& shell) {
+  const auto window = reinterpret_cast<HWND>(shell.internalWinId());
+  // Qt clears the native state itself when it leaves full screen.
+  if (window && !shell.isFullScreen() && IsZoomed(window))
+    ShowWindow(window, SW_SHOWNOACTIVATE);
+  shell.showNormal();
+}
+
 #else
 
 void keep_maximized_clear_of_auto_hide_taskbar(QWidget&) {}
+
+void restore_normal_window(QWidget& shell) {
+  shell.showNormal();
+}
 
 #endif
 

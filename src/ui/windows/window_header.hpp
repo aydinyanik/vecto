@@ -11,6 +11,7 @@
 #include "../linux/window_move.hpp"
 #endif
 
+#include <QtCore/QPointer>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QCursor>
 #include <QtGui/QWindow>
@@ -118,6 +119,8 @@ class WindowHeader final : public QFrame {
   QPoint drag_start_;
   QRect restore_geometry_;
   QRect resize_start_;
+  // The widget holding the mouse during a drag: this header, or the pressed edge.
+  QPointer<QWidget> grabber_;
   Qt::Edges resize_edges_active_;
   QPoint drag_offset_;
   bool drag_pending_{};
